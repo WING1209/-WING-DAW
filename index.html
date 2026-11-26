@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>【WING】Digital Audio Workstation Ver1.1</title>
+  <title>【WING】Digital Audio Workstation Ver1.2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <style>
     :root {
@@ -111,7 +114,7 @@
       cursor: pointer;
     }
 
-    /* ==================== タイトル画面 ==================== */
+    /* ==================== ① ファミコン風 POP＆カラフル タイトル画面 ==================== */
     #title-screen {
       position: fixed;
       inset: 0;
@@ -120,111 +123,251 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background:
-        radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.18), transparent 45%),
-        radial-gradient(circle at 80% 75%, rgba(255, 46, 147, 0.2), transparent 45%),
-        linear-gradient(160deg, #070a12 0%, #10172a 55%, #090d18 100%);
-      padding: 16px;
+      background-color: #161038;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 46, 147, 0.12) 1px, transparent 1px),
+        radial-gradient(circle at 18% 22%, rgba(255, 221, 0, 0.22), transparent 36%),
+        radial-gradient(circle at 82% 76%, rgba(0, 240, 255, 0.24), transparent 38%),
+        linear-gradient(155deg, #1a1042 0%, #2a1358 50%, #101d42 100%);
+      background-size: 16px 16px, 16px 16px, 100% 100%, 100% 100%, 100% 100%;
+      padding: 14px;
       text-align: center;
     }
 
-    .ver-badge {
+    .fc-ver-badge {
       position: absolute;
-      top: 12px;
-      right: 14px;
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      color: var(--accent-cyan);
-      background: rgba(0, 240, 255, 0.1);
-      border: 1px solid rgba(0, 240, 255, 0.35);
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-weight: 700;
+      top: 10px;
+      right: 12px;
+      font-family: "Press Start 2P", monospace;
+      font-size: 9px;
+      color: #ffe600;
+      background: #291452;
+      border: 2px solid #ff47a3;
+      box-shadow: 3px 3px 0 #00e5ff;
+      padding: 4px 8px;
+      border-radius: 2px;
     }
 
-    .pop-logo-box {
-      padding: 14px 22px;
-      border-radius: 18px;
-      background: rgba(17, 23, 38, 0.75);
-      border: 2px solid rgba(0, 240, 255, 0.45);
+    .fc-decor-stars {
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(9px, 1.8vw, 12px);
+      letter-spacing: 0.14em;
+      margin-bottom: 6px;
+      color: #ffe600;
+      text-shadow: 2px 2px 0 #ff2e93;
+    }
+
+    .fc-frame {
+      position: relative;
+      padding: clamp(12px, 2.5vw, 22px) clamp(16px, 3.6vw, 32px);
+      background: rgba(16, 18, 48, 0.9);
+      border: 4px solid #00f0ff;
+      outline: 4px solid #ff2e93;
+      outline-offset: -8px;
       box-shadow:
-        0 0 24px rgba(0, 240, 255, 0.22),
-        0 0 42px rgba(255, 46, 147, 0.16),
-        inset 0 0 18px rgba(255, 255, 255, 0.04);
-      max-width: 92vw;
+        0 0 0 4px #ffe600,
+        0 8px 0 #4c1d95,
+        0 14px 28px rgba(0, 0, 0, 0.65);
+      border-radius: 6px;
+      max-width: 94vw;
     }
 
-    .wing-tag {
+    .fc-wing-pill {
       display: inline-block;
-      font-size: clamp(12px, 2.2vw, 18px);
-      font-weight: 900;
-      letter-spacing: 0.2em;
-      color: #090c14;
-      background: linear-gradient(90deg, var(--accent-lime), var(--accent-cyan));
-      padding: 2px 12px;
-      border-radius: 999px;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(11px, 2.2vw, 16px);
+      color: #161038;
+      background: linear-gradient(90deg, #ffe600, #7cff00, #00f0ff);
+      border: 2px solid #ffffff;
+      box-shadow: 3px 3px 0 #ff2e93;
+      padding: 4px 12px;
+      border-radius: 4px;
       margin-bottom: 8px;
-      transform: skewX(-8deg);
     }
 
-    .daw-title {
+    .fc-daw-title {
       margin: 0;
-      font-size: clamp(20px, 4.4vw, 44px);
-      font-weight: 900;
+      font-family: "Press Start 2P", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      font-size: clamp(15px, 3.4vw, 30px);
+      line-height: 1.45;
       letter-spacing: 0.04em;
-      line-height: 1.15;
-      background: linear-gradient(90deg, #ffffff 0%, var(--accent-cyan) 48%, var(--accent-pink) 100%);
+      background: linear-gradient(90deg, #ffe600 0%, #ff5ec4 35%, #00f0ff 72%, #a8ff00 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 4px 12px rgba(0, 240, 255, 0.25));
+      filter: drop-shadow(3px 3px 0 rgba(255, 46, 147, 0.55));
     }
 
-    .lets-go-btn {
-      margin-top: 18px;
-      background: transparent;
-      border: 2px solid var(--accent-lime);
-      color: var(--accent-lime);
-      font-size: clamp(18px, 3.2vw, 28px);
-      font-weight: 900;
-      letter-spacing: 0.14em;
-      padding: 8px 28px;
-      border-radius: 999px;
-      box-shadow: 0 0 18px rgba(168, 255, 0, 0.35);
-      animation: blinkPulse 1.15s infinite ease-in-out;
+    .fc-sub-cute {
+      margin-top: 6px;
+      font-size: clamp(11px, 2vw, 13px);
+      font-weight: 800;
+      color: #ffd6f0;
+      letter-spacing: 0.08em;
     }
 
-    @keyframes blinkPulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.28; transform: scale(0.97); }
-    }
-
-    .start-menu {
+    .fc-lets-go-btn {
       margin-top: 16px;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(14px, 2.8vw, 22px);
+      letter-spacing: 0.1em;
+      color: #ffe600;
+      background: linear-gradient(180deg, #ff2e93 0%, #b5179e 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 5px 0 #3b0764, 0 0 18px rgba(255, 46, 147, 0.65);
+      border-radius: 6px;
+      padding: 9px 24px;
+      animation: fcBlink 1.05s steps(2, start) infinite;
+    }
+
+    @keyframes fcBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .fc-start-menu {
+      margin-top: 14px;
       display: none;
       gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
-      animation: fadeInUp 0.2s ease;
+      animation: fcPopIn 0.18s ease-out;
     }
 
-    .start-menu.show {
+    .fc-start-menu.show {
       display: flex;
     }
 
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    @keyframes fcPopIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
     }
 
-    .menu-choice-btn {
-      padding: 10px 18px;
-      font-size: 13px;
-      font-weight: 800;
+    .fc-choice-btn {
+      font-family: "Press Start 2P", "Hiragino Kaku Gothic ProN", sans-serif;
+      font-size: clamp(10px, 1.8vw, 12px);
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: 3px solid #ffffff;
+      min-width: 170px;
+    }
+
+    .fc-choice-new {
+      background: linear-gradient(180deg, #00f0ff, #0284c7);
+      color: #090c14;
+      box-shadow: 0 4px 0 #0c4a6e;
+    }
+
+    .fc-choice-load {
+      background: linear-gradient(180deg, #ffe600, #f59e0b);
+      color: #1a1042;
+      box-shadow: 0 4px 0 #78350f;
+    }
+
+    /* ==================== ② 新規開始時 スペック診断＆Good luck / MUSIC LIFE 演出画面 ==================== */
+    #intro-sequence-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1500;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(0, 240, 255, 0.16), transparent 50%),
+        linear-gradient(160deg, #0b0e24 0%, #16143b 60%, #090c18 100%);
+      padding: 16px;
+      text-align: center;
+    }
+
+    #intro-sequence-overlay.active {
+      display: flex;
+    }
+
+    .spec-card {
+      background: rgba(18, 24, 52, 0.94);
+      border: 3px solid #00f0ff;
+      box-shadow: 0 0 0 3px #ff2e93, 0 10px 28px rgba(0, 0, 0, 0.65);
       border-radius: 10px;
-      min-width: 165px;
+      padding: 16px 20px;
+      max-width: 540px;
+      width: 100%;
     }
 
-    /* ==================== メインDAWレイアウト（全機種フィット設計） ==================== */
+    .spec-device-badge {
+      display: inline-block;
+      font-family: "Press Start 2P", monospace;
+      font-size: 10px;
+      color: #161038;
+      background: #ffe600;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .spec-main-text {
+      font-size: clamp(13px, 2.4vw, 17px);
+      font-weight: 800;
+      line-height: 1.55;
+      color: #f8fafc;
+      margin: 6px 0 10px;
+    }
+
+    .spec-track-highlight {
+      color: #00f0ff;
+      font-size: clamp(16px, 3vw, 22px);
+      font-weight: 900;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.45);
+    }
+
+    .spec-detail-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+    }
+
+    .vocal-mono-warning-red {
+      color: #ff3b30;
+      font-size: clamp(12px, 2.2vw, 15px);
+      font-weight: 900;
+      background: rgba(255, 59, 48, 0.14);
+      border: 1.5px solid rgba(255, 59, 48, 0.6);
+      border-radius: 6px;
+      padding: 7px 10px;
+      margin: 8px 0 12px;
+    }
+
+    .cheer-banner-box {
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .cheer-word {
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(16px, 3.4vw, 26px);
+      letter-spacing: 0.08em;
+      animation: cheerPop 0.25s ease;
+    }
+
+    .cheer-good-luck {
+      color: #ffe600;
+      text-shadow: 3px 3px 0 #ff2e93;
+    }
+
+    .cheer-music-life {
+      color: #00f0ff;
+      text-shadow: 3px 3px 0 #7c3aed;
+    }
+
+    @keyframes cheerPop {
+      from { opacity: 0; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* ==================== メインDAWレイアウト ==================== */
     #daw-app {
       display: none;
       flex-direction: column;
@@ -292,7 +435,6 @@
       border-radius: 4px;
     }
 
-    /* ワークスペース：横幅に必ず収まるフレックス比率 */
     .workspace {
       flex: 1;
       display: flex;
@@ -449,7 +591,6 @@
       pointer-events: none;
     }
 
-    /* 右側パネル：機種幅に合わせて自動縮小フィット */
     .inspector-pane {
       flex: 0 1 clamp(210px, 34vw, 330px);
       min-width: 195px;
@@ -548,7 +689,6 @@
       margin-bottom: 5px;
     }
 
-    /* モーダル */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -621,7 +761,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* 縦幅・横幅が小さいスマホ横画面向けの追加フィット調整 */
     @media (max-height: 440px) {
       .track-row, .lane-area {
         min-height: 66px;
@@ -630,31 +769,59 @@
       #eq-graph-canvas {
         height: 52px;
       }
-      .pop-logo-box {
-        padding: 10px 16px;
+      .fc-frame {
+        padding: 10px 14px;
       }
-      .lets-go-btn {
+      .fc-lets-go-btn {
         margin-top: 10px;
-        padding: 6px 20px;
+        padding: 6px 18px;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- ==================== タイトル画面 ==================== -->
+  <!-- ==================== ① ファミコン風 POP＆カラフル タイトル画面 ==================== -->
   <section id="title-screen" aria-label="タイトル画面">
-    <div class="ver-badge">Ver1.1</div>
-    <div class="pop-logo-box">
-      <div class="wing-tag">【WING】</div>
-      <h1 class="daw-title">Digital Audio Workstation</h1>
+    <div class="fc-ver-badge">Ver1.2</div>
+    <div class="fc-decor-stars">★ ♪ 8-BIT POP STUDIO ♪ ★</div>
+
+    <div class="fc-frame">
+      <div class="fc-wing-pill">【WING】</div>
+      <h1 class="fc-daw-title">Digital Audio Workstation</h1>
+      <div class="fc-sub-cute">✦ いつでもどこでも サウンドメイキング ✦</div>
     </div>
 
-    <button id="lets-go-btn" class="lets-go-btn" type="button">Let's go!</button>
+    <button id="lets-go-btn" class="fc-lets-go-btn" type="button">Let's go!</button>
 
-    <div id="start-menu" class="start-menu">
-      <button id="btn-new-project" class="menu-choice-btn primary" type="button">＋ 新規で始める</button>
-      <button id="btn-load-saved" class="menu-choice-btn" style="border-color: var(--accent-pink); color: #ff99ca;" type="button">💾 保存データ読み込み</button>
+    <div id="start-menu" class="fc-start-menu">
+      <button id="btn-new-project" class="fc-choice-btn fc-choice-new" type="button">▶ 新規で始める</button>
+      <button id="btn-load-saved" class="fc-choice-btn fc-choice-load" type="button">★ 保存データ読み込み</button>
+    </div>
+  </section>
+
+  <!-- ==================== ② 新規開始時 診断＆Good luck / MUSIC LIFE 演出 ==================== -->
+  <section id="intro-sequence-overlay" aria-label="環境診断とスタート演出">
+    <div class="spec-card">
+      <div id="spec-device-badge" class="spec-device-badge">DEVICE CHECK</div>
+
+      <div id="spec-main-text" class="spec-main-text">
+        端末スペックを解析中...
+      </div>
+
+      <div id="spec-detail-sub" class="spec-detail-sub"></div>
+
+      <div id="vocal-mono-warning" class="vocal-mono-warning-red">
+        ※ボーカル録音にはモノラルを推奨します
+      </div>
+
+      <div class="cheer-banner-box">
+        <div id="cheer-word-display" class="cheer-word"></div>
+      </div>
+
+      <div style="margin-top: 8px;">
+        <button id="btn-skip-intro" class="btn-xs" type="button">すぐ開始する ≫</button>
+      </div>
     </div>
   </section>
 
@@ -783,7 +950,7 @@
         <button id="close-modal-mic" class="btn-xs" type="button">✕</button>
       </div>
       <p style="font-size: 11px; color: var(--text-sub); margin-top: 0;">
-        イヤホンマイクやUSBオーディオインターフェースを接続後、「機器一覧を更新」を押して選択してください。
+        イヤホンマイクやUSBオーディオインターフェースを接続後、「更新」を押して選択してください。
       </p>
       <div style="display:flex; gap:6px; margin-bottom:10px;">
         <select id="mic-device-select" style="flex:1;"></select>
@@ -826,6 +993,87 @@
       el.classList.add('show');
       clearTimeout(showToast._timer);
       showToast._timer = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    // ==================== ② PC/スマホ＆スペック判別＋Good luck / MUSIC LIFE演出 ====================
+    let introTimers = [];
+
+    function clearIntroTimers() {
+      introTimers.forEach((id) => clearTimeout(id));
+      introTimers = [];
+    }
+
+    function detectDeviceAndRecommendedTracks() {
+      const ua = navigator.userAgent || '';
+      const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+      const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const isSmallScreen = Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight) <= 600;
+      const isSmartphone = isMobileUA || (isTouch && isSmallScreen);
+
+      const deviceLabel = isSmartphone ? 'スマホ' : 'PC';
+      const memGB = navigator.deviceMemory || null; // 対応ブラウザのみ取得可
+      const cores = navigator.hardwareConcurrency || 4;
+
+      let recommendedTracks = isSmartphone ? 8 : 16;
+      if (isSmartphone) {
+        if (memGB !== null && memGB <= 4) recommendedTracks = 6;
+        else if (memGB !== null && memGB >= 8) recommendedTracks = 10;
+        else if (cores <= 4) recommendedTracks = 6;
+      } else {
+        if (cores >= 8 || (memGB !== null && memGB >= 16)) recommendedTracks = 24;
+        else if (cores <= 4) recommendedTracks = 12;
+      }
+
+      const specParts = [];
+      specParts.push(`CPUコア目安: ${cores}`);
+      if (memGB) specParts.push(`メモリ目安: 約${memGB}GB`);
+      else specParts.push('メモリ: ブラウザ制限基準');
+
+      return {
+        deviceLabel,
+        recommendedTracks,
+        specSummary: specParts.join(' / ')
+      };
+    }
+
+    function launchNewProjectWithSequence() {
+      clearIntroTimers();
+      state.projectId = 'proj_' + Date.now();
+      state.projectName = '新規プロジェクト';
+      initDefaultTracks();
+      setPlayhead(0);
+
+      const info = detectDeviceAndRecommendedTracks();
+      document.getElementById('spec-device-badge').textContent =
+        info.deviceLabel === 'スマホ' ? '📱 SMARTPHONE SPEC CHECK' : '💻 PC SPEC CHECK';
+      document.getElementById('spec-main-text').innerHTML =
+        `あなたの${info.deviceLabel}では予測使用可能トラック数は <span class="spec-track-highlight">${info.recommendedTracks}トラック</span> です`;
+      document.getElementById('spec-detail-sub').textContent = `判定情報: ${info.specSummary}`;
+
+      const cheerEl = document.getElementById('cheer-word-display');
+      cheerEl.className = 'cheer-word cheer-good-luck';
+      cheerEl.textContent = 'Good luck';
+
+      document.getElementById('title-screen').style.display = 'none';
+      document.getElementById('intro-sequence-overlay').classList.add('active');
+
+      const t1 = setTimeout(() => {
+        cheerEl.className = 'cheer-word cheer-music-life';
+        cheerEl.textContent = 'MUSIC LIFE';
+      }, 1250);
+
+      const t2 = setTimeout(() => {
+        finishIntroAndEnterDaw();
+      }, 2400);
+
+      introTimers.push(t1, t2);
+    }
+
+    function finishIntroAndEnterDaw() {
+      clearIntroTimers();
+      document.getElementById('intro-sequence-overlay').classList.remove('active');
+      enterDawScreen();
+      showToast('MUSIC LIFE! 新規プロジェクトを開始しました');
     }
 
     // ==================== IndexedDB ====================
@@ -935,7 +1183,7 @@
       bpm: 120,
       bars: 16,
       beatsPerBar: 4,
-      gridDivision: 4, // 3, 4, 8, 16, 32
+      gridDivision: 4,
       clickEnabled: false,
       gridVisible: true,
       snapEnabled: true,
@@ -984,7 +1232,6 @@
       state.recArmedTrackId = state.tracks[0].id;
     }
 
-    // ==================== ④ 小節数自動調整 ====================
     function adjustBarsToFitEndSec(endSec) {
       const secPerBar = (60 / Math.max(40, state.bpm)) * state.beatsPerBar;
       const neededBars = Math.ceil((endSec + 0.05) / secPerBar);
@@ -1137,7 +1384,6 @@
       dlyFeedbackGain.gain.setTargetAtTime(Math.min(0.85, Math.max(0, fx.dly.feedback)), now, 0.02);
       dlyWetGain.gain.setTargetAtTime(fx.dly.wet, now, 0.02);
 
-      // ③ マスターMIX音量 × マキシマイザーゲイン
       masterGainNode.gain.setTargetAtTime(fx.max.gain * state.masterMixVolume, now, 0.02);
     }
 
@@ -1266,7 +1512,7 @@
       updateTransportButtons();
     }
 
-    // ==================== ② トラック指定録音 ====================
+    // ==================== 録音 ====================
     async function refreshAudioInputs() {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
@@ -1375,7 +1621,7 @@
       stopPlayback();
     }
 
-    // ==================== ① グリッド分割・スナップ・尺計算 ====================
+    // ==================== グリッド＆トラック編集 ====================
     function getTotalSeconds() {
       const secPerBeat = 60 / Math.max(40, state.bpm);
       return state.bars * state.beatsPerBar * secPerBeat;
@@ -1402,7 +1648,6 @@
       return `${String(bar).padStart(3, '0')}.${beat}.${String(sub).padStart(2, '0')}`;
     }
 
-    // ==================== ⑤ トラック追加・丸ごとコピー ====================
     function addTrack(name = null, isMono = false) {
       if (state.tracks.length >= RECOMMENDED_MAX_TRACKS) {
         showToast(`メモリ保護のため推奨上限(${RECOMMENDED_MAX_TRACKS}トラック)に達しています`);
@@ -1471,7 +1716,6 @@
           };
           trk.clips.push(clip);
           state.selectedClipId = clip.id;
-          // ④ 挿入された尺に合わせて小節数を自動調整
           adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
           showToast(`「${cleanName}」を${detectedMono ? 'MONO' : 'STEREO'}判別で読込（${state.bars}小節）`);
         } catch (err) {
@@ -1701,7 +1945,6 @@
         const btnRow = document.createElement('div');
         btnRow.className = 'track-btn-row';
 
-        // ② 録音対象指定ボタン（REC対象）
         const recArmBtn = document.createElement('button');
         const isArmed = state.recArmedTrackId === track.id;
         recArmBtn.type = 'button';
@@ -1732,7 +1975,6 @@
           renderTracks();
         });
 
-        // ⑤ トラック丸ごとコピーボタン
         const dupBtn = document.createElement('button');
         dupBtn.type = 'button';
         dupBtn.className = 'btn-xs';
@@ -2375,7 +2617,9 @@
     }
 
     function backToTitleScreen() {
+      clearIntroTimers();
       stopPlayback();
+      document.getElementById('intro-sequence-overlay').classList.remove('active');
       document.getElementById('daw-app').classList.remove('active');
       document.getElementById('title-screen').style.display = 'flex';
       document.getElementById('start-menu').classList.remove('show');
@@ -2393,14 +2637,11 @@
       });
 
       document.getElementById('btn-new-project').addEventListener('click', () => {
-        state.projectId = 'proj_' + Date.now();
-        state.projectName = '新規プロジェクト';
-        initDefaultTracks();
-        setPlayhead(0);
-        enterDawScreen();
-        showToast('新規プロジェクト開始');
+        ensureAudioEngine();
+        launchNewProjectWithSequence();
       });
 
+      document.getElementById('btn-skip-intro').addEventListener('click', finishIntroAndEnterDaw);
       document.getElementById('btn-load-saved').addEventListener('click', openSavesModal);
       document.getElementById('btn-back-title').addEventListener('click', backToTitleScreen);
 
@@ -2449,7 +2690,6 @@
         renderTracks();
       });
 
-      // ① グリッド分割切替（3 / 4 / 8 / 16 / 32）
       document.getElementById('select-grid-div').addEventListener('change', (e) => {
         state.gridDivision = parseInt(e.target.value, 10) || 4;
         renderTracks();
@@ -2469,7 +2709,6 @@
         renderTracks();
       });
 
-      // ③ マスターMIX音量スライダー
       document.getElementById('master-mix-slider').addEventListener('input', (e) => {
         state.masterMixVolume = parseFloat(e.target.value);
         document.getElementById('master-mix-val').textContent = `${Math.round(state.masterMixVolume * 100)}%`;
