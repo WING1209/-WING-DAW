@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>【WING】Digital Audio Workstation Ver1.4</title>
+  <title>【WING】Digital Audio Workstation Ver1.5</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -264,7 +264,7 @@
       box-shadow: 0 4px 0 #78350f;
     }
 
-    /* ==================== 新規開始時 診断＆Good luck / MUSIC LIFE 演出 ==================== */
+    /* ==================== 新規開始時 2段階ポップアップ演出 ==================== */
     #intro-sequence-overlay {
       position: fixed;
       inset: 0;
@@ -284,14 +284,20 @@
       display: flex;
     }
 
-    .spec-card {
-      background: rgba(18, 24, 52, 0.94);
+    .popup-step-card {
+      display: none;
+      background: rgba(18, 24, 52, 0.96);
       border: 3px solid #00f0ff;
-      box-shadow: 0 0 0 3px #ff2e93, 0 10px 28px rgba(0, 0, 0, 0.65);
-      border-radius: 10px;
-      padding: 16px 20px;
-      max-width: 540px;
+      box-shadow: 0 0 0 3px #ff2e93, 0 12px 30px rgba(0, 0, 0, 0.72);
+      border-radius: 12px;
+      padding: 18px 22px;
+      max-width: 520px;
       width: 100%;
+      animation: fcPopIn 0.2s ease-out;
+    }
+
+    .popup-step-card.active {
+      display: block;
     }
 
     .spec-device-badge {
@@ -302,20 +308,20 @@
       background: #ffe600;
       padding: 4px 10px;
       border-radius: 4px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .spec-main-text {
-      font-size: clamp(13px, 2.4vw, 17px);
+      font-size: clamp(14px, 2.5vw, 18px);
       font-weight: 800;
-      line-height: 1.55;
+      line-height: 1.6;
       color: #f8fafc;
-      margin: 6px 0 10px;
+      margin: 8px 0 12px;
     }
 
     .spec-track-highlight {
       color: #00f0ff;
-      font-size: clamp(16px, 3vw, 22px);
+      font-size: clamp(18px, 3.2vw, 24px);
       font-weight: 900;
       text-shadow: 0 0 10px rgba(0, 240, 255, 0.45);
     }
@@ -323,7 +329,18 @@
     .spec-detail-sub {
       font-size: 11px;
       color: var(--text-sub);
-      margin-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    .popup-ok-btn {
+      font-family: "Press Start 2P", monospace;
+      font-size: 13px;
+      padding: 10px 26px;
+      border-radius: 8px;
+      border: 2px solid #ffffff;
+      background: linear-gradient(180deg, #00f0ff, #0284c7);
+      color: #041018;
+      box-shadow: 0 4px 0 #0c4a6e;
     }
 
     .vocal-mono-warning-red {
@@ -331,14 +348,14 @@
       font-size: clamp(12px, 2.2vw, 15px);
       font-weight: 900;
       background: rgba(255, 59, 48, 0.14);
-      border: 1.5px solid rgba(255, 59, 48, 0.6);
+      border: 1.5px solid rgba(255, 59, 48, 0.65);
       border-radius: 6px;
-      padding: 7px 10px;
-      margin: 8px 0 12px;
+      padding: 8px 10px;
+      margin: 8px 0 14px;
     }
 
     .cheer-banner-box {
-      min-height: 62px;
+      min-height: 64px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -744,6 +761,32 @@
       font-weight: 800;
     }
 
+    .bar-range-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bar-range-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .bar-range-hint {
+      font-size: 10px;
+      color: var(--accent-lime);
+      margin-top: 3px;
+    }
+
     .toast {
       position: fixed;
       bottom: 10px;
@@ -790,7 +833,7 @@
 
   <!-- ==================== ファミコン風 POP＆カラフル タイトル画面 ==================== -->
   <section id="title-screen" aria-label="タイトル画面">
-    <div class="fc-ver-badge">Ver1.4</div>
+    <div class="fc-ver-badge">Ver1.5</div>
     <div class="fc-decor-stars">★ ♪ 8-BIT POP STUDIO ♪ ★</div>
 
     <div class="fc-frame">
@@ -807,9 +850,10 @@
     </div>
   </section>
 
-  <!-- ==================== 新規開始時 診断＆Good luck / MUSIC LIFE 演出 ==================== -->
+  <!-- ==================== 新規開始時 2段階ポップアップ演出 ==================== -->
   <section id="intro-sequence-overlay" aria-label="環境診断とスタート演出">
-    <div class="spec-card">
+    <!-- 第1ポップアップ：予測使用トラック数案内＋OKボタン -->
+    <div id="popup-step-1" class="popup-step-card">
       <div id="spec-device-badge" class="spec-device-badge">DEVICE CHECK</div>
 
       <div id="spec-main-text" class="spec-main-text">
@@ -817,6 +861,13 @@
       </div>
 
       <div id="spec-detail-sub" class="spec-detail-sub"></div>
+
+      <button id="btn-popup-1-ok" class="popup-ok-btn" type="button">OK</button>
+    </div>
+
+    <!-- 第2ポップアップ：モノラル推奨＆Good luck / MUSIC LIFE 演出（自動でDAW開始） -->
+    <div id="popup-step-2" class="popup-step-card">
+      <div class="spec-device-badge">READY TO START</div>
 
       <div id="vocal-mono-warning" class="vocal-mono-warning-red">
         ※ボーカル録音にはモノラルを推奨します
@@ -863,7 +914,7 @@
         </select>
         <button id="btn-snap" class="btn-xs active-lime" type="button">🧲 沿い:ON</button>
         <span class="mini-label">小節</span>
-        <input id="input-bars" type="number" min="4" max="256" value="16" style="width: 42px;" />
+        <input id="input-bars" type="number" min="4" max="512" value="150" style="width: 48px;" />
       </div>
 
       <div class="tool-group">
@@ -975,17 +1026,36 @@
     </div>
   </div>
 
-  <!-- ==================== モーダル：MP3書き出しトラック選択 ==================== -->
+  <!-- ==================== モーダル：MP3書き出し（範囲指定＆トラック選択） ==================== -->
   <div id="modal-export" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
-        <span>⬇ 指定トラックを1つのMP3ファイルで書き出し</span>
+        <span>⬇ MIX MP3 書き出し設定</span>
         <button id="close-modal-export" class="btn-xs" type="button">✕</button>
       </div>
+
       <div style="margin-bottom: 8px;">
         <label class="mini-label">書き出しファイル名</label>
         <input id="export-filename" type="text" value="WING_DAW_Mix" style="width:100%; margin-top:3px;" />
       </div>
+
+      <div style="margin-bottom: 10px;">
+        <label class="mini-label">書き出し範囲（小節数・直接入力で部分書き出し可）</label>
+        <div class="bar-range-box" style="margin-top: 4px; margin-bottom: 2px;">
+          <div class="bar-range-item">
+            <span>開始小節:</span>
+            <input id="export-start-bar" type="number" min="1" max="512" value="1" style="width: 64px;" />
+          </div>
+          <span style="font-weight:800; color:var(--accent-cyan);">〜</span>
+          <div class="bar-range-item">
+            <span>終了小節:</span>
+            <input id="export-end-bar" type="number" min="1" max="512" value="150" style="width: 64px;" />
+          </div>
+          <button id="btn-export-auto-range" class="btn-xs active-cyan" type="button">自動判別に戻す</button>
+        </div>
+        <div id="export-range-hint" class="bar-range-hint"></div>
+      </div>
+
       <div style="margin-bottom: 6px; display:flex; gap:6px;">
         <button id="btn-export-select-all" class="btn-xs" type="button">全選択</button>
         <button id="btn-export-select-none" class="btn-xs" type="button">全解除</button>
@@ -1017,15 +1087,13 @@
       return `${trimmed}.WING`;
     }
 
-    // ==================== PC/スマホ＆スペック判別＋Good luck / MUSIC LIFE演出 ====================
-    let introTimers = [];
+    // ==================== BPM120 / 5分基準（150小節）＆ 5分トラック想定の予測使用トラック数 ====================
+    const DEFAULT_BPM = 120;
+    const DEFAULT_BEATS_PER_BAR = 4;
+    const FIVE_MIN_SEC = 300;
+    const DEFAULT_FIVE_MIN_BARS = Math.round(FIVE_MIN_SEC / ((60 / DEFAULT_BPM) * DEFAULT_BEATS_PER_BAR)); // 150小節
 
-    function clearIntroTimers() {
-      introTimers.forEach((id) => clearTimeout(id));
-      introTimers = [];
-    }
-
-    function detectDeviceAndRecommendedTracks() {
+    function detectDeviceAndFiveMinTracks() {
       const ua = navigator.userAgent || '';
       const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
       const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
@@ -1036,48 +1104,74 @@
       const memGB = navigator.deviceMemory || null;
       const cores = navigator.hardwareConcurrency || 4;
 
-      let recommendedTracks = isSmartphone ? 8 : 16;
+      // 5分オーディオトラック（44.1kHzステレオ1トラックあたり約210MB相当の波形バッファ展開を想定）
+      let predictedTracks = isSmartphone ? 4 : 10;
+
       if (isSmartphone) {
-        if (memGB !== null && memGB <= 4) recommendedTracks = 6;
-        else if (memGB !== null && memGB >= 8) recommendedTracks = 10;
-        else if (cores <= 4) recommendedTracks = 6;
+        if (memGB !== null && memGB <= 4) predictedTracks = 2;
+        else if (memGB !== null && memGB >= 8) predictedTracks = 6;
+        else if (cores <= 4) predictedTracks = 3;
+        else predictedTracks = 4;
       } else {
-        if (cores >= 8 || (memGB !== null && memGB >= 16)) recommendedTracks = 24;
-        else if (cores <= 4) recommendedTracks = 12;
+        if (memGB !== null && memGB >= 16 && cores >= 8) predictedTracks = 16;
+        else if (cores >= 8) predictedTracks = 12;
+        else if (cores <= 4) predictedTracks = 6;
+        else predictedTracks = 10;
       }
 
-      const specParts = [];
+      const specParts = ['5分オーディオ基準'];
       specParts.push(`CPUコア目安: ${cores}`);
       if (memGB) specParts.push(`メモリ目安: 約${memGB}GB`);
       else specParts.push('メモリ: ブラウザ制限基準');
 
       return {
         deviceLabel,
-        recommendedTracks,
+        predictedTracks,
         specSummary: specParts.join(' / ')
       };
+    }
+
+    // ==================== 2段階ポップアップ制御 ====================
+    let introTimers = [];
+
+    function clearIntroTimers() {
+      introTimers.forEach((id) => clearTimeout(id));
+      introTimers = [];
     }
 
     function launchNewProjectWithSequence() {
       clearIntroTimers();
       state.projectId = 'proj_' + Date.now();
       state.projectName = formatWingName('新規プロジェクト');
+      state.bpm = DEFAULT_BPM;
+      state.bars = DEFAULT_FIVE_MIN_BARS; // BPM120で5分＝150小節
+      document.getElementById('input-bpm').value = state.bpm;
+      document.getElementById('input-bars').value = state.bars;
+
       initDefaultTracks();
       setPlayhead(0);
 
-      const info = detectDeviceAndRecommendedTracks();
+      const info = detectDeviceAndFiveMinTracks();
       document.getElementById('spec-device-badge').textContent =
-        info.deviceLabel === 'スマホ' ? '📱 SMARTPHONE SPEC CHECK' : '💻 PC SPEC CHECK';
+        info.deviceLabel === 'スマホ' ? '📱 SMARTPHONE SPEC CHECK (5MIN)' : '💻 PC SPEC CHECK (5MIN)';
       document.getElementById('spec-main-text').innerHTML =
-        `あなたの${info.deviceLabel}では予測使用可能トラック数は <span class="spec-track-highlight">${info.recommendedTracks}トラック</span> です`;
-      document.getElementById('spec-detail-sub').textContent = `判定情報: ${info.specSummary}`;
+        `あなたの${info.deviceLabel}では予測使用トラック数は <span class="spec-track-highlight">${info.predictedTracks}トラック</span> です。`;
+      document.getElementById('spec-detail-sub').textContent = `判定条件: ${info.specSummary}`;
+
+      document.getElementById('popup-step-1').classList.add('active');
+      document.getElementById('popup-step-2').classList.remove('active');
+      document.getElementById('title-screen').style.display = 'none';
+      document.getElementById('intro-sequence-overlay').classList.add('active');
+    }
+
+    function proceedToSecondPopup() {
+      clearIntroTimers();
+      document.getElementById('popup-step-1').classList.remove('active');
+      document.getElementById('popup-step-2').classList.add('active');
 
       const cheerEl = document.getElementById('cheer-word-display');
       cheerEl.className = 'cheer-word cheer-good-luck';
       cheerEl.textContent = 'Good luck';
-
-      document.getElementById('title-screen').style.display = 'none';
-      document.getElementById('intro-sequence-overlay').classList.add('active');
 
       const t1 = setTimeout(() => {
         cheerEl.className = 'cheer-word cheer-music-life';
@@ -1094,11 +1188,13 @@
     function finishIntroAndEnterDaw() {
       clearIntroTimers();
       document.getElementById('intro-sequence-overlay').classList.remove('active');
+      document.getElementById('popup-step-1').classList.remove('active');
+      document.getElementById('popup-step-2').classList.remove('active');
       enterDawScreen();
-      showToast('MUSIC LIFE! 新規プロジェクトを開始しました');
+      showToast(`MUSIC LIFE!（BPM ${state.bpm} / ${state.bars}小節で開始）`);
     }
 
-    // ==================== IndexedDB（内部保存構造はそのまま） ====================
+    // ==================== IndexedDB ====================
     const DB_NAME = 'WING_DAW_DB_V1';
     const STORE_NAME = 'projects';
 
@@ -1197,14 +1293,14 @@
 
     // ==================== 状態 ====================
     const PX_PER_SEC = 70;
-    const RECOMMENDED_MAX_TRACKS = 12;
+    const RECOMMENDED_MAX_TRACKS = 16;
 
     const state = {
       projectId: 'proj_' + Date.now(),
       projectName: '新規プロジェクト.WING',
-      bpm: 120,
-      bars: 16,
-      beatsPerBar: 4,
+      bpm: DEFAULT_BPM,
+      bars: DEFAULT_FIVE_MIN_BARS,
+      beatsPerBar: DEFAULT_BEATS_PER_BAR,
       gridDivision: 4,
       clickEnabled: false,
       gridVisible: true,
@@ -1226,6 +1322,10 @@
     function getHeaderWidth() {
       const firstHeader = document.querySelector('.track-header');
       return firstHeader ? firstHeader.getBoundingClientRect().width : 180;
+    }
+
+    function getSecondsPerBar() {
+      return (60 / Math.max(40, state.bpm)) * state.beatsPerBar;
     }
 
     function createDefaultTrack(index, name, isMono = false) {
@@ -1255,10 +1355,10 @@
     }
 
     function adjustBarsToFitEndSec(endSec) {
-      const secPerBar = (60 / Math.max(40, state.bpm)) * state.beatsPerBar;
+      const secPerBar = getSecondsPerBar();
       const neededBars = Math.ceil((endSec + 0.05) / secPerBar);
       if (neededBars > state.bars) {
-        state.bars = Math.min(256, Math.max(4, neededBars));
+        state.bars = Math.min(512, Math.max(4, neededBars));
         const barsInput = document.getElementById('input-bars');
         if (barsInput) barsInput.value = state.bars;
       }
@@ -1645,13 +1745,11 @@
 
     // ==================== グリッド＆トラック編集 ====================
     function getTotalSeconds() {
-      const secPerBeat = 60 / Math.max(40, state.bpm);
-      return state.bars * state.beatsPerBar * secPerBeat;
+      return state.bars * getSecondsPerBar();
     }
 
     function getGridStepSeconds() {
-      const secPerBar = (60 / Math.max(40, state.bpm)) * state.beatsPerBar;
-      return secPerBar / Math.max(1, state.gridDivision);
+      return getSecondsPerBar() / Math.max(1, state.gridDivision);
     }
 
     function applySnap(sec) {
@@ -1848,7 +1946,7 @@
 
       if (!state.gridVisible) return;
 
-      const secPerBar = (60 / Math.max(40, state.bpm)) * state.beatsPerBar;
+      const secPerBar = getSecondsPerBar();
       const pxPerBar = secPerBar * PX_PER_SEC;
       const div = Math.max(1, state.gridDivision);
       const totalSteps = state.bars * div;
@@ -2351,7 +2449,7 @@
 
       return {
         format: 'WING_DAW_PROJECT',
-        version: '1.4',
+        version: '1.5',
         id: state.projectId,
         name: targetName,
         savedAt: new Date().toLocaleString('ja-JP'),
@@ -2370,8 +2468,8 @@
       ensureAudioEngine();
       state.projectId = found.id || ('proj_' + Date.now());
       state.projectName = formatWingName(found.name);
-      state.bpm = found.bpm || 120;
-      state.bars = found.bars || 16;
+      state.bpm = found.bpm || DEFAULT_BPM;
+      state.bars = found.bars || DEFAULT_FIVE_MIN_BARS;
       state.gridDivision = found.gridDivision || 4;
       state.masterMixVolume = found.masterMixVolume ?? 1.0;
       state.activePreset = found.activePreset || 'FLAT';
@@ -2543,7 +2641,55 @@
       document.getElementById('modal-saves').classList.add('open');
     }
 
-    // ==================== MP3書き出し ====================
+    // ==================== MP3書き出し（開始小節〜終了小節の自動判別＆部分書き出し） ====================
+    function detectAudioBarRange(targetTrackIds = null) {
+      const secPerBar = Math.max(0.1, getSecondsPerBar());
+      let minStartSec = Infinity;
+      let maxEndSec = -Infinity;
+      let clipCount = 0;
+
+      state.tracks.forEach((t) => {
+        if (targetTrackIds && !targetTrackIds.includes(t.id)) return;
+        t.clips.forEach((c) => {
+          if (!c.audioBuffer && !(c.durationSec > 0)) return;
+          const s = Math.max(0, c.startSec || 0);
+          const e = Math.max(s, s + (c.durationSec || 0));
+          if (s < minStartSec) minStartSec = s;
+          if (e > maxEndSec) maxEndSec = e;
+          clipCount++;
+        });
+      });
+
+      if (clipCount === 0 || !isFinite(minStartSec) || !isFinite(maxEndSec)) {
+        return {
+          startBar: 1,
+          endBar: Math.max(1, state.bars),
+          detected: false
+        };
+      }
+
+      const startBar = Math.max(1, Math.floor(minStartSec / secPerBar) + 1);
+      const endBar = Math.max(startBar, Math.ceil(maxEndSec / secPerBar));
+      return { startBar, endBar, detected: true };
+    }
+
+    function applyDetectedBarRangeToExportModal() {
+      const checkedIds = Array.from(document.querySelectorAll('.export-trk-cb:checked')).map((el) => el.dataset.trackId);
+      const range = detectAudioBarRange(checkedIds.length > 0 ? checkedIds : null);
+      const startInput = document.getElementById('export-start-bar');
+      const endInput = document.getElementById('export-end-bar');
+      const hintEl = document.getElementById('export-range-hint');
+
+      startInput.value = range.startBar;
+      endInput.value = range.endBar;
+
+      if (range.detected) {
+        hintEl.textContent = `自動判別: オーディオデータ位置 ${range.startBar}小節 〜 ${range.endBar}小節（直接変更可）`;
+      } else {
+        hintEl.textContent = `オーディオデータ未検出のため ${range.startBar}小節 〜 ${range.endBar}小節 を設定中（直接変更可）`;
+      }
+    }
+
     function openExportModal() {
       const wrap = document.getElementById('export-track-checkboxes');
       wrap.innerHTML = '';
@@ -2560,11 +2706,14 @@
         cb.className = 'export-trk-cb';
         cb.dataset.trackId = t.id;
         cb.checked = !t.muted;
+        cb.addEventListener('change', applyDetectedBarRangeToExportModal);
 
         lbl.appendChild(cb);
         lbl.appendChild(document.createTextNode(`${idx + 1}. ${t.name} (${t.isMono ? 'MONO' : 'STEREO'})`));
         wrap.appendChild(lbl);
       });
+
+      applyDetectedBarRangeToExportModal();
       document.getElementById('modal-export').classList.add('open');
     }
 
@@ -2605,10 +2754,19 @@
         return;
       }
 
-      showToast('ミックスダウン＆MP3作成中...');
+      const rawStartBar = parseInt(document.getElementById('export-start-bar').value, 10) || 1;
+      const rawEndBar = parseInt(document.getElementById('export-end-bar').value, 10) || rawStartBar;
+      const startBar = Math.max(1, rawStartBar);
+      const endBar = Math.max(startBar, rawEndBar);
+
+      const secPerBar = getSecondsPerBar();
+      const rangeStartSec = (startBar - 1) * secPerBar;
+      const rangeEndSec = endBar * secPerBar;
+      const exportDurationSec = Math.max(0.2, rangeEndSec - rangeStartSec);
+
+      showToast(`${startBar}小節〜${endBar}小節をMP3作成中...`);
       const sampleRate = 44100;
-      const totalSec = Math.max(2, getTotalSeconds());
-      const frameCount = Math.ceil(sampleRate * totalSec);
+      const frameCount = Math.ceil(sampleRate * exportDurationSec);
 
       const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
       const offCtx = new OfflineCtx(2, frameCount, sampleRate);
@@ -2662,11 +2820,23 @@
 
         track.clips.forEach((clip) => {
           if (!clip.audioBuffer) return;
+          const clipStart = clip.startSec || 0;
+          const clipEnd = clipStart + (clip.durationSec || 0);
+          if (clipEnd <= rangeStartSec || clipStart >= rangeEndSec) return;
+
+          const overlapStart = Math.max(clipStart, rangeStartSec);
+          const overlapEnd = Math.min(clipEnd, rangeEndSec);
+          const playDur = overlapEnd - overlapStart;
+          if (playDur <= 0.01) return;
+
+          const whenInExport = Math.max(0, overlapStart - rangeStartSec);
+          const bufOffset = Math.max(0, (clip.offsetSec || 0) + (overlapStart - clipStart));
+
           const src = offCtx.createBufferSource();
           src.buffer = getEffectiveBuffer(offCtx, clip.audioBuffer, track.isMono);
           src.playbackRate.value = getEffectivePlaybackRate(clip);
           src.connect(g);
-          src.start(Math.max(0, clip.startSec), Math.max(0, clip.offsetSec), Math.max(0.01, clip.durationSec));
+          src.start(whenInExport, bufOffset, playDur);
         });
       });
 
@@ -2685,14 +2855,14 @@
       const url = URL.createObjectURL(mp3Blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${baseName}.mp3`;
+      a.download = `${baseName}_${startBar}-${endBar}小節.mp3`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
 
       document.getElementById('modal-export').classList.remove('open');
-      showToast(`「${baseName}.mp3」を書き出しました`);
+      showToast(`「${baseName}_${startBar}-${endBar}小節.mp3」を書き出しました`);
     }
 
     // ==================== 画面＆イベント ====================
@@ -2706,6 +2876,8 @@
       clearIntroTimers();
       stopPlayback();
       document.getElementById('intro-sequence-overlay').classList.remove('active');
+      document.getElementById('popup-step-1').classList.remove('active');
+      document.getElementById('popup-step-2').classList.remove('active');
       document.getElementById('daw-app').classList.remove('active');
       document.getElementById('title-screen').style.display = 'flex';
       document.getElementById('start-menu').classList.remove('show');
@@ -2727,6 +2899,7 @@
         launchNewProjectWithSequence();
       });
 
+      document.getElementById('btn-popup-1-ok').addEventListener('click', proceedToSecondPopup);
       document.getElementById('btn-skip-intro').addEventListener('click', finishIntroAndEnterDaw);
       document.getElementById('btn-load-saved').addEventListener('click', openSavesModal);
       document.getElementById('btn-back-title').addEventListener('click', backToTitleScreen);
@@ -2758,7 +2931,7 @@
       });
 
       document.getElementById('input-bpm').addEventListener('change', (e) => {
-        state.bpm = Math.max(40, Math.min(240, parseInt(e.target.value, 10) || 120));
+        state.bpm = Math.max(40, Math.min(240, parseInt(e.target.value, 10) || DEFAULT_BPM));
         e.target.value = state.bpm;
         syncBarsWithAllClips();
         renderTracks();
@@ -2790,7 +2963,7 @@
       });
 
       document.getElementById('input-bars').addEventListener('change', (e) => {
-        state.bars = Math.max(4, Math.min(256, parseInt(e.target.value, 10) || 16));
+        state.bars = Math.max(4, Math.min(512, parseInt(e.target.value, 10) || DEFAULT_FIVE_MIN_BARS));
         e.target.value = state.bars;
         renderTracks();
       });
@@ -2838,8 +3011,10 @@
       document.getElementById('close-modal-export').addEventListener('click', () => {
         document.getElementById('modal-export').classList.remove('open');
       });
+      document.getElementById('btn-export-auto-range').addEventListener('click', applyDetectedBarRangeToExportModal);
       document.getElementById('btn-export-select-all').addEventListener('click', () => {
         document.querySelectorAll('.export-trk-cb').forEach((cb) => cb.checked = true);
+        applyDetectedBarRangeToExportModal();
       });
       document.getElementById('btn-export-select-none').addEventListener('click', () => {
         document.querySelectorAll('.export-trk-cb').forEach((cb) => cb.checked = false);
