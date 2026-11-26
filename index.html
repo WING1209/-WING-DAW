@@ -2,9 +2,8 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>【WING】Digital Audio Workstation Ver1.0</title>
-  <!-- MP3エンコーダ (lamejs) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>【WING】Digital Audio Workstation Ver1.1</title>
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <style>
     :root {
@@ -16,12 +15,9 @@
       --accent-pink: #ff2e93;
       --accent-lime: #a8ff00;
       --accent-amber: #ffb800;
-      --accent-purple: #a855f7;
       --text-main: #f3f6fc;
       --text-sub: #94a3b8;
-      --border-subtle: rgba(148, 163, 184, 0.2);
-      --grid-line: rgba(148, 163, 184, 0.12);
-      --bar-line: rgba(0, 240, 255, 0.28);
+      --border-subtle: rgba(148, 163, 184, 0.22);
     }
 
     * {
@@ -34,7 +30,9 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
+      height: 100dvh;
+      max-width: 100vw;
+      max-height: 100dvh;
       background: var(--bg-dark);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -51,9 +49,10 @@
       border: 1px solid var(--border-subtle);
       background: var(--bg-elevated);
       border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 600;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
       transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
@@ -77,14 +76,14 @@
       background: rgba(0, 240, 255, 0.2);
       border-color: var(--accent-cyan);
       color: var(--accent-cyan);
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.25);
     }
 
     button.active-pink {
-      background: rgba(255, 46, 147, 0.25);
+      background: rgba(255, 46, 147, 0.28);
       border-color: var(--accent-pink);
-      color: #ff85c0;
-      box-shadow: 0 0 10px rgba(255, 46, 147, 0.3);
+      color: #ff99ca;
+      box-shadow: 0 0 8px rgba(255, 46, 147, 0.35);
     }
 
     button.active-amber {
@@ -103,8 +102,8 @@
       background: var(--bg-dark);
       border: 1px solid var(--border-subtle);
       border-radius: 5px;
-      padding: 4px 6px;
-      font-size: 12px;
+      padding: 3px 5px;
+      font-size: 11px;
     }
 
     input[type="range"] {
@@ -125,14 +124,14 @@
         radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.18), transparent 45%),
         radial-gradient(circle at 80% 75%, rgba(255, 46, 147, 0.2), transparent 45%),
         linear-gradient(160deg, #070a12 0%, #10172a 55%, #090d18 100%);
-      padding: 20px;
+      padding: 16px;
       text-align: center;
     }
 
     .ver-badge {
       position: absolute;
-      top: 14px;
-      right: 18px;
+      top: 12px;
+      right: 14px;
       font-size: 11px;
       letter-spacing: 0.08em;
       color: var(--accent-cyan);
@@ -144,53 +143,53 @@
     }
 
     .pop-logo-box {
-      padding: 18px 28px;
-      border-radius: 20px;
-      background: rgba(17, 23, 38, 0.72);
+      padding: 14px 22px;
+      border-radius: 18px;
+      background: rgba(17, 23, 38, 0.75);
       border: 2px solid rgba(0, 240, 255, 0.45);
       box-shadow:
-        0 0 28px rgba(0, 240, 255, 0.22),
-        0 0 50px rgba(255, 46, 147, 0.16),
-        inset 0 0 20px rgba(255, 255, 255, 0.04);
+        0 0 24px rgba(0, 240, 255, 0.22),
+        0 0 42px rgba(255, 46, 147, 0.16),
+        inset 0 0 18px rgba(255, 255, 255, 0.04);
       max-width: 92vw;
     }
 
     .wing-tag {
       display: inline-block;
-      font-size: clamp(14px, 2.5vw, 20px);
+      font-size: clamp(12px, 2.2vw, 18px);
       font-weight: 900;
-      letter-spacing: 0.22em;
+      letter-spacing: 0.2em;
       color: #090c14;
       background: linear-gradient(90deg, var(--accent-lime), var(--accent-cyan));
-      padding: 3px 14px;
+      padding: 2px 12px;
       border-radius: 999px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       transform: skewX(-8deg);
     }
 
     .daw-title {
       margin: 0;
-      font-size: clamp(24px, 5vw, 48px);
+      font-size: clamp(20px, 4.4vw, 44px);
       font-weight: 900;
       letter-spacing: 0.04em;
       line-height: 1.15;
       background: linear-gradient(90deg, #ffffff 0%, var(--accent-cyan) 48%, var(--accent-pink) 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 4px 14px rgba(0, 240, 255, 0.25));
+      filter: drop-shadow(0 4px 12px rgba(0, 240, 255, 0.25));
     }
 
     .lets-go-btn {
-      margin-top: 26px;
+      margin-top: 18px;
       background: transparent;
       border: 2px solid var(--accent-lime);
       color: var(--accent-lime);
-      font-size: clamp(20px, 3.8vw, 30px);
+      font-size: clamp(18px, 3.2vw, 28px);
       font-weight: 900;
       letter-spacing: 0.14em;
-      padding: 10px 34px;
+      padding: 8px 28px;
       border-radius: 999px;
-      box-shadow: 0 0 20px rgba(168, 255, 0, 0.35);
+      box-shadow: 0 0 18px rgba(168, 255, 0, 0.35);
       animation: blinkPulse 1.15s infinite ease-in-out;
     }
 
@@ -200,12 +199,12 @@
     }
 
     .start-menu {
-      margin-top: 22px;
+      margin-top: 16px;
       display: none;
-      gap: 14px;
+      gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
-      animation: fadeInUp 0.22s ease;
+      animation: fadeInUp 0.2s ease;
     }
 
     .start-menu.show {
@@ -213,58 +212,63 @@
     }
 
     @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     .menu-choice-btn {
-      padding: 13px 22px;
-      font-size: 14px;
+      padding: 10px 18px;
+      font-size: 13px;
       font-weight: 800;
-      border-radius: 12px;
-      min-width: 190px;
+      border-radius: 10px;
+      min-width: 165px;
     }
 
-    /* ==================== メインDAWレイアウト ==================== */
+    /* ==================== メインDAWレイアウト（全機種フィット設計） ==================== */
     #daw-app {
       display: none;
       flex-direction: column;
       width: 100%;
       height: 100%;
+      max-width: 100vw;
+      max-height: 100dvh;
       background: var(--bg-dark);
+      overflow: hidden;
     }
 
     #daw-app.active {
       display: flex;
     }
 
-    /* トップトランスポート＆ツールバー */
     .top-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 8px;
+      gap: 4px;
+      padding: 4px 6px;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border-subtle);
       overflow-x: auto;
       white-space: nowrap;
       flex-shrink: 0;
+      min-height: 36px;
     }
 
     .brand-mini {
       font-weight: 900;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--accent-cyan);
-      padding-right: 6px;
+      padding-right: 5px;
       border-right: 1px solid var(--border-subtle);
+      flex-shrink: 0;
     }
 
     .tool-group {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 0 4px;
+      gap: 3px;
+      padding: 0 3px;
       border-right: 1px solid var(--border-subtle);
+      flex-shrink: 0;
     }
 
     .tool-group:last-child {
@@ -279,29 +283,32 @@
 
     .time-readout {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--accent-lime);
       background: #060911;
       border: 1px solid rgba(168, 255, 0, 0.25);
-      padding: 3px 8px;
-      border-radius: 5px;
+      padding: 2px 6px;
+      border-radius: 4px;
     }
 
-    /* 中央ワークスペース（タイムライン＋右ドロワー/エフェクト） */
+    /* ワークスペース：横幅に必ず収まるフレックス比率 */
     .workspace {
       flex: 1;
       display: flex;
+      flex-direction: row;
+      width: 100%;
+      min-width: 0;
       min-height: 0;
       overflow: hidden;
     }
 
-    /* トラック＆タイムライン領域 */
     .arranger-pane {
-      flex: 1;
+      flex: 1 1 62%;
       display: flex;
       flex-direction: column;
       min-width: 0;
+      min-height: 0;
       overflow: hidden;
     }
 
@@ -310,21 +317,22 @@
       overflow: auto;
       position: relative;
       background: #0b101b;
+      min-height: 0;
     }
 
     .track-row {
       display: flex;
-      min-height: 92px;
+      min-height: 82px;
       border-bottom: 1px solid var(--border-subtle);
       position: relative;
     }
 
     .track-header {
-      width: 215px;
-      min-width: 215px;
+      width: clamp(148px, 24vw, 215px);
+      min-width: clamp(148px, 24vw, 215px);
       background: var(--bg-panel);
       border-right: 1px solid var(--border-subtle);
-      padding: 6px 8px;
+      padding: 4px 6px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -336,21 +344,21 @@
     .track-header-top {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
 
     .track-name-input {
       flex: 1;
       min-width: 0;
       font-weight: 700;
-      font-size: 12px;
-      padding: 2px 5px;
+      font-size: 11px;
+      padding: 2px 4px;
     }
 
     .track-btn-row {
       display: flex;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       flex-wrap: wrap;
     }
 
@@ -363,19 +371,21 @@
     .track-mix-row {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 10px;
+      gap: 3px;
+      font-size: 9px;
       color: var(--text-sub);
     }
 
     .track-mix-row input[type="range"] {
-      width: 58px;
-      height: 12px;
+      width: 44px;
+      min-width: 34px;
+      flex: 1;
+      height: 11px;
     }
 
     .lane-area {
       position: relative;
-      height: 92px;
+      height: 82px;
       flex-shrink: 0;
     }
 
@@ -387,9 +397,9 @@
 
     .clip-box {
       position: absolute;
-      top: 6px;
-      bottom: 6px;
-      border-radius: 6px;
+      top: 5px;
+      bottom: 5px;
+      border-radius: 5px;
       background: rgba(0, 240, 255, 0.16);
       border: 1.5px solid var(--accent-cyan);
       overflow: hidden;
@@ -405,15 +415,15 @@
 
     .clip-box.selected {
       border-color: var(--accent-lime);
-      box-shadow: 0 0 0 1.5px var(--accent-lime), 0 0 12px rgba(168, 255, 0, 0.35);
+      box-shadow: 0 0 0 1.5px var(--accent-lime), 0 0 10px rgba(168, 255, 0, 0.35);
       z-index: 7;
     }
 
     .clip-label {
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 700;
-      padding: 1px 5px;
-      background: rgba(9, 12, 20, 0.72);
+      padding: 1px 4px;
+      background: rgba(9, 12, 20, 0.75);
       color: #fff;
       white-space: nowrap;
       overflow: hidden;
@@ -439,86 +449,106 @@
       pointer-events: none;
     }
 
-    /* ==================== 右側：エフェクト＆マスターラック ==================== */
+    /* 右側パネル：機種幅に合わせて自動縮小フィット */
     .inspector-pane {
-      width: 340px;
-      max-width: 48vw;
+      flex: 0 1 clamp(210px, 34vw, 330px);
+      min-width: 195px;
+      max-width: 44vw;
       background: var(--bg-panel);
       border-left: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
       overflow-y: auto;
-      padding: 8px;
-      gap: 8px;
+      padding: 6px;
+      gap: 6px;
+      min-height: 0;
     }
 
     .panel-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 8px;
+      border-radius: 8px;
+      padding: 6px;
     }
 
     .panel-title {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       color: var(--accent-cyan);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 4px;
+    }
+
+    .master-vol-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      padding: 4px 6px;
+      background: rgba(9, 12, 20, 0.55);
+      border-radius: 6px;
+      font-size: 10px;
+    }
+
+    .master-vol-row input[type="range"] {
+      flex: 1;
+      min-width: 60px;
     }
 
     .preset-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
+      gap: 3px;
     }
 
     .fx-tabs {
       display: flex;
-      gap: 3px;
+      gap: 2px;
       flex-wrap: wrap;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .param-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      margin: 5px 0;
-      font-size: 11px;
+      gap: 4px;
+      margin: 4px 0;
+      font-size: 10px;
     }
 
     .param-row label {
       color: var(--text-sub);
-      min-width: 82px;
+      min-width: 68px;
     }
 
     .param-row input[type="range"] {
       flex: 1;
+      min-width: 40px;
     }
 
     .param-val {
-      min-width: 46px;
+      min-width: 38px;
       text-align: right;
       font-family: ui-monospace, monospace;
       color: var(--text-main);
-      font-size: 10px;
+      font-size: 9px;
     }
 
     #eq-graph-canvas {
       width: 100%;
-      height: 92px;
+      height: 70px;
       background: #070b14;
       border: 1px solid var(--border-subtle);
       border-radius: 6px;
       display: block;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
-    /* モーダル（保存データ・書き出し・録音機器） */
+    /* モーダル */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -527,7 +557,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 10px;
     }
 
     .modal-backdrop.open {
@@ -537,53 +567,53 @@
     .modal-box {
       background: var(--bg-card);
       border: 1px solid var(--accent-cyan);
-      border-radius: 14px;
+      border-radius: 12px;
       width: 100%;
-      max-width: 520px;
-      max-height: 85vh;
+      max-width: 480px;
+      max-height: 88dvh;
       overflow-y: auto;
-      padding: 14px;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+      padding: 12px;
     }
 
     .modal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13px;
     }
 
     .save-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 8px;
-      border-radius: 8px;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
       background: var(--bg-panel);
       border: 1px solid var(--border-subtle);
-      margin-bottom: 6px;
-      font-size: 12px;
+      margin-bottom: 5px;
+      font-size: 11px;
     }
 
     .toast {
       position: fixed;
-      bottom: 14px;
+      bottom: 10px;
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
+      transform: translateX(-50%) translateY(16px);
       background: rgba(15, 23, 42, 0.95);
       border: 1px solid var(--accent-cyan);
       color: #fff;
-      padding: 7px 14px;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
       z-index: 3000;
+      white-space: nowrap;
     }
 
     .toast.show {
@@ -591,13 +621,21 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    @media (max-width: 720px) {
-      .track-header {
-        width: 175px;
-        min-width: 175px;
+    /* 縦幅・横幅が小さいスマホ横画面向けの追加フィット調整 */
+    @media (max-height: 440px) {
+      .track-row, .lane-area {
+        min-height: 66px;
+        height: 66px;
       }
-      .inspector-pane {
-        width: 265px;
+      #eq-graph-canvas {
+        height: 52px;
+      }
+      .pop-logo-box {
+        padding: 10px 16px;
+      }
+      .lets-go-btn {
+        margin-top: 10px;
+        padding: 6px 20px;
       }
     }
   </style>
@@ -606,7 +644,7 @@
 
   <!-- ==================== タイトル画面 ==================== -->
   <section id="title-screen" aria-label="タイトル画面">
-    <div class="ver-badge">Ver1.0</div>
+    <div class="ver-badge">Ver1.1</div>
     <div class="pop-logo-box">
       <div class="wing-tag">【WING】</div>
       <h1 class="daw-title">Digital Audio Workstation</h1>
@@ -622,7 +660,6 @@
 
   <!-- ==================== メインDAWアプリ ==================== -->
   <div id="daw-app">
-    <!-- 上部トランスポート＆編集バー -->
     <header class="top-bar">
       <span class="brand-mini">【WING】DAW</span>
 
@@ -630,32 +667,40 @@
         <button id="btn-play" class="primary btn-xs" type="button">▶ 再生</button>
         <button id="btn-stop" class="btn-xs" type="button">⏹ 停止</button>
         <button id="btn-rec" class="pink btn-xs" type="button">● 録音</button>
-        <button id="btn-mic-setup" class="btn-xs" type="button" title="録音機器設定">🎙 入力設定</button>
+        <button id="btn-mic-setup" class="btn-xs" type="button" title="録音機器設定">🎙 入力</button>
       </div>
 
       <div class="tool-group">
         <span class="mini-label">BPM</span>
-        <input id="input-bpm" type="number" min="40" max="240" value="120" style="width: 52px;" />
+        <input id="input-bpm" type="number" min="40" max="240" value="120" style="width: 44px;" />
         <button id="btn-click" class="btn-xs" type="button">🔔 クリック</button>
         <span id="time-display" class="time-readout">001.1.00</span>
       </div>
 
       <div class="tool-group">
-        <button id="btn-grid-vis" class="btn-xs active-cyan" type="button">▦ グリッド表示</button>
-        <button id="btn-snap" class="btn-xs active-lime" type="button">🧲 グリッド沿い: ON</button>
-        <span class="mini-label">小節数</span>
-        <input id="input-bars" type="number" min="4" max="128" value="16" style="width: 46px;" />
+        <button id="btn-grid-vis" class="btn-xs active-cyan" type="button">▦ グリッド</button>
+        <span class="mini-label">分割</span>
+        <select id="select-grid-div" title="グリッド分割数">
+          <option value="3">3</option>
+          <option value="4" selected>4</option>
+          <option value="8">8</option>
+          <option value="16">16</option>
+          <option value="32">32</option>
+        </select>
+        <button id="btn-snap" class="btn-xs active-lime" type="button">🧲 沿い:ON</button>
+        <span class="mini-label">小節</span>
+        <input id="input-bars" type="number" min="4" max="256" value="16" style="width: 42px;" />
       </div>
 
       <div class="tool-group">
         <button id="btn-add-track" class="btn-xs" type="button">＋ トラック</button>
-        <button id="btn-load-audio" class="btn-xs" type="button">📂 音声読込</button>
+        <button id="btn-load-audio" class="btn-xs" type="button">📂 読込</button>
         <input id="file-audio-input" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple style="display:none;" />
       </div>
 
       <div class="tool-group">
         <button id="btn-cut" class="btn-xs" type="button">✂ 分割</button>
-        <button id="btn-copy" class="btn-xs" type="button">📄 コピー</button>
+        <button id="btn-copy" class="btn-xs" type="button">📄 複写</button>
         <button id="btn-paste" class="btn-xs" type="button">📋 貼付</button>
         <button id="btn-del-clip" class="btn-xs" type="button">🗑 削除</button>
       </div>
@@ -663,55 +708,54 @@
       <div class="tool-group">
         <button id="btn-save-project" class="btn-xs active-amber" type="button">💾 保存</button>
         <button id="btn-open-saves" class="btn-xs" type="button">📁 読込</button>
-        <button id="btn-export-mp3" class="primary btn-xs" type="button">⬇ MP3書出</button>
+        <button id="btn-export-mp3" class="primary btn-xs" type="button">⬇ MP3</button>
         <button id="btn-back-title" class="btn-xs" type="button">タイトル</button>
       </div>
     </header>
 
-    <!-- メインワークスペース -->
     <div class="workspace">
-      <!-- トラック＆タイムライン -->
       <main class="arranger-pane">
         <div id="arranger-scroll" class="arranger-scroll">
           <div id="tracks-container"></div>
-          <div id="playhead" class="playhead-line" style="left: 215px;"></div>
+          <div id="playhead" class="playhead-line" style="left: 180px;"></div>
         </div>
       </main>
 
-      <!-- 右側：マスタープリセット＆エフェクト＆EQグラフ -->
       <aside class="inspector-pane">
-        <!-- マスタープリセット -->
         <div class="panel-card">
           <div class="panel-title">
-            <span>🎛 マスター MIX モデル</span>
+            <span>🎛 マスター MIX</span>
             <span id="active-preset-label" style="font-size: 10px; color: var(--accent-lime);">FLAT</span>
           </div>
+
+          <div class="master-vol-row">
+            <span style="font-weight:700; color:var(--accent-lime);">MIX音量</span>
+            <input id="master-mix-slider" type="range" min="0" max="1.5" step="0.01" value="1.0" />
+            <span id="master-mix-val" style="min-width:34px; text-align:right; font-family:monospace;">100%</span>
+          </div>
+
           <div class="preset-grid">
             <button class="btn-xs preset-btn" data-preset="ROCK" type="button">🎸 ROCK</button>
             <button class="btn-xs preset-btn" data-preset="POP" type="button">🎤 POP</button>
-            <button class="btn-xs preset-btn" data-preset="CONCERT" type="button">🏛 コンサート</button>
-            <button class="btn-xs preset-btn" data-preset="BALLAD" type="button">🎹 バラード</button>
+            <button class="btn-xs preset-btn" data-preset="CONCERT" type="button">🏛 コンサ</button>
+            <button class="btn-xs preset-btn" data-preset="BALLAD" type="button">🎹 バラ</button>
             <button class="btn-xs preset-btn" data-preset="FLAT" type="button">⚪ FLAT</button>
-          </div>
-          <div style="font-size: 10px; color: var(--text-sub); margin-top: 5px;">
-            ※モデル選択で各エフェクトへ自動反映。下部の各パラメーターは後から自由に微調整できます。
           </div>
         </div>
 
-        <!-- リアルタイムHzグラフ＆エフェクト調整 -->
         <div class="panel-card">
           <div class="panel-title">
-            <span>📊 リアルタイム周波数 (Hz) & エフェクト</span>
+            <span>📊 周波数 (Hz) & エフェクト</span>
           </div>
-          <canvas id="eq-graph-canvas" width="300" height="92"></canvas>
+          <canvas id="eq-graph-canvas" width="280" height="70"></canvas>
 
           <div class="fx-tabs" id="fx-tabs">
             <button class="btn-xs active-cyan" data-fx="eq" type="button">EQ</button>
             <button class="btn-xs" data-fx="comp" type="button">COMP</button>
-            <button class="btn-xs" data-fx="rev" type="button">リバーブ</button>
-            <button class="btn-xs" data-fx="dly" type="button">ディレイ</button>
-            <button class="btn-xs" data-fx="tune" type="button">ケロボイス</button>
-            <button class="btn-xs" data-fx="max" type="button">マキシマイザ</button>
+            <button class="btn-xs" data-fx="rev" type="button">REV</button>
+            <button class="btn-xs" data-fx="dly" type="button">DLY</button>
+            <button class="btn-xs" data-fx="tune" type="button">ケロ</button>
+            <button class="btn-xs" data-fx="max" type="button">MAX</button>
           </div>
 
           <div id="fx-params-container"></div>
@@ -739,11 +783,11 @@
         <button id="close-modal-mic" class="btn-xs" type="button">✕</button>
       </div>
       <p style="font-size: 11px; color: var(--text-sub); margin-top: 0;">
-        イヤホンマイクやUSBオーディオインターフェースを接続後、「機器一覧を更新」を押して選択してください（録音時のモニター遅延防止のため有線接続を推奨します）。
+        イヤホンマイクやUSBオーディオインターフェースを接続後、「機器一覧を更新」を押して選択してください。
       </p>
       <div style="display:flex; gap:6px; margin-bottom:10px;">
         <select id="mic-device-select" style="flex:1;"></select>
-        <button id="btn-refresh-mics" class="btn-xs" type="button">🔄 機器一覧を更新</button>
+        <button id="btn-refresh-mics" class="btn-xs" type="button">🔄 更新</button>
       </div>
       <div style="display:flex; justify-content:flex-end;">
         <button id="btn-save-mic-choice" class="primary btn-xs" type="button">決定</button>
@@ -767,7 +811,7 @@
         <button id="btn-export-select-none" class="btn-xs" type="button">全解除</button>
       </div>
       <div id="export-track-checkboxes" style="margin-bottom: 12px;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <div style="display:flex; justify-content:flex-end;">
         <button id="btn-run-export" class="primary" type="button">MP3書き出し実行</button>
       </div>
     </div>
@@ -776,16 +820,15 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    // ==================== ユーティリティ＆トースト ====================
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => el.classList.remove('show'), 2200);
+      showToast._timer = setTimeout(() => el.classList.remove('show'), 2100);
     }
 
-    // ==================== IndexedDB（端末本体保存） ====================
+    // ==================== IndexedDB ====================
     const DB_NAME = 'WING_DAW_DB_V1';
     const STORE_NAME = 'projects';
 
@@ -833,7 +876,7 @@
       });
     }
 
-    // ==================== マスタープリセット定義 ====================
+    // ==================== プリセット ====================
     const PRESETS = {
       FLAT: {
         label: 'FLAT',
@@ -846,7 +889,6 @@
       },
       ROCK: {
         label: 'ROCK',
-        // ドンシャリ（低音・高音ブースト、中低域を少し引きつつボーカル帯域の抜けを維持）
         eq: { lowGain: 5.5, midGain: 1.5, highGain: 5.0, midFreq: 2400 },
         comp: { threshold: -22, ratio: 4.5, attack: 0.006, release: 0.14 },
         rev: { wet: 0.16, decay: 1.3 },
@@ -856,7 +898,6 @@
       },
       POP: {
         label: 'POP',
-        // 耳が痛くならない調整＋ツヤ感・歌が前に出るバランス
         eq: { lowGain: 2.5, midGain: 2.2, highGain: 3.8, midFreq: 1800 },
         comp: { threshold: -20, ratio: 3.5, attack: 0.008, release: 0.18 },
         rev: { wet: 0.22, decay: 1.6 },
@@ -866,7 +907,6 @@
       },
       CONCERT: {
         label: 'コンサート',
-        // リバーブ強め・軽いエコー感で壮大に
         eq: { lowGain: 3.0, midGain: 1.0, highGain: 2.5, midFreq: 1500 },
         comp: { threshold: -22, ratio: 3.0, attack: 0.015, release: 0.28 },
         rev: { wet: 0.48, decay: 3.4 },
@@ -876,7 +916,6 @@
       },
       BALLAD: {
         label: 'バラード',
-        // ピアノや歌がメインで聞こえる自然なEQ＆温かみのあるリバーブ
         eq: { lowGain: 1.5, midGain: 2.8, highGain: 1.8, midFreq: 1200 },
         comp: { threshold: -24, ratio: 2.4, attack: 0.012, release: 0.25 },
         rev: { wet: 0.32, decay: 2.2 },
@@ -886,9 +925,8 @@
       }
     };
 
-    // ==================== アプリ状態 ====================
-    const HEADER_WIDTH = 215;
-    const PX_PER_SEC = 75;
+    // ==================== 状態 ====================
+    const PX_PER_SEC = 70;
     const RECOMMENDED_MAX_TRACKS = 12;
 
     const state = {
@@ -897,6 +935,7 @@
       bpm: 120,
       bars: 16,
       beatsPerBar: 4,
+      gridDivision: 4, // 3, 4, 8, 16, 32
       clickEnabled: false,
       gridVisible: true,
       snapEnabled: true,
@@ -906,11 +945,18 @@
       selectedClipId: null,
       clipboardClip: null,
       selectedMicId: '',
+      recArmedTrackId: null,
+      masterMixVolume: 1.0,
       activePreset: 'FLAT',
       activeFxTab: 'eq',
       fx: JSON.parse(JSON.stringify(PRESETS.FLAT)),
       tracks: []
     };
+
+    function getHeaderWidth() {
+      const firstHeader = document.querySelector('.track-header');
+      return firstHeader ? firstHeader.getBoundingClientRect().width : 180;
+    }
 
     function createDefaultTrack(index, name, isMono = false) {
       return {
@@ -923,7 +969,6 @@
         pan: 0,
         autoRead: true,
         autoWrite: false,
-        // 各ポイント: { time: 秒, vol: 0..1.2, pan: -1..1 }
         automation: [],
         clips: []
       };
@@ -936,9 +981,34 @@
         createDefaultTrack(2, 'Rhythm / Bass', true),
         createDefaultTrack(3, 'Drum / Perc', false)
       ];
+      state.recArmedTrackId = state.tracks[0].id;
     }
 
-    // ==================== Web Audio エンジン ====================
+    // ==================== ④ 小節数自動調整 ====================
+    function adjustBarsToFitEndSec(endSec) {
+      const secPerBar = (60 / Math.max(40, state.bpm)) * state.beatsPerBar;
+      const neededBars = Math.ceil((endSec + 0.05) / secPerBar);
+      if (neededBars > state.bars) {
+        state.bars = Math.min(256, Math.max(4, neededBars));
+        const barsInput = document.getElementById('input-bars');
+        if (barsInput) barsInput.value = state.bars;
+      }
+    }
+
+    function syncBarsWithAllClips() {
+      let maxEnd = 0;
+      state.tracks.forEach((t) => {
+        t.clips.forEach((c) => {
+          const end = (c.startSec || 0) + (c.durationSec || 0);
+          if (end > maxEnd) maxEnd = end;
+        });
+      });
+      if (maxEnd > 0) {
+        adjustBarsToFitEndSec(maxEnd);
+      }
+    }
+
+    // ==================== Web Audio ====================
     let audioCtx = null;
     let analyserNode = null;
     let masterGainNode = null;
@@ -1017,7 +1087,6 @@
         analyserNode = audioCtx.createAnalyser();
         analyserNode.fftSize = 512;
 
-        // ルーティング: EQ -> COMP -> (Dry / Reverb / Delay) -> MasterGain -> Limiter -> Analyser -> Destination
         eqLowNode.connect(eqMidNode);
         eqMidNode.connect(eqHighNode);
         eqHighNode.connect(compNode);
@@ -1068,10 +1137,10 @@
       dlyFeedbackGain.gain.setTargetAtTime(Math.min(0.85, Math.max(0, fx.dly.feedback)), now, 0.02);
       dlyWetGain.gain.setTargetAtTime(fx.dly.wet, now, 0.02);
 
-      masterGainNode.gain.setTargetAtTime(fx.max.gain, now, 0.02);
+      // ③ マスターMIX音量 × マキシマイザーゲイン
+      masterGainNode.gain.setTargetAtTime(fx.max.gain * state.masterMixVolume, now, 0.02);
     }
 
-    // モノラル変換ヘルパー（MONOモード時にL/Rを均等ミックスしたAudioBufferを生成）
     function getEffectiveBuffer(ctx, audioBuffer, forceMono) {
       if (!forceMono || audioBuffer.numberOfChannels === 1) {
         return audioBuffer;
@@ -1088,7 +1157,6 @@
       return monoBuf;
     }
 
-    // ケロケロボイス特化ピッチシフト計算（semitone + フォルマント/急峻補正イメージ）
     function getEffectivePlaybackRate(clip) {
       const tune = state.fx.tune;
       const clipSemitone = clip.pitchSemitone || 0;
@@ -1124,13 +1192,9 @@
         return { vol: track.volume, pan: track.pan };
       }
       const pts = track.automation;
-      if (timeSec <= pts[0].time) {
-        return { vol: pts[0].vol, pan: pts[0].pan };
-      }
+      if (timeSec <= pts[0].time) return { vol: pts[0].vol, pan: pts[0].pan };
       const last = pts[pts.length - 1];
-      if (timeSec >= last.time) {
-        return { vol: last.vol, pan: last.pan };
-      }
+      if (timeSec >= last.time) return { vol: last.vol, pan: last.pan };
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i];
         const b = pts[i + 1];
@@ -1202,14 +1266,13 @@
       updateTransportButtons();
     }
 
-    // ==================== 録音（イヤホンマイク / オーディオIF） ====================
+    // ==================== ② トラック指定録音 ====================
     async function refreshAudioInputs() {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
           showToast('このブラウザは音声入力機器一覧に未対応です');
           return;
         }
-        // ラベル取得のために一度権限要求を試行
         await navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => {
           s.getTracks().forEach((tr) => tr.stop());
         }).catch(() => {});
@@ -1244,6 +1307,13 @@
         stopRecording();
         return;
       }
+      const targetTrack = state.tracks.find((t) => t.id === state.recArmedTrackId) || state.tracks[0];
+      if (!targetTrack) {
+        showToast('録音対象トラックがありません');
+        return;
+      }
+      state.recArmedTrackId = targetTrack.id;
+
       try {
         ensureAudioEngine();
         const constraints = {
@@ -1257,8 +1327,6 @@
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
         recChunks = [];
         mediaRecorder = new MediaRecorder(stream);
-
-        const targetTrack = state.tracks[0] || addTrack();
         recTargetTrackId = targetTrack.id;
         recStartTimeSec = state.playheadSec;
 
@@ -1284,17 +1352,18 @@
             };
             trk.clips.push(clip);
             state.selectedClipId = clip.id;
+            adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
             renderTracks();
-            showToast('録音トラックを追加しました');
+            showToast(`「${trk.name}」へ録音を追加しました`);
           }
         };
 
         mediaRecorder.start();
         state.isRecording = true;
         startPlayback(state.playheadSec);
-        showToast('録音中... もう一度「● 録音」で停止');
+        showToast(`「${targetTrack.name}」に録音開始！再押下で停止`);
       } catch (err) {
-        showToast('マイク/オーディオIFの録音を開始できませんでした');
+        showToast('録音を開始できませんでした');
       }
     }
 
@@ -1306,16 +1375,15 @@
       stopPlayback();
     }
 
-    // ==================== タイムライン・グリッド・クリップ編集 ====================
+    // ==================== ① グリッド分割・スナップ・尺計算 ====================
     function getTotalSeconds() {
       const secPerBeat = 60 / Math.max(40, state.bpm);
       return state.bars * state.beatsPerBar * secPerBeat;
     }
 
     function getGridStepSeconds() {
-      const secPerBeat = 60 / Math.max(40, state.bpm);
-      // 1/4拍単位のスナップ
-      return secPerBeat / 2;
+      const secPerBar = (60 / Math.max(40, state.bpm)) * state.beatsPerBar;
+      return secPerBar / Math.max(1, state.gridDivision);
     }
 
     function applySnap(sec) {
@@ -1334,14 +1402,50 @@
       return `${String(bar).padStart(3, '0')}.${beat}.${String(sub).padStart(2, '0')}`;
     }
 
+    // ==================== ⑤ トラック追加・丸ごとコピー ====================
     function addTrack(name = null, isMono = false) {
       if (state.tracks.length >= RECOMMENDED_MAX_TRACKS) {
-        showToast(`スマホのメモリ保護のため推奨上限(${RECOMMENDED_MAX_TRACKS}トラック)に達しています`);
+        showToast(`メモリ保護のため推奨上限(${RECOMMENDED_MAX_TRACKS}トラック)に達しています`);
       }
       const trk = createDefaultTrack(state.tracks.length, name, isMono);
       state.tracks.push(trk);
+      if (!state.recArmedTrackId) state.recArmedTrackId = trk.id;
       renderTracks();
       return trk;
+    }
+
+    function duplicateTrack(sourceTrackId) {
+      const src = state.tracks.find((t) => t.id === sourceTrackId);
+      if (!src) return;
+      if (state.tracks.length >= RECOMMENDED_MAX_TRACKS) {
+        showToast(`メモリ保護のため推奨上限(${RECOMMENDED_MAX_TRACKS}トラック)に達しています`);
+      }
+      const idx = state.tracks.findIndex((t) => t.id === sourceTrackId);
+      const copyTrk = {
+        id: 'trk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        name: `${src.name} (Copy)`,
+        isMono: src.isMono,
+        muted: src.muted,
+        solo: false,
+        volume: src.volume,
+        pan: src.pan,
+        autoRead: src.autoRead,
+        autoWrite: src.autoWrite,
+        automation: JSON.parse(JSON.stringify(src.automation || [])),
+        clips: (src.clips || []).map((c) => ({
+          id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: c.name,
+          audioBuffer: c.audioBuffer,
+          startSec: c.startSec,
+          offsetSec: c.offsetSec,
+          durationSec: c.durationSec,
+          pitchSemitone: c.pitchSemitone || 0
+        }))
+      };
+      state.tracks.splice(idx + 1, 0, copyTrk);
+      state.recArmedTrackId = copyTrk.id;
+      renderTracks();
+      showToast(`「${src.name}」をコピーしました（REC対象に設定）`);
     }
 
     async function handleAudioFilesSelected(fileList) {
@@ -1367,7 +1471,9 @@
           };
           trk.clips.push(clip);
           state.selectedClipId = clip.id;
-          showToast(`「${cleanName}」を${detectedMono ? 'MONO' : 'STEREO'}自動判別で読込`);
+          // ④ 挿入された尺に合わせて小節数を自動調整
+          adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
+          showToast(`「${cleanName}」を${detectedMono ? 'MONO' : 'STEREO'}判別で読込（${state.bars}小節）`);
         } catch (err) {
           showToast(`「${file.name}」の読み込みに失敗しました`);
         }
@@ -1395,7 +1501,7 @@
       const { track, clip, index } = info;
       const cutSec = state.playheadSec;
       if (cutSec <= clip.startSec + 0.05 || cutSec >= clip.startSec + clip.durationSec - 0.05) {
-        showToast('再生ヘッドをクリップの内側に合わせてから分割してください');
+        showToast('再生ヘッドをクリップ内に合わせてから分割してください');
         return;
       }
       const firstDuration = cutSec - clip.startSec;
@@ -1439,7 +1545,7 @@
         showToast('コピーされたクリップがありません');
         return;
       }
-      const targetTrack = state.tracks[0];
+      const targetTrack = state.tracks.find((t) => t.id === state.recArmedTrackId) || state.tracks[0];
       if (!targetTrack) return;
       const pasteStart = applySnap(state.playheadSec);
       const newClip = {
@@ -1453,6 +1559,7 @@
       };
       targetTrack.clips.push(newClip);
       state.selectedClipId = newClip.id;
+      adjustBarsToFitEndSec(newClip.startSec + newClip.durationSec);
       renderTracks();
       showToast('クリップを貼り付けました');
     }
@@ -1466,7 +1573,7 @@
       showToast('クリップを削除しました');
     }
 
-    // ==================== 描画（トラック・波形・グリッド・Hzグラフ） ====================
+    // ==================== 描画 ====================
     function drawLaneGrid(canvas, widthPx, heightPx) {
       canvas.width = widthPx;
       canvas.height = heightPx;
@@ -1475,14 +1582,20 @@
 
       if (!state.gridVisible) return;
 
-      const secPerBeat = 60 / Math.max(40, state.bpm);
-      const pxPerBeat = secPerBeat * PX_PER_SEC;
-      const totalBeats = state.bars * state.beatsPerBar;
+      const secPerBar = (60 / Math.max(40, state.bpm)) * state.beatsPerBar;
+      const pxPerBar = secPerBar * PX_PER_SEC;
+      const div = Math.max(1, state.gridDivision);
+      const totalSteps = state.bars * div;
 
-      for (let b = 0; b <= totalBeats; b++) {
-        const x = Math.round(b * pxPerBeat) + 0.5;
-        const isBarStart = b % state.beatsPerBar === 0;
-        ctx.strokeStyle = isBarStart ? 'rgba(0, 240, 255, 0.28)' : 'rgba(148, 163, 184, 0.11)';
+      for (let s = 0; s <= totalSteps; s++) {
+        const x = Math.round((s / div) * pxPerBar) + 0.5;
+        const isBarStart = s % div === 0;
+        const isBeatStart = s % Math.max(1, Math.floor(div / state.beatsPerBar)) === 0;
+        ctx.strokeStyle = isBarStart
+          ? 'rgba(0, 240, 255, 0.30)'
+          : isBeatStart
+            ? 'rgba(148, 163, 184, 0.16)'
+            : 'rgba(148, 163, 184, 0.08)';
         ctx.lineWidth = isBarStart ? 1.2 : 1;
         ctx.beginPath();
         ctx.moveTo(x, 0);
@@ -1490,17 +1603,17 @@
         ctx.stroke();
 
         if (isBarStart) {
-          const barNum = Math.floor(b / state.beatsPerBar) + 1;
-          ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
-          ctx.font = '10px sans-serif';
-          ctx.fillText(`${barNum}小節`, x + 3, 11);
+          const barNum = Math.floor(s / div) + 1;
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+          ctx.font = '9px sans-serif';
+          ctx.fillText(`${barNum}`, x + 2, 10);
         }
       }
     }
 
     function drawClipWaveform(canvas, clip, isMono) {
-      const w = Math.max(20, canvas.clientWidth || 120);
-      const h = Math.max(20, canvas.clientHeight || 56);
+      const w = Math.max(20, canvas.clientWidth || 100);
+      const h = Math.max(16, canvas.clientHeight || 46);
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext('2d');
@@ -1532,15 +1645,13 @@
           let minVal = 1;
           let maxVal = -1;
           const lookEnd = Math.min(buf.length, idx + step);
-          for (let s = idx; s < lookEnd; s += Math.max(1, Math.floor(step / 8))) {
+          for (let s = idx; s < lookEnd; s += Math.max(1, Math.floor(step / 6))) {
             const v = data[s];
             if (v < minVal) minVal = v;
             if (v > maxVal) maxVal = v;
           }
-          const y1 = midY + minVal * ampScale;
-          const y2 = midY + maxVal * ampScale;
-          ctx.moveTo(x + 0.5, y1);
-          ctx.lineTo(x + 0.5, y2);
+          ctx.moveTo(x + 0.5, midY + minVal * ampScale);
+          ctx.lineTo(x + 0.5, midY + maxVal * ampScale);
         }
         ctx.stroke();
       });
@@ -1551,13 +1662,14 @@
       container.innerHTML = '';
 
       const totalSec = getTotalSeconds();
-      const laneWidthPx = Math.max(600, Math.ceil(totalSec * PX_PER_SEC));
+      const laneWidthPx = Math.max(520, Math.ceil(totalSec * PX_PER_SEC));
+      const laneHeightPx = window.innerHeight <= 440 ? 66 : 82;
 
       state.tracks.forEach((track) => {
         const row = document.createElement('div');
         row.className = 'track-row';
+        row.style.minHeight = laneHeightPx + 'px';
 
-        // トラックヘッダー
         const header = document.createElement('div');
         header.className = 'track-header';
 
@@ -1575,12 +1687,12 @@
         const monoBtn = document.createElement('button');
         monoBtn.type = 'button';
         monoBtn.className = `btn-xs ${track.isMono ? 'active-amber' : 'active-cyan'}`;
-        monoBtn.textContent = track.isMono ? 'MONO' : 'STEREO';
+        monoBtn.textContent = track.isMono ? 'MONO' : 'ST';
         monoBtn.title = 'モノラル / ステレオ切替';
         monoBtn.addEventListener('click', () => {
           track.isMono = !track.isMono;
           renderTracks();
-          showToast(`${track.name}: ${track.isMono ? 'MONO' : 'STEREO'} に切替`);
+          showToast(`${track.name}: ${track.isMono ? 'MONO' : 'STEREO'}`);
         });
 
         topDiv.appendChild(nameInput);
@@ -1589,11 +1701,23 @@
         const btnRow = document.createElement('div');
         btnRow.className = 'track-btn-row';
 
+        // ② 録音対象指定ボタン（REC対象）
+        const recArmBtn = document.createElement('button');
+        const isArmed = state.recArmedTrackId === track.id;
+        recArmBtn.type = 'button';
+        recArmBtn.className = `btn-xs ${isArmed ? 'active-pink' : ''}`;
+        recArmBtn.textContent = isArmed ? '●REC対象' : '○REC';
+        recArmBtn.title = 'このトラックを録音対象に指定';
+        recArmBtn.addEventListener('click', () => {
+          state.recArmedTrackId = track.id;
+          renderTracks();
+          showToast(`録音対象: ${track.name}`);
+        });
+
         const muteBtn = document.createElement('button');
         muteBtn.type = 'button';
         muteBtn.className = `btn-xs ${track.muted ? 'active-pink' : ''}`;
         muteBtn.textContent = 'M';
-        muteBtn.title = 'ミュート';
         muteBtn.addEventListener('click', () => {
           track.muted = !track.muted;
           renderTracks();
@@ -1603,38 +1727,23 @@
         soloBtn.type = 'button';
         soloBtn.className = `btn-xs ${track.solo ? 'active-lime' : ''}`;
         soloBtn.textContent = 'S';
-        soloBtn.title = 'ソロ';
         soloBtn.addEventListener('click', () => {
           track.solo = !track.solo;
           renderTracks();
         });
 
-        const autoRBtn = document.createElement('button');
-        autoRBtn.type = 'button';
-        autoRBtn.className = `btn-xs ${track.autoRead ? 'active-cyan' : ''}`;
-        autoRBtn.textContent = 'R';
-        autoRBtn.title = 'オートメーション読み込み(Read) ON/OFF';
-        autoRBtn.addEventListener('click', () => {
-          track.autoRead = !track.autoRead;
-          renderTracks();
-          showToast(`${track.name}: オートメーション読込 ${track.autoRead ? 'ON' : 'OFF'}`);
-        });
+        // ⑤ トラック丸ごとコピーボタン
+        const dupBtn = document.createElement('button');
+        dupBtn.type = 'button';
+        dupBtn.className = 'btn-xs';
+        dupBtn.textContent = '複製';
+        dupBtn.title = 'トラックを丸ごとコピー';
+        dupBtn.addEventListener('click', () => duplicateTrack(track.id));
 
-        const autoWBtn = document.createElement('button');
-        autoWBtn.type = 'button';
-        autoWBtn.className = `btn-xs ${track.autoWrite ? 'active-pink' : ''}`;
-        autoWBtn.textContent = 'W';
-        autoWBtn.title = 'オートメーション書き込み(Write) ON/OFF';
-        autoWBtn.addEventListener('click', () => {
-          track.autoWrite = !track.autoWrite;
-          renderTracks();
-          showToast(`${track.name}: オートメーション書込 ${track.autoWrite ? 'ON' : 'OFF'}`);
-        });
-
+        btnRow.appendChild(recArmBtn);
         btnRow.appendChild(muteBtn);
         btnRow.appendChild(soloBtn);
-        btnRow.appendChild(autoRBtn);
-        btnRow.appendChild(autoWBtn);
+        btnRow.appendChild(dupBtn);
 
         const mixRow = document.createElement('div');
         mixRow.className = 'track-mix-row';
@@ -1678,33 +1787,29 @@
         header.appendChild(btnRow);
         header.appendChild(mixRow);
 
-        // タイムラインレーン
         const lane = document.createElement('div');
         lane.className = 'lane-area';
         lane.style.width = laneWidthPx + 'px';
+        lane.style.height = laneHeightPx + 'px';
 
         const laneCanvas = document.createElement('canvas');
         laneCanvas.className = 'lane-canvas';
         lane.appendChild(laneCanvas);
 
-        // レーンクリックで再生位置移動
         lane.addEventListener('pointerdown', (e) => {
           if (e.target.closest('.clip-box')) return;
           const rect = lane.getBoundingClientRect();
           const relX = Math.max(0, e.clientX - rect.left);
           const sec = applySnap(relX / PX_PER_SEC);
           setPlayhead(sec);
-          if (state.isPlaying) {
-            startPlayback(sec);
-          }
+          if (state.isPlaying) startPlayback(sec);
         });
 
-        // クリップ描画＆ドラッグ移動
         track.clips.forEach((clip) => {
           const clipEl = document.createElement('div');
           clipEl.className = `clip-box ${state.selectedClipId === clip.id ? 'selected' : ''}`;
           clipEl.style.left = (clip.startSec * PX_PER_SEC) + 'px';
-          clipEl.style.width = Math.max(24, clip.durationSec * PX_PER_SEC) + 'px';
+          clipEl.style.width = Math.max(22, clip.durationSec * PX_PER_SEC) + 'px';
 
           const labelEl = document.createElement('div');
           labelEl.className = 'clip-label';
@@ -1729,11 +1834,13 @@
               const nextSec = applySnap(origStartSec + dx / PX_PER_SEC);
               clip.startSec = nextSec;
               clipEl.style.left = (clip.startSec * PX_PER_SEC) + 'px';
+              adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
             };
 
             const onUp = () => {
               window.removeEventListener('pointermove', onMove);
               window.removeEventListener('pointerup', onUp);
+              renderTracks();
             };
 
             window.addEventListener('pointermove', onMove);
@@ -1748,7 +1855,7 @@
         row.appendChild(lane);
         container.appendChild(row);
 
-        drawLaneGrid(laneCanvas, laneWidthPx, 92);
+        drawLaneGrid(laneCanvas, laneWidthPx, laneHeightPx);
       });
 
       updatePlayheadVisual();
@@ -1768,16 +1875,14 @@
 
     function updatePlayheadVisual() {
       const ph = document.getElementById('playhead');
-      ph.style.left = (HEADER_WIDTH + state.playheadSec * PX_PER_SEC) + 'px';
+      ph.style.left = (getHeaderWidth() + state.playheadSec * PX_PER_SEC) + 'px';
     }
 
-    // リアルタイムHzグラフ描画ループ
     function renderLoop() {
       if (state.isPlaying && audioCtx) {
         const elapsed = audioCtx.currentTime - playStartCtxTime;
         const nextSec = playStartOffsetSec + elapsed;
 
-        // クリック音同期
         const secPerBeat = 60 / Math.max(40, state.bpm);
         const currentBeatIndex = Math.floor(nextSec / secPerBeat);
         if (currentBeatIndex > lastClickBeatIndex) {
@@ -1808,7 +1913,6 @@
       ctx.fillStyle = '#070b14';
       ctx.fillRect(0, 0, w, h);
 
-      // 周波数目安グリッド（100Hz / 500Hz / 1kHz / 5kHz / 10kHz）
       const marks = [
         { label: '100Hz', ratio: 0.14 },
         { label: '500Hz', ratio: 0.36 },
@@ -1816,7 +1920,7 @@
         { label: '5kHz', ratio: 0.78 },
         { label: '10kHz', ratio: 0.92 }
       ];
-      ctx.font = '9px sans-serif';
+      ctx.font = '8px sans-serif';
       marks.forEach((m) => {
         const x = Math.round(m.ratio * w) + 0.5;
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
@@ -1825,33 +1929,30 @@
         ctx.lineTo(x, h);
         ctx.stroke();
         ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
-        ctx.fillText(m.label, Math.min(w - 30, x + 2), h - 3);
+        ctx.fillText(m.label, Math.min(w - 26, x + 2), h - 2);
       });
 
-      // アナライザ波形（大まかなスペクトル表示）
       if (analyserNode) {
         const bins = new Uint8Array(analyserNode.frequencyBinCount);
         analyserNode.getByteFrequencyData(bins);
-        const barCount = 36;
+        const barCount = 32;
         const step = Math.max(1, Math.floor((bins.length * 0.75) / barCount));
         const barW = w / barCount;
 
         for (let i = 0; i < barCount; i++) {
           const val = bins[i * step] / 255;
-          const barH = val * (h - 14);
+          const barH = val * (h - 11);
           ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
           ctx.fillRect(i * barW + 1, h - barH, Math.max(2, barW - 2), barH);
         }
       }
 
-      // 現在のEQカーブを重ね描き
       const eq = state.fx.eq;
       ctx.strokeStyle = '#ff2e93';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       for (let x = 0; x <= w; x += 4) {
         const r = x / w;
-        // 左: Low, 中: Mid, 右: High の簡易カーブ
         let db = 0;
         if (r < 0.35) {
           db = eq.lowGain * (1 - r / 0.35);
@@ -1861,23 +1962,20 @@
         } else {
           db = eq.highGain * Math.min(1, (r - 0.72) / 0.28);
         }
-        const y = h * 0.5 - (db / 12) * (h * 0.36);
+        const y = h * 0.5 - (db / 12) * (h * 0.35);
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
     }
 
-    // ==================== エフェクトUI＆プリセット反映 ====================
+    // ==================== エフェクトUI ====================
     function applyPreset(presetKey) {
       const preset = PRESETS[presetKey];
       if (!preset) return;
       state.activePreset = presetKey;
       state.fx = JSON.parse(JSON.stringify(
-        presetKey === 'FLAT' ? PRESETS.FLAT : {
-          ...PRESETS.FLAT,
-          ...preset
-        }
+        presetKey === 'FLAT' ? PRESETS.FLAT : { ...PRESETS.FLAT, ...preset }
       ));
 
       if (audioCtx && revConvolver) {
@@ -1886,7 +1984,7 @@
       applyFxParametersToNodes();
       updatePresetButtonsUI();
       renderFxParamsUI();
-      showToast(`マスターモデル「${preset.label}」を適用しました`);
+      showToast(`マスターモデル「${preset.label}」を適用`);
     }
 
     function updatePresetButtonsUI() {
@@ -1931,37 +2029,37 @@
       };
 
       if (tab === 'eq') {
-        addSlider('LOW (低域)', -12, 12, 0.5, state.fx.eq.lowGain, 'dB', (v) => state.fx.eq.lowGain = v);
+        addSlider('LOW', -12, 12, 0.5, state.fx.eq.lowGain, 'dB', (v) => state.fx.eq.lowGain = v);
         addSlider('MID Freq', 300, 4500, 50, state.fx.eq.midFreq, 'Hz', (v) => state.fx.eq.midFreq = v);
         addSlider('MID Gain', -12, 12, 0.5, state.fx.eq.midGain, 'dB', (v) => state.fx.eq.midGain = v);
-        addSlider('HIGH (高域)', -12, 12, 0.5, state.fx.eq.highGain, 'dB', (v) => state.fx.eq.highGain = v);
+        addSlider('HIGH', -12, 12, 0.5, state.fx.eq.highGain, 'dB', (v) => state.fx.eq.highGain = v);
       } else if (tab === 'comp') {
-        addSlider('Threshold', -48, 0, 1, state.fx.comp.threshold, 'dB', (v) => state.fx.comp.threshold = v);
+        addSlider('Thresh', -48, 0, 1, state.fx.comp.threshold, 'dB', (v) => state.fx.comp.threshold = v);
         addSlider('Ratio', 1, 12, 0.5, state.fx.comp.ratio, ':1', (v) => state.fx.comp.ratio = v);
         addSlider('Attack', 0.001, 0.1, 0.002, state.fx.comp.attack, 's', (v) => state.fx.comp.attack = v);
         addSlider('Release', 0.05, 1.0, 0.02, state.fx.comp.release, 's', (v) => state.fx.comp.release = v);
       } else if (tab === 'rev') {
-        addSlider('残響量 (Wet)', 0, 1, 0.02, state.fx.rev.wet, '', (v) => state.fx.rev.wet = v);
-        addSlider('残響時間', 0.3, 5.0, 0.1, state.fx.rev.decay, 's', (v) => {
+        addSlider('Wet', 0, 1, 0.02, state.fx.rev.wet, '', (v) => state.fx.rev.wet = v);
+        addSlider('Decay', 0.3, 5.0, 0.1, state.fx.rev.decay, 's', (v) => {
           state.fx.rev.decay = v;
           if (audioCtx && revConvolver) {
             revConvolver.buffer = createImpulseResponse(audioCtx, v, 2.2);
           }
         });
       } else if (tab === 'dly') {
-        addSlider('ディレイ量', 0, 0.8, 0.02, state.fx.dly.wet, '', (v) => state.fx.dly.wet = v);
-        addSlider('ディレイ時間', 0.05, 1.0, 0.01, state.fx.dly.time, 's', (v) => state.fx.dly.time = v);
-        addSlider('フィードバック', 0, 0.8, 0.02, state.fx.dly.feedback, '', (v) => state.fx.dly.feedback = v);
+        addSlider('Wet', 0, 0.8, 0.02, state.fx.dly.wet, '', (v) => state.fx.dly.wet = v);
+        addSlider('Time', 0.05, 1.0, 0.01, state.fx.dly.time, 's', (v) => state.fx.dly.time = v);
+        addSlider('Feedback', 0, 0.8, 0.02, state.fx.dly.feedback, '', (v) => state.fx.dly.feedback = v);
       } else if (tab === 'tune') {
-        addSlider('ケロボイス量', 0, 1, 0.02, state.fx.tune.mix, '', (v) => state.fx.tune.mix = v);
-        addSlider('ピッチ補正(半音)', -12, 12, 1, state.fx.tune.semitone, 'st', (v) => state.fx.tune.semitone = v);
+        addSlider('ケロ量', 0, 1, 0.02, state.fx.tune.mix, '', (v) => state.fx.tune.mix = v);
+        addSlider('半音', -12, 12, 1, state.fx.tune.semitone, 'st', (v) => state.fx.tune.semitone = v);
       } else if (tab === 'max') {
-        addSlider('音圧ゲイン', 0.5, 2.5, 0.05, state.fx.max.gain, 'x', (v) => state.fx.max.gain = v);
-        addSlider('シーリング', -3.0, 0.0, 0.1, state.fx.max.ceiling, 'dB', (v) => state.fx.max.ceiling = v);
+        addSlider('MaxGain', 0.5, 2.5, 0.05, state.fx.max.gain, 'x', (v) => state.fx.max.gain = v);
+        addSlider('Ceiling', -3.0, 0.0, 0.1, state.fx.max.ceiling, 'dB', (v) => state.fx.max.ceiling = v);
       }
     }
 
-    // ==================== プロジェクト保存＆読み込み ====================
+    // ==================== 保存＆読込 ====================
     async function saveCurrentProject() {
       const nameInput = prompt('保存するプロジェクト名を入力してください', state.projectName || 'WING_Project');
       if (nameInput === null) return;
@@ -1996,13 +2094,15 @@
         savedAt: new Date().toLocaleString('ja-JP'),
         bpm: state.bpm,
         bars: state.bars,
+        gridDivision: state.gridDivision,
+        masterMixVolume: state.masterMixVolume,
         activePreset: state.activePreset,
         fx: state.fx,
         tracks: serializedTracks
       };
 
       await idbSaveProject(record);
-      showToast(`「${state.projectName}」を端末本体に保存しました`);
+      showToast(`「${state.projectName}」を保存しました`);
     }
 
     async function loadSavedProjectById(id) {
@@ -2015,11 +2115,17 @@
       state.projectName = found.name;
       state.bpm = found.bpm || 120;
       state.bars = found.bars || 16;
+      state.gridDivision = found.gridDivision || 4;
+      state.masterMixVolume = found.masterMixVolume ?? 1.0;
       state.activePreset = found.activePreset || 'FLAT';
       state.fx = JSON.parse(JSON.stringify(found.fx || PRESETS.FLAT));
 
       document.getElementById('input-bpm').value = state.bpm;
       document.getElementById('input-bars').value = state.bars;
+      document.getElementById('select-grid-div').value = String(state.gridDivision);
+      document.getElementById('master-mix-slider').value = state.masterMixVolume;
+      document.getElementById('master-mix-val').textContent = `${Math.round(state.masterMixVolume * 100)}%`;
+
       updatePresetButtonsUI();
       renderFxParamsUI();
       applyFxParametersToNodes();
@@ -2056,6 +2162,8 @@
         })
       }));
 
+      state.recArmedTrackId = state.tracks[0]?.id || null;
+      syncBarsWithAllClips();
       setPlayhead(0);
       renderTracks();
       document.getElementById('modal-saves').classList.remove('open');
@@ -2078,12 +2186,12 @@
           row.innerHTML = `
             <div>
               <div style="font-weight:800;">${item.name}</div>
-              <div style="font-size:10px; color:var(--text-sub);">${item.savedAt || ''} / BPM ${item.bpm} / ${item.tracks?.length || 0}トラック</div>
+              <div style="font-size:10px; color:var(--text-sub);">${item.savedAt || ''} / BPM ${item.bpm} / ${item.tracks?.length || 0}Trk</div>
             </div>
           `;
           const actions = document.createElement('div');
           actions.style.display = 'flex';
-          actions.style.gap = '6px';
+          actions.style.gap = '4px';
 
           const loadBtn = document.createElement('button');
           loadBtn.className = 'primary btn-xs';
@@ -2107,7 +2215,7 @@
       document.getElementById('modal-saves').classList.add('open');
     }
 
-    // ==================== 指定トラックのMP3書き出し ====================
+    // ==================== MP3書き出し ====================
     function openExportModal() {
       const wrap = document.getElementById('export-track-checkboxes');
       wrap.innerHTML = '';
@@ -2165,11 +2273,11 @@
     async function exportSelectedTracksAsMp3() {
       const checkedIds = Array.from(document.querySelectorAll('.export-trk-cb:checked')).map((el) => el.dataset.trackId);
       if (checkedIds.length === 0) {
-        showToast('書き出すトラックを1つ以上選択してください');
+        showToast('書き出すトラックを選択してください');
         return;
       }
 
-      showToast('ミックスダウン＆MP3エンコード中...');
+      showToast('ミックスダウン＆MP3作成中...');
       const sampleRate = 44100;
       const totalSec = Math.max(2, getTotalSeconds());
       const frameCount = Math.ceil(sampleRate * totalSec);
@@ -2205,7 +2313,7 @@
       offRevWet.gain.value = state.fx.rev.wet;
 
       const offMaster = offCtx.createGain();
-      offMaster.gain.value = state.fx.max.gain;
+      offMaster.gain.value = state.fx.max.gain * state.masterMixVolume;
 
       offLow.connect(offMid);
       offMid.connect(offHigh);
@@ -2242,7 +2350,7 @@
       const mp3Blob = encodeMp3FromStereoBuffers(left, right, sampleRate);
 
       if (!mp3Blob) {
-        showToast('MP3エンコーダ(lamejs)の読み込みに失敗しました。通信環境を確認してください。');
+        showToast('MP3エンコーダ(lamejs)の読み込みに失敗しました');
         return;
       }
 
@@ -2259,7 +2367,7 @@
       showToast(`「${baseName}.mp3」を書き出しました`);
     }
 
-    // ==================== 画面遷移＆イベント登録 ====================
+    // ==================== 画面＆イベント ====================
     function enterDawScreen() {
       document.getElementById('title-screen').style.display = 'none';
       document.getElementById('daw-app').classList.add('active');
@@ -2279,7 +2387,6 @@
     }
 
     function bindEvents() {
-      // タイトル画面「Let's go!」点滅ボタン
       document.getElementById('lets-go-btn').addEventListener('click', () => {
         ensureAudioEngine();
         document.getElementById('start-menu').classList.add('show');
@@ -2291,16 +2398,12 @@
         initDefaultTracks();
         setPlayhead(0);
         enterDawScreen();
-        showToast('新規プロジェクトを開始しました');
+        showToast('新規プロジェクト開始');
       });
 
-      document.getElementById('btn-load-saved').addEventListener('click', () => {
-        openSavesModal();
-      });
-
+      document.getElementById('btn-load-saved').addEventListener('click', openSavesModal);
       document.getElementById('btn-back-title').addEventListener('click', backToTitleScreen);
 
-      // トランスポート
       document.getElementById('btn-play').addEventListener('click', () => {
         if (state.isPlaying) stopPlayback();
         else startPlayback(state.playheadSec);
@@ -2327,10 +2430,10 @@
         showToast('録音入力機器を設定しました');
       });
 
-      // BPM / クリック / グリッド / スナップ / 小節数
       document.getElementById('input-bpm').addEventListener('change', (e) => {
         state.bpm = Math.max(40, Math.min(240, parseInt(e.target.value, 10) || 120));
         e.target.value = state.bpm;
+        syncBarsWithAllClips();
         renderTracks();
       });
 
@@ -2346,20 +2449,33 @@
         renderTracks();
       });
 
+      // ① グリッド分割切替（3 / 4 / 8 / 16 / 32）
+      document.getElementById('select-grid-div').addEventListener('change', (e) => {
+        state.gridDivision = parseInt(e.target.value, 10) || 4;
+        renderTracks();
+        showToast(`グリッド分割: ${state.gridDivision}分割`);
+      });
+
       document.getElementById('btn-snap').addEventListener('click', (e) => {
         state.snapEnabled = !state.snapEnabled;
         e.target.classList.toggle('active-lime', state.snapEnabled);
-        e.target.textContent = state.snapEnabled ? '🧲 グリッド沿い: ON' : '🧲 グリッド沿い: OFF';
-        showToast(state.snapEnabled ? 'タイムライン移動: グリッド沿い' : 'タイムライン移動: 任意位置（自由）');
+        e.target.textContent = state.snapEnabled ? '🧲 沿い:ON' : '🧲 沿い:OFF';
+        showToast(state.snapEnabled ? 'グリッド沿い移動: ON' : '自由位置移動: ON');
       });
 
       document.getElementById('input-bars').addEventListener('change', (e) => {
-        state.bars = Math.max(4, Math.min(128, parseInt(e.target.value, 10) || 16));
+        state.bars = Math.max(4, Math.min(256, parseInt(e.target.value, 10) || 16));
         e.target.value = state.bars;
         renderTracks();
       });
 
-      // トラック追加・ファイル読込
+      // ③ マスターMIX音量スライダー
+      document.getElementById('master-mix-slider').addEventListener('input', (e) => {
+        state.masterMixVolume = parseFloat(e.target.value);
+        document.getElementById('master-mix-val').textContent = `${Math.round(state.masterMixVolume * 100)}%`;
+        applyFxParametersToNodes();
+      });
+
       document.getElementById('btn-add-track').addEventListener('click', () => addTrack());
       document.getElementById('btn-load-audio').addEventListener('click', () => {
         document.getElementById('file-audio-input').click();
@@ -2369,20 +2485,17 @@
         e.target.value = '';
       });
 
-      // クリップ編集
       document.getElementById('btn-cut').addEventListener('click', cutSelectedClip);
       document.getElementById('btn-copy').addEventListener('click', copySelectedClip);
       document.getElementById('btn-paste').addEventListener('click', pasteClipboardClip);
       document.getElementById('btn-del-clip').addEventListener('click', deleteSelectedClip);
 
-      // 保存＆読込モーダル
       document.getElementById('btn-save-project').addEventListener('click', saveCurrentProject);
       document.getElementById('btn-open-saves').addEventListener('click', openSavesModal);
       document.getElementById('close-modal-saves').addEventListener('click', () => {
         document.getElementById('modal-saves').classList.remove('open');
       });
 
-      // MP3書き出しモーダル
       document.getElementById('btn-export-mp3').addEventListener('click', openExportModal);
       document.getElementById('close-modal-export').addEventListener('click', () => {
         document.getElementById('modal-export').classList.remove('open');
@@ -2395,12 +2508,10 @@
       });
       document.getElementById('btn-run-export').addEventListener('click', exportSelectedTracksAsMp3);
 
-      // マスタープリセットボタン
       document.querySelectorAll('.preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
       });
 
-      // エフェクトタブ切替
       document.querySelectorAll('#fx-tabs button').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.activeFxTab = btn.dataset.fx;
@@ -2410,9 +2521,14 @@
           renderFxParamsUI();
         });
       });
+
+      window.addEventListener('resize', () => {
+        if (document.getElementById('daw-app').classList.contains('active')) {
+          renderTracks();
+        }
+      });
     }
 
-    // 初期化
     initDefaultTracks();
     bindEvents();
     updatePresetButtonsUI();
