@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>【WING】Digital Audio Workstation Ver1.5</title>
+  <title>【WING】Digital Audio Workstation Ver1.6</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -609,9 +609,9 @@
     }
 
     .inspector-pane {
-      flex: 0 1 clamp(210px, 34vw, 330px);
-      min-width: 195px;
-      max-width: 44vw;
+      flex: 0 1 clamp(220px, 35vw, 345px);
+      min-width: 205px;
+      max-width: 45vw;
       background: var(--bg-panel);
       border-left: 1px solid var(--border-subtle);
       display: flex;
@@ -663,10 +663,10 @@
     }
 
     .fx-tabs {
-      display: flex;
-      gap: 2px;
-      flex-wrap: wrap;
-      margin-bottom: 5px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      margin-bottom: 6px;
     }
 
     .param-row {
@@ -689,7 +689,7 @@
     }
 
     .param-val {
-      min-width: 38px;
+      min-width: 42px;
       text-align: right;
       font-family: ui-monospace, monospace;
       color: var(--text-main);
@@ -833,7 +833,7 @@
 
   <!-- ==================== ファミコン風 POP＆カラフル タイトル画面 ==================== -->
   <section id="title-screen" aria-label="タイトル画面">
-    <div class="fc-ver-badge">Ver1.5</div>
+    <div class="fc-ver-badge">Ver1.6</div>
     <div class="fc-decor-stars">★ ♪ 8-BIT POP STUDIO ♪ ★</div>
 
     <div class="fc-frame">
@@ -852,7 +852,6 @@
 
   <!-- ==================== 新規開始時 2段階ポップアップ演出 ==================== -->
   <section id="intro-sequence-overlay" aria-label="環境診断とスタート演出">
-    <!-- 第1ポップアップ：予測使用トラック数案内＋OKボタン -->
     <div id="popup-step-1" class="popup-step-card">
       <div id="spec-device-badge" class="spec-device-badge">DEVICE CHECK</div>
 
@@ -865,7 +864,6 @@
       <button id="btn-popup-1-ok" class="popup-ok-btn" type="button">OK</button>
     </div>
 
-    <!-- 第2ポップアップ：モノラル推奨＆Good luck / MUSIC LIFE 演出（自動でDAW開始） -->
     <div id="popup-step-2" class="popup-step-card">
       <div class="spec-device-badge">READY TO START</div>
 
@@ -973,13 +971,18 @@
 
         <div class="panel-card">
           <div class="panel-title">
-            <span>📊 周波数 (Hz) & エフェクト</span>
+            <span>📊 周波数 (Hz) & ボーカルFX</span>
           </div>
           <canvas id="eq-graph-canvas" width="280" height="70"></canvas>
 
           <div class="fx-tabs" id="fx-tabs">
             <button class="btn-xs active-cyan" data-fx="eq" type="button">EQ</button>
             <button class="btn-xs" data-fx="comp" type="button">COMP</button>
+            <button class="btn-xs" data-fx="sibil" type="button">Sibil</button>
+            <button class="btn-xs" data-fx="sat" type="button">Sat</button>
+            <button class="btn-xs" data-fx="dub" type="button">Dub</button>
+            <button class="btn-xs" data-fx="gate" type="button">Gate</button>
+            <button class="btn-xs" data-fx="duck" type="button">Duck</button>
             <button class="btn-xs" data-fx="rev" type="button">REV</button>
             <button class="btn-xs" data-fx="dly" type="button">DLY</button>
             <button class="btn-xs" data-fx="tune" type="button">ケロ</button>
@@ -1078,7 +1081,6 @@
       showToast._timer = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    // ==================== 表示用・本体保存用 .WING 拡張子フォーマッタ ====================
     function formatWingName(rawName) {
       const trimmed = (rawName || 'WING_Project').trim() || 'WING_Project';
       if (/\.wing$/i.test(trimmed)) {
@@ -1091,7 +1093,7 @@
     const DEFAULT_BPM = 120;
     const DEFAULT_BEATS_PER_BAR = 4;
     const FIVE_MIN_SEC = 300;
-    const DEFAULT_FIVE_MIN_BARS = Math.round(FIVE_MIN_SEC / ((60 / DEFAULT_BPM) * DEFAULT_BEATS_PER_BAR)); // 150小節
+    const DEFAULT_FIVE_MIN_BARS = Math.round(FIVE_MIN_SEC / ((60 / DEFAULT_BPM) * DEFAULT_BEATS_PER_BAR));
 
     function detectDeviceAndFiveMinTracks() {
       const ua = navigator.userAgent || '';
@@ -1104,7 +1106,6 @@
       const memGB = navigator.deviceMemory || null;
       const cores = navigator.hardwareConcurrency || 4;
 
-      // 5分オーディオトラック（44.1kHzステレオ1トラックあたり約210MB相当の波形バッファ展開を想定）
       let predictedTracks = isSmartphone ? 4 : 10;
 
       if (isSmartphone) {
@@ -1144,7 +1145,7 @@
       state.projectId = 'proj_' + Date.now();
       state.projectName = formatWingName('新規プロジェクト');
       state.bpm = DEFAULT_BPM;
-      state.bars = DEFAULT_FIVE_MIN_BARS; // BPM120で5分＝150小節
+      state.bars = DEFAULT_FIVE_MIN_BARS;
       document.getElementById('input-bpm').value = state.bpm;
       document.getElementById('input-bars').value = state.bars;
 
@@ -1242,30 +1243,50 @@
       });
     }
 
-    // ==================== プリセット ====================
+    // ==================== プリセット＆ボーカル特化FX定義 ====================
+    const DEFAULT_FX = {
+      eq: { lowGain: 0, midGain: 0, highGain: 0, midFreq: 1000 },
+      comp: { threshold: -18, ratio: 2.5, attack: 0.01, release: 0.2 },
+      sibil: { freq: 6500, amount: 0.0 },
+      sat: { drive: 0.0 },
+      dub: { width: 0.5, mix: 0.0 },
+      gate: { threshold: -52, release: 0.12 },
+      duck: { time: 0.28, feedback: 0.28, duckAmount: 0.0 },
+      rev: { wet: 0.12, decay: 1.4 },
+      dly: { wet: 0.0, time: 0.25, feedback: 0.2 },
+      tune: { mix: 0.0, speed: 0.02, semitone: 0 },
+      max: { gain: 1.0, ceiling: -0.5 }
+    };
+
     const PRESETS = {
       FLAT: {
         label: 'FLAT',
-        eq: { lowGain: 0, midGain: 0, highGain: 0, midFreq: 1000 },
-        comp: { threshold: -18, ratio: 2.5, attack: 0.01, release: 0.2 },
-        rev: { wet: 0.12, decay: 1.4 },
-        dly: { wet: 0.0, time: 0.25, feedback: 0.2 },
-        tune: { mix: 0.0, speed: 0.02, semitone: 0 },
-        max: { gain: 1.0, ceiling: -0.5 }
+        ...JSON.parse(JSON.stringify(DEFAULT_FX))
       },
       ROCK: {
         label: 'ROCK',
+        ...JSON.parse(JSON.stringify(DEFAULT_FX)),
         eq: { lowGain: 5.5, midGain: 1.5, highGain: 5.0, midFreq: 2400 },
         comp: { threshold: -22, ratio: 4.5, attack: 0.006, release: 0.14 },
+        sibil: { freq: 6800, amount: 0.35 },
+        sat: { drive: 0.45 },
+        dub: { width: 0.65, mix: 0.14 },
+        gate: { threshold: -48, release: 0.09 },
+        duck: { time: 0.24, feedback: 0.25, duckAmount: 0.35 },
         rev: { wet: 0.16, decay: 1.3 },
         dly: { wet: 0.08, time: 0.22, feedback: 0.22 },
-        tune: { mix: 0.0, speed: 0.01, semitone: 0 },
         max: { gain: 1.45, ceiling: -0.3 }
       },
       POP: {
         label: 'POP',
+        ...JSON.parse(JSON.stringify(DEFAULT_FX)),
         eq: { lowGain: 2.5, midGain: 2.2, highGain: 3.8, midFreq: 1800 },
         comp: { threshold: -20, ratio: 3.5, attack: 0.008, release: 0.18 },
+        sibil: { freq: 6400, amount: 0.45 },
+        sat: { drive: 0.25 },
+        dub: { width: 0.72, mix: 0.24 },
+        gate: { threshold: -50, release: 0.12 },
+        duck: { time: 0.28, feedback: 0.3, duckAmount: 0.55 },
         rev: { wet: 0.22, decay: 1.6 },
         dly: { wet: 0.12, time: 0.28, feedback: 0.25 },
         tune: { mix: 0.15, speed: 0.01, semitone: 0 },
@@ -1273,23 +1294,44 @@
       },
       CONCERT: {
         label: 'コンサート',
+        ...JSON.parse(JSON.stringify(DEFAULT_FX)),
         eq: { lowGain: 3.0, midGain: 1.0, highGain: 2.5, midFreq: 1500 },
         comp: { threshold: -22, ratio: 3.0, attack: 0.015, release: 0.28 },
+        sibil: { freq: 6200, amount: 0.3 },
+        sat: { drive: 0.18 },
+        dub: { width: 0.85, mix: 0.3 },
+        gate: { threshold: -52, release: 0.15 },
+        duck: { time: 0.36, feedback: 0.38, duckAmount: 0.6 },
         rev: { wet: 0.48, decay: 3.4 },
         dly: { wet: 0.24, time: 0.36, feedback: 0.35 },
-        tune: { mix: 0.0, speed: 0.02, semitone: 0 },
         max: { gain: 1.25, ceiling: -0.5 }
       },
       BALLAD: {
         label: 'バラード',
+        ...JSON.parse(JSON.stringify(DEFAULT_FX)),
         eq: { lowGain: 1.5, midGain: 2.8, highGain: 1.8, midFreq: 1200 },
         comp: { threshold: -24, ratio: 2.4, attack: 0.012, release: 0.25 },
+        sibil: { freq: 6000, amount: 0.4 },
+        sat: { drive: 0.22 },
+        dub: { width: 0.6, mix: 0.18 },
+        gate: { threshold: -54, release: 0.16 },
+        duck: { time: 0.34, feedback: 0.32, duckAmount: 0.65 },
         rev: { wet: 0.32, decay: 2.2 },
         dly: { wet: 0.1, time: 0.32, feedback: 0.2 },
-        tune: { mix: 0.0, speed: 0.02, semitone: 0 },
         max: { gain: 1.15, ceiling: -0.6 }
       }
     };
+
+    function mergeFxWithDefaults(srcFx) {
+      const base = JSON.parse(JSON.stringify(DEFAULT_FX));
+      if (!srcFx) return base;
+      Object.keys(base).forEach((k) => {
+        if (srcFx[k] && typeof srcFx[k] === 'object') {
+          base[k] = { ...base[k], ...srcFx[k] };
+        }
+      });
+      return base;
+    }
 
     // ==================== 状態 ====================
     const PX_PER_SEC = 70;
@@ -1315,7 +1357,7 @@
       masterMixVolume: 1.0,
       activePreset: 'FLAT',
       activeFxTab: 'eq',
-      fx: JSON.parse(JSON.stringify(PRESETS.FLAT)),
+      fx: JSON.parse(JSON.stringify(DEFAULT_FX)),
       tracks: []
     };
 
@@ -1377,7 +1419,7 @@
       }
     }
 
-    // ==================== Web Audio ====================
+    // ==================== Web Audio & ボーカルエフェクトチェーン ====================
     let audioCtx = null;
     let analyserNode = null;
     let masterGainNode = null;
@@ -1385,6 +1427,25 @@
     let eqMidNode = null;
     let eqHighNode = null;
     let compNode = null;
+    let deEsserFilterNode = null;
+    let saturationShaperNode = null;
+    let saturationMixGain = null;
+    let saturationDryGain = null;
+    let dubDelayL = null;
+    let dubDelayR = null;
+    let dubPanL = null;
+    let dubPanR = null;
+    let dubWetGain = null;
+    let dubLfo = null;
+    let dubLfoGainL = null;
+    let dubLfoGainR = null;
+    let gateGainNode = null;
+    let gateAnalyserNode = null;
+    let gateTimeData = null;
+    let duckDelayNode = null;
+    let duckFeedbackGain = null;
+    let duckWetGain = null;
+    let duckEnvGain = null;
     let revConvolver = null;
     let revWetGain = null;
     let revDryGain = null;
@@ -1402,6 +1463,17 @@
     let recStartTimeSec = 0;
     let recTargetTrackId = null;
 
+    function makeSaturationCurve(driveAmount) {
+      const samples = 256;
+      const curve = new Float32Array(samples);
+      const k = Math.max(0.01, driveAmount) * 14;
+      for (let i = 0; i < samples; i++) {
+        const x = (i * 2) / samples - 1;
+        curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+      }
+      return curve;
+    }
+
     function createImpulseResponse(ctx, durationSec = 2.0, decay = 2.0) {
       const rate = ctx.sampleRate;
       const length = Math.max(1, Math.floor(rate * durationSec));
@@ -1416,67 +1488,216 @@
       return impulse;
     }
 
+    function buildEffectGraphInContext(ctx, destinationNode, includeLiveGateAnalyser = false) {
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowshelf';
+      low.frequency.value = 120;
+
+      const mid = ctx.createBiquadFilter();
+      mid.type = 'peaking';
+      mid.Q.value = 1.2;
+
+      const high = ctx.createBiquadFilter();
+      high.type = 'highshelf';
+      high.frequency.value = 8000;
+
+      // ① ディエッサー（サ行高域の減衰フィルタ）
+      const deEsser = ctx.createBiquadFilter();
+      deEsser.type = 'peaking';
+      deEsser.Q.value = 2.8;
+
+      // ④ 簡易ノイズゲート
+      const gateGain = ctx.createGain();
+      gateGain.gain.value = 1.0;
+
+      let localGateAnalyser = null;
+      if (includeLiveGateAnalyser) {
+        localGateAnalyser = ctx.createAnalyser();
+        localGateAnalyser.fftSize = 256;
+        low.connect(localGateAnalyser);
+      }
+
+      const comp = ctx.createDynamicsCompressor();
+      comp.knee.value = 12;
+
+      // ② サチュレーション（並列ドライブ＆ミックス）
+      const satDry = ctx.createGain();
+      const satShaper = ctx.createWaveShaper();
+      satShaper.curve = makeSaturationCurve(state.fx.sat.drive);
+      satShaper.oversample = '2x';
+      const satWet = ctx.createGain();
+      const satSum = ctx.createGain();
+
+      // ③ ダブラー（左右ショートディレイ＋LFO揺らぎ＋ステレオパン）
+      const dubSum = ctx.createGain();
+      const dubWet = ctx.createGain();
+      const dL = ctx.createDelay(0.2);
+      const dR = ctx.createDelay(0.2);
+      dL.delayTime.value = 0.017;
+      dR.delayTime.value = 0.025;
+      const pL = ctx.createStereoPanner();
+      const pR = ctx.createStereoPanner();
+      pL.pan.value = -0.65;
+      pR.pan.value = 0.65;
+
+      const lfo = ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.35;
+      const lfoGainL = ctx.createGain();
+      const lfoGainR = ctx.createGain();
+      lfoGainL.gain.value = 0.0022;
+      lfoGainR.gain.value = -0.0022;
+      lfo.connect(lfoGainL);
+      lfo.connect(lfoGainR);
+      lfoGainL.connect(dL.delayTime);
+      lfoGainR.connect(dR.delayTime);
+      lfo.start();
+
+      // ⑤ Ducked Delay（歌中は抑え、語尾で浮かび上がるディレイ）
+      const duckDelay = ctx.createDelay(2.0);
+      const duckFb = ctx.createGain();
+      const duckEnv = ctx.createGain();
+      const duckWet = ctx.createGain();
+
+      // 既存REV / DLY / MAX
+      const rev = ctx.createConvolver();
+      rev.buffer = createImpulseResponse(ctx, Math.max(0.5, state.fx.rev.decay), 2.2);
+      const revWet = ctx.createGain();
+      const revDry = ctx.createGain();
+
+      const dly = ctx.createDelay(2.0);
+      const dlyFb = ctx.createGain();
+      const dlyWet = ctx.createGain();
+
+      const masterGain = ctx.createGain();
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -1.0;
+      limiter.knee.value = 0.0;
+      limiter.ratio.value = 20.0;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.05;
+
+      // 接続経路
+      low.connect(mid);
+      mid.connect(high);
+      high.connect(deEsser);
+      deEsser.connect(gateGain);
+      gateGain.connect(comp);
+
+      comp.connect(satDry);
+      comp.connect(satShaper);
+      satShaper.connect(satWet);
+      satDry.connect(satSum);
+      satWet.connect(satSum);
+
+      satSum.connect(dubSum);
+      satSum.connect(dL);
+      satSum.connect(dR);
+      dL.connect(pL);
+      dR.connect(pR);
+      pL.connect(dubWet);
+      pR.connect(dubWet);
+      dubWet.connect(dubSum);
+
+      dubSum.connect(duckDelay);
+      duckDelay.connect(duckFb);
+      duckFb.connect(duckDelay);
+      duckDelay.connect(duckEnv);
+      duckEnv.connect(duckWet);
+      duckWet.connect(revDry);
+      duckWet.connect(rev);
+
+      dubSum.connect(revDry);
+      revDry.connect(masterGain);
+
+      dubSum.connect(rev);
+      rev.connect(revWet);
+      revWet.connect(masterGain);
+
+      dubSum.connect(dly);
+      dly.connect(dlyFb);
+      dlyFb.connect(dly);
+      dly.connect(dlyWet);
+      dlyWet.connect(masterGain);
+
+      masterGain.connect(limiter);
+      limiter.connect(destinationNode);
+
+      return {
+        eqLowNode: low,
+        eqMidNode: mid,
+        eqHighNode: high,
+        deEsserFilterNode: deEsser,
+        gateGainNode: gateGain,
+        gateAnalyserNode: localGateAnalyser,
+        compNode: comp,
+        saturationShaperNode: satShaper,
+        saturationMixGain: satWet,
+        saturationDryGain: satDry,
+        dubDelayL: dL,
+        dubDelayR: dR,
+        dubPanL: pL,
+        dubPanR: pR,
+        dubWetGain: dubWet,
+        dubLfo: lfo,
+        dubLfoGainL: lfoGainL,
+        dubLfoGainR: lfoGainR,
+        duckDelayNode: duckDelay,
+        duckFeedbackGain: duckFb,
+        duckEnvGain: duckEnv,
+        duckWetGain: duckWet,
+        revConvolver: rev,
+        revWetGain: revWet,
+        revDryGain: revDry,
+        dlyNode: dly,
+        dlyFeedbackGain: dlyFb,
+        dlyWetGain: dlyWet,
+        masterGainNode: masterGain,
+        limiterNode: limiter
+      };
+    }
+
     function ensureAudioEngine() {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContextClass();
-
-        eqLowNode = audioCtx.createBiquadFilter();
-        eqLowNode.type = 'lowshelf';
-        eqLowNode.frequency.value = 120;
-
-        eqMidNode = audioCtx.createBiquadFilter();
-        eqMidNode.type = 'peaking';
-        eqMidNode.Q.value = 1.2;
-
-        eqHighNode = audioCtx.createBiquadFilter();
-        eqHighNode.type = 'highshelf';
-        eqHighNode.frequency.value = 8000;
-
-        compNode = audioCtx.createDynamicsCompressor();
-        compNode.knee.value = 12;
-
-        revConvolver = audioCtx.createConvolver();
-        revConvolver.buffer = createImpulseResponse(audioCtx, state.fx.rev.decay, 2.2);
-        revWetGain = audioCtx.createGain();
-        revDryGain = audioCtx.createGain();
-
-        dlyNode = audioCtx.createDelay(2.0);
-        dlyFeedbackGain = audioCtx.createGain();
-        dlyWetGain = audioCtx.createGain();
-
-        masterGainNode = audioCtx.createGain();
-        limiterNode = audioCtx.createDynamicsCompressor();
-        limiterNode.threshold.value = -1.0;
-        limiterNode.knee.value = 0.0;
-        limiterNode.ratio.value = 20.0;
-        limiterNode.attack.value = 0.002;
-        limiterNode.release.value = 0.05;
-
         analyserNode = audioCtx.createAnalyser();
         analyserNode.fftSize = 512;
 
-        eqLowNode.connect(eqMidNode);
-        eqMidNode.connect(eqHighNode);
-        eqHighNode.connect(compNode);
+        const graph = buildEffectGraphInContext(audioCtx, analyserNode, true);
+        eqLowNode = graph.eqLowNode;
+        eqMidNode = graph.eqMidNode;
+        eqHighNode = graph.eqHighNode;
+        deEsserFilterNode = graph.deEsserFilterNode;
+        gateGainNode = graph.gateGainNode;
+        gateAnalyserNode = graph.gateAnalyserNode;
+        gateTimeData = new Uint8Array(gateAnalyserNode.fftSize);
+        compNode = graph.compNode;
+        saturationShaperNode = graph.saturationShaperNode;
+        saturationMixGain = graph.saturationMixGain;
+        saturationDryGain = graph.saturationDryGain;
+        dubDelayL = graph.dubDelayL;
+        dubDelayR = graph.dubDelayR;
+        dubPanL = graph.dubPanL;
+        dubPanR = graph.dubPanR;
+        dubWetGain = graph.dubWetGain;
+        dubLfo = graph.dubLfo;
+        dubLfoGainL = graph.dubLfoGainL;
+        dubLfoGainR = graph.dubLfoGainR;
+        duckDelayNode = graph.duckDelayNode;
+        duckFeedbackGain = graph.duckFeedbackGain;
+        duckEnvGain = graph.duckEnvGain;
+        duckWetGain = graph.duckWetGain;
+        revConvolver = graph.revConvolver;
+        revWetGain = graph.revWetGain;
+        revDryGain = graph.revDryGain;
+        dlyNode = graph.dlyNode;
+        dlyFeedbackGain = graph.dlyFeedbackGain;
+        dlyWetGain = graph.dlyWetGain;
+        masterGainNode = graph.masterGainNode;
+        limiterNode = graph.limiterNode;
 
-        compNode.connect(revDryGain);
-        revDryGain.connect(masterGainNode);
-
-        compNode.connect(revConvolver);
-        revConvolver.connect(revWetGain);
-        revWetGain.connect(masterGainNode);
-
-        compNode.connect(dlyNode);
-        dlyNode.connect(dlyFeedbackGain);
-        dlyFeedbackGain.connect(dlyNode);
-        dlyNode.connect(dlyWetGain);
-        dlyWetGain.connect(masterGainNode);
-
-        masterGainNode.connect(limiterNode);
-        limiterNode.connect(analyserNode);
         analyserNode.connect(audioCtx.destination);
-
         applyFxParametersToNodes();
       }
       if (audioCtx.state === 'suspended') {
@@ -1494,6 +1715,28 @@
       eqMidNode.gain.setTargetAtTime(fx.eq.midGain, now, 0.02);
       eqHighNode.gain.setTargetAtTime(fx.eq.highGain, now, 0.02);
 
+      // ディエッサー：amountに応じて狙い周波数帯のゲインをマイナス方向へ補正
+      deEsserFilterNode.frequency.setTargetAtTime(fx.sibil.freq, now, 0.02);
+      deEsserFilterNode.gain.setTargetAtTime(-fx.sibil.amount * 10, now, 0.02);
+
+      // サチュレーション
+      saturationShaperNode.curve = makeSaturationCurve(fx.sat.drive);
+      saturationMixGain.gain.setTargetAtTime(fx.sat.drive * 0.75, now, 0.02);
+      saturationDryGain.gain.setTargetAtTime(1.0 - fx.sat.drive * 0.25, now, 0.02);
+
+      // ダブラー
+      const spread = Math.max(0.1, Math.min(1.0, fx.dub.width));
+      dubPanL.pan.setTargetAtTime(-0.85 * spread, now, 0.02);
+      dubPanR.pan.setTargetAtTime(0.85 * spread, now, 0.02);
+      dubLfoGainL.gain.setTargetAtTime(0.0025 * spread, now, 0.02);
+      dubLfoGainR.gain.setTargetAtTime(-0.0025 * spread, now, 0.02);
+      dubWetGain.gain.setTargetAtTime(fx.dub.mix * 0.7, now, 0.02);
+
+      // Ducked Delay
+      duckDelayNode.delayTime.setTargetAtTime(Math.min(1.5, Math.max(0.04, fx.duck.time)), now, 0.02);
+      duckFeedbackGain.gain.setTargetAtTime(Math.min(0.82, Math.max(0, fx.duck.feedback)), now, 0.02);
+      duckWetGain.gain.setTargetAtTime(fx.duck.duckAmount > 0.01 ? 0.42 : 0.0, now, 0.02);
+
       compNode.threshold.setTargetAtTime(fx.comp.threshold, now, 0.02);
       compNode.ratio.setTargetAtTime(fx.comp.ratio, now, 0.02);
       compNode.attack.setTargetAtTime(fx.comp.attack, now, 0.02);
@@ -1507,6 +1750,45 @@
       dlyWetGain.gain.setTargetAtTime(fx.dly.wet, now, 0.02);
 
       masterGainNode.gain.setTargetAtTime(fx.max.gain * state.masterMixVolume, now, 0.02);
+    }
+
+    function updateRealtimeGateAndDucking() {
+      if (!audioCtx || !gateAnalyserNode || !gateGainNode || !duckEnvGain) return;
+      const now = audioCtx.currentTime;
+      const gateThreshDb = state.fx.gate.threshold;
+      const duckAmt = state.fx.duck.duckAmount;
+
+      if (gateThreshDb <= -79 && duckAmt <= 0.01) {
+        gateGainNode.gain.setTargetAtTime(1.0, now, 0.02);
+        duckEnvGain.gain.setTargetAtTime(1.0, now, 0.02);
+        return;
+      }
+
+      gateAnalyserNode.getByteTimeDomainData(gateTimeData);
+      let sumSq = 0;
+      for (let i = 0; i < gateTimeData.length; i++) {
+        const norm = (gateTimeData[i] - 128) / 128;
+        sumSq += norm * norm;
+      }
+      const rms = Math.sqrt(sumSq / gateTimeData.length);
+      const db = rms > 1e-6 ? 20 * Math.log10(rms) : -100;
+
+      if (gateThreshDb > -79) {
+        const open = db >= gateThreshDb;
+        const tc = open ? 0.008 : Math.max(0.02, state.fx.gate.release * 0.4);
+        gateGainNode.gain.setTargetAtTime(open ? 1.0 : 0.0, now, tc);
+      } else {
+        gateGainNode.gain.setTargetAtTime(1.0, now, 0.02);
+      }
+
+      if (duckAmt > 0.01) {
+        // 歌っている間（-34dB以上）はディレイ出力を duckAmt に応じて抑える
+        const vocalActive = db > -34;
+        const targetDuckGain = vocalActive ? Math.max(0.12, 1.0 - duckAmt * 0.8) : 1.0;
+        duckEnvGain.gain.setTargetAtTime(targetDuckGain, now, vocalActive ? 0.02 : 0.14);
+      } else {
+        duckEnvGain.gain.setTargetAtTime(1.0, now, 0.03);
+      }
     }
 
     function getEffectiveBuffer(ctx, audioBuffer, forceMono) {
@@ -2241,6 +2523,8 @@
     }
 
     function renderLoop() {
+      updateRealtimeGateAndDucking();
+
       if (state.isPlaying && audioCtx) {
         const elapsed = audioCtx.currentTime - playStartCtxTime;
         const nextSec = playStartOffsetSec + elapsed;
@@ -2336,9 +2620,7 @@
       const preset = PRESETS[presetKey];
       if (!preset) return;
       state.activePreset = presetKey;
-      state.fx = JSON.parse(JSON.stringify(
-        presetKey === 'FLAT' ? PRESETS.FLAT : { ...PRESETS.FLAT, ...preset }
-      ));
+      state.fx = mergeFxWithDefaults(preset);
 
       if (audioCtx && revConvolver) {
         revConvolver.buffer = createImpulseResponse(audioCtx, Math.max(0.5, state.fx.rev.decay), 2.2);
@@ -2400,6 +2682,21 @@
         addSlider('Ratio', 1, 12, 0.5, state.fx.comp.ratio, ':1', (v) => state.fx.comp.ratio = v);
         addSlider('Attack', 0.001, 0.1, 0.002, state.fx.comp.attack, 's', (v) => state.fx.comp.attack = v);
         addSlider('Release', 0.05, 1.0, 0.02, state.fx.comp.release, 's', (v) => state.fx.comp.release = v);
+      } else if (tab === 'sibil') {
+        addSlider('Sibil Freq', 3500, 10000, 100, state.fx.sibil.freq, 'Hz', (v) => state.fx.sibil.freq = v);
+        addSlider('De-Ess量', 0, 1, 0.02, state.fx.sibil.amount, '', (v) => state.fx.sibil.amount = v);
+      } else if (tab === 'sat') {
+        addSlider('Sat Drive', 0, 1, 0.02, state.fx.sat.drive, '', (v) => state.fx.sat.drive = v);
+      } else if (tab === 'dub') {
+        addSlider('Dub Width', 0.1, 1, 0.02, state.fx.dub.width, '', (v) => state.fx.dub.width = v);
+        addSlider('Dub Mix', 0, 1, 0.02, state.fx.dub.mix, '', (v) => state.fx.dub.mix = v);
+      } else if (tab === 'gate') {
+        addSlider('Gate Thresh', -80, -15, 1, state.fx.gate.threshold, 'dB', (v) => state.fx.gate.threshold = v);
+        addSlider('Release', 0.02, 0.6, 0.02, state.fx.gate.release, 's', (v) => state.fx.gate.release = v);
+      } else if (tab === 'duck') {
+        addSlider('Dly Time', 0.05, 1.0, 0.01, state.fx.duck.time, 's', (v) => state.fx.duck.time = v);
+        addSlider('Feedback', 0, 0.8, 0.02, state.fx.duck.feedback, '', (v) => state.fx.duck.feedback = v);
+        addSlider('Duck量', 0, 1, 0.02, state.fx.duck.duckAmount, '', (v) => state.fx.duck.duckAmount = v);
       } else if (tab === 'rev') {
         addSlider('Wet', 0, 1, 0.02, state.fx.rev.wet, '', (v) => state.fx.rev.wet = v);
         addSlider('Decay', 0.3, 5.0, 0.1, state.fx.rev.decay, 's', (v) => {
@@ -2449,7 +2746,7 @@
 
       return {
         format: 'WING_DAW_PROJECT',
-        version: '1.5',
+        version: '1.6',
         id: state.projectId,
         name: targetName,
         savedAt: new Date().toLocaleString('ja-JP'),
@@ -2473,7 +2770,7 @@
       state.gridDivision = found.gridDivision || 4;
       state.masterMixVolume = found.masterMixVolume ?? 1.0;
       state.activePreset = found.activePreset || 'FLAT';
-      state.fx = JSON.parse(JSON.stringify(found.fx || PRESETS.FLAT));
+      state.fx = mergeFxWithDefaults(found.fx);
 
       document.getElementById('input-bpm').value = state.bpm;
       document.getElementById('input-bars').value = state.bars;
@@ -2770,45 +3067,76 @@
 
       const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
       const offCtx = new OfflineCtx(2, frameCount, sampleRate);
+      const offGraph = buildEffectGraphInContext(offCtx, offCtx.destination, false);
 
-      const offLow = offCtx.createBiquadFilter();
-      offLow.type = 'lowshelf';
-      offLow.frequency.value = 120;
-      offLow.gain.value = state.fx.eq.lowGain;
+      offGraph.eqLowNode.gain.value = state.fx.eq.lowGain;
+      offGraph.eqMidNode.frequency.value = state.fx.eq.midFreq;
+      offGraph.eqMidNode.gain.value = state.fx.eq.midGain;
+      offGraph.eqHighNode.gain.value = state.fx.eq.highGain;
 
-      const offMid = offCtx.createBiquadFilter();
-      offMid.type = 'peaking';
-      offMid.frequency.value = state.fx.eq.midFreq;
-      offMid.Q.value = 1.2;
-      offMid.gain.value = state.fx.eq.midGain;
+      offGraph.deEsserFilterNode.frequency.value = state.fx.sibil.freq;
+      offGraph.deEsserFilterNode.gain.value = -state.fx.sibil.amount * 10;
 
-      const offHigh = offCtx.createBiquadFilter();
-      offHigh.type = 'highshelf';
-      offHigh.frequency.value = 8000;
-      offHigh.gain.value = state.fx.eq.highGain;
+      offGraph.saturationShaperNode.curve = makeSaturationCurve(state.fx.sat.drive);
+      offGraph.saturationMixGain.gain.value = state.fx.sat.drive * 0.75;
+      offGraph.saturationDryGain.gain.value = 1.0 - state.fx.sat.drive * 0.25;
 
-      const offComp = offCtx.createDynamicsCompressor();
-      offComp.threshold.value = state.fx.comp.threshold;
-      offComp.ratio.value = state.fx.comp.ratio;
-      offComp.attack.value = state.fx.comp.attack;
-      offComp.release.value = state.fx.comp.release;
+      const spread = Math.max(0.1, Math.min(1.0, state.fx.dub.width));
+      offGraph.dubPanL.pan.value = -0.85 * spread;
+      offGraph.dubPanR.pan.value = 0.85 * spread;
+      offGraph.dubLfoGainL.gain.value = 0.0025 * spread;
+      offGraph.dubLfoGainR.gain.value = -0.0025 * spread;
+      offGraph.dubWetGain.gain.value = state.fx.dub.mix * 0.7;
 
-      const offRev = offCtx.createConvolver();
-      offRev.buffer = createImpulseResponse(offCtx, state.fx.rev.decay, 2.2);
-      const offRevWet = offCtx.createGain();
-      offRevWet.gain.value = state.fx.rev.wet;
+      offGraph.duckDelayNode.delayTime.value = Math.min(1.5, Math.max(0.04, state.fx.duck.time));
+      offGraph.duckFeedbackGain.gain.value = Math.min(0.82, Math.max(0, state.fx.duck.feedback));
+      offGraph.duckWetGain.gain.value = state.fx.duck.duckAmount > 0.01 ? 0.42 : 0.0;
 
-      const offMaster = offCtx.createGain();
-      offMaster.gain.value = state.fx.max.gain * state.masterMixVolume;
+      offGraph.compNode.threshold.value = state.fx.comp.threshold;
+      offGraph.compNode.ratio.value = state.fx.comp.ratio;
+      offGraph.compNode.attack.value = state.fx.comp.attack;
+      offGraph.compNode.release.value = state.fx.comp.release;
 
-      offLow.connect(offMid);
-      offMid.connect(offHigh);
-      offHigh.connect(offComp);
-      offComp.connect(offMaster);
-      offComp.connect(offRev);
-      offRev.connect(offRevWet);
-      offRevWet.connect(offMaster);
-      offMaster.connect(offCtx.destination);
+      offGraph.revWetGain.gain.value = state.fx.rev.wet;
+      offGraph.dlyNode.delayTime.value = Math.min(1.8, Math.max(0.02, state.fx.dly.time));
+      offGraph.dlyFeedbackGain.gain.value = Math.min(0.85, Math.max(0, state.fx.dly.feedback));
+      offGraph.dlyWetGain.gain.value = state.fx.dly.wet;
+      offGraph.masterGainNode.gain.value = state.fx.max.gain * state.masterMixVolume;
+
+      // オフライン書き出し時のノイズゲート＆ダッキング包絡線適用
+      if (state.fx.gate.threshold > -79 || state.fx.duck.duckAmount > 0.01) {
+        const blockSec = 0.04;
+        const gateLinearThresh = Math.pow(10, state.fx.gate.threshold / 20);
+        for (let t = 0; t < exportDurationSec; t += blockSec) {
+          let peak = 0;
+          state.tracks.filter((tr) => checkedIds.includes(tr.id)).forEach((tr) => {
+            tr.clips.forEach((c) => {
+              if (!c.audioBuffer) return;
+              const absT = rangeStartSec + t;
+              const cStart = c.startSec || 0;
+              const cEnd = cStart + (c.durationSec || 0);
+              if (absT >= cStart && absT <= cEnd) {
+                const bufIdx = Math.min(
+                  c.audioBuffer.length - 1,
+                  Math.max(0, Math.floor(((c.offsetSec || 0) + (absT - cStart)) * c.audioBuffer.sampleRate))
+                );
+                const sample = Math.abs(c.audioBuffer.getChannelData(0)[bufIdx] || 0) * tr.volume;
+                if (sample > peak) peak = sample;
+              }
+            });
+          });
+
+          if (state.fx.gate.threshold > -79) {
+            const gateTarget = peak >= gateLinearThresh ? 1.0 : 0.0;
+            offGraph.gateGainNode.gain.setTargetAtTime(gateTarget, t, Math.max(0.015, state.fx.gate.release * 0.35));
+          }
+          if (state.fx.duck.duckAmount > 0.01) {
+            const isSinging = peak > 0.02;
+            const duckTarget = isSinging ? Math.max(0.12, 1.0 - state.fx.duck.duckAmount * 0.8) : 1.0;
+            offGraph.duckEnvGain.gain.setTargetAtTime(duckTarget, t, isSinging ? 0.02 : 0.12);
+          }
+        }
+      }
 
       state.tracks.filter((t) => checkedIds.includes(t.id)).forEach((track) => {
         const g = offCtx.createGain();
@@ -2816,7 +3144,7 @@
         const p = offCtx.createStereoPanner();
         p.pan.value = track.pan;
         g.connect(p);
-        p.connect(offLow);
+        p.connect(offGraph.eqLowNode);
 
         track.clips.forEach((clip) => {
           if (!clip.audioBuffer) return;
