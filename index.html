@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>【WING】Digital Audio Workstation Ver1.2</title>
+  <title>【WING】Digital Audio Workstation Ver1.4</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -114,7 +114,7 @@
       cursor: pointer;
     }
 
-    /* ==================== ① ファミコン風 POP＆カラフル タイトル画面 ==================== */
+    /* ==================== ファミコン風 POP＆カラフル タイトル画面 ==================== */
     #title-screen {
       position: fixed;
       inset: 0;
@@ -264,7 +264,7 @@
       box-shadow: 0 4px 0 #78350f;
     }
 
-    /* ==================== ② 新規開始時 スペック診断＆Good luck / MUSIC LIFE 演出画面 ==================== */
+    /* ==================== 新規開始時 診断＆Good luck / MUSIC LIFE 演出 ==================== */
     #intro-sequence-overlay {
       position: fixed;
       inset: 0;
@@ -737,6 +737,13 @@
       font-size: 11px;
     }
 
+    .wing-ext-tag {
+      display: inline-block;
+      color: var(--accent-cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+    }
+
     .toast {
       position: fixed;
       bottom: 10px;
@@ -781,9 +788,9 @@
 </head>
 <body>
 
-  <!-- ==================== ① ファミコン風 POP＆カラフル タイトル画面 ==================== -->
+  <!-- ==================== ファミコン風 POP＆カラフル タイトル画面 ==================== -->
   <section id="title-screen" aria-label="タイトル画面">
-    <div class="fc-ver-badge">Ver1.2</div>
+    <div class="fc-ver-badge">Ver1.4</div>
     <div class="fc-decor-stars">★ ♪ 8-BIT POP STUDIO ♪ ★</div>
 
     <div class="fc-frame">
@@ -800,7 +807,7 @@
     </div>
   </section>
 
-  <!-- ==================== ② 新規開始時 診断＆Good luck / MUSIC LIFE 演出 ==================== -->
+  <!-- ==================== 新規開始時 診断＆Good luck / MUSIC LIFE 演出 ==================== -->
   <section id="intro-sequence-overlay" aria-label="環境診断とスタート演出">
     <div class="spec-card">
       <div id="spec-device-badge" class="spec-device-badge">DEVICE CHECK</div>
@@ -873,8 +880,11 @@
       </div>
 
       <div class="tool-group">
-        <button id="btn-save-project" class="btn-xs active-amber" type="button">💾 保存</button>
-        <button id="btn-open-saves" class="btn-xs" type="button">📁 読込</button>
+        <button id="btn-save-project" class="btn-xs active-amber" type="button" title="ブラウザ内保存">💾 DB保存</button>
+        <button id="btn-open-saves" class="btn-xs" type="button" title="ブラウザ内保存一覧">📁 DB一覧</button>
+        <button id="btn-export-wing" class="btn-xs active-lime" type="button" title="PC/スマホ本体へ .WING ファイル保存">⬇ 本体保存(.WING)</button>
+        <button id="btn-import-wing" class="btn-xs" type="button" title="PC/スマホ本体から .WING ファイル読込">⬆ 本体読込(.WING)</button>
+        <input id="file-wing-input" type="file" accept=".wing,.WING,application/json" style="display:none;" />
         <button id="btn-export-mp3" class="primary btn-xs" type="button">⬇ MP3</button>
         <button id="btn-back-title" class="btn-xs" type="button">タイトル</button>
       </div>
@@ -935,8 +945,11 @@
   <div id="modal-saves" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
-        <span>💾 端末本体に保存されたプロジェクト</span>
+        <span>💾 ブラウザ保存一覧（.WING）</span>
         <button id="close-modal-saves" class="btn-xs" type="button">✕</button>
+      </div>
+      <div style="margin-bottom: 8px;">
+        <button id="btn-modal-import-wing" class="btn-xs active-lime" type="button">⬆ PC/スマホ本体から .WING ファイル読込</button>
       </div>
       <div id="saves-list"></div>
     </div>
@@ -992,10 +1005,19 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => el.classList.remove('show'), 2100);
+      showToast._timer = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    // ==================== ② PC/スマホ＆スペック判別＋Good luck / MUSIC LIFE演出 ====================
+    // ==================== 表示用・本体保存用 .WING 拡張子フォーマッタ ====================
+    function formatWingName(rawName) {
+      const trimmed = (rawName || 'WING_Project').trim() || 'WING_Project';
+      if (/\.wing$/i.test(trimmed)) {
+        return trimmed.slice(0, -5) + '.WING';
+      }
+      return `${trimmed}.WING`;
+    }
+
+    // ==================== PC/スマホ＆スペック判別＋Good luck / MUSIC LIFE演出 ====================
     let introTimers = [];
 
     function clearIntroTimers() {
@@ -1011,7 +1033,7 @@
       const isSmartphone = isMobileUA || (isTouch && isSmallScreen);
 
       const deviceLabel = isSmartphone ? 'スマホ' : 'PC';
-      const memGB = navigator.deviceMemory || null; // 対応ブラウザのみ取得可
+      const memGB = navigator.deviceMemory || null;
       const cores = navigator.hardwareConcurrency || 4;
 
       let recommendedTracks = isSmartphone ? 8 : 16;
@@ -1039,7 +1061,7 @@
     function launchNewProjectWithSequence() {
       clearIntroTimers();
       state.projectId = 'proj_' + Date.now();
-      state.projectName = '新規プロジェクト';
+      state.projectName = formatWingName('新規プロジェクト');
       initDefaultTracks();
       setPlayhead(0);
 
@@ -1076,7 +1098,7 @@
       showToast('MUSIC LIFE! 新規プロジェクトを開始しました');
     }
 
-    // ==================== IndexedDB ====================
+    // ==================== IndexedDB（内部保存構造はそのまま） ====================
     const DB_NAME = 'WING_DAW_DB_V1';
     const STORE_NAME = 'projects';
 
@@ -1179,7 +1201,7 @@
 
     const state = {
       projectId: 'proj_' + Date.now(),
-      projectName: '新規プロジェクト',
+      projectName: '新規プロジェクト.WING',
       bpm: 120,
       bars: 16,
       beatsPerBar: 4,
@@ -2301,12 +2323,9 @@
       }
     }
 
-    // ==================== 保存＆読込 ====================
-    async function saveCurrentProject() {
-      const nameInput = prompt('保存するプロジェクト名を入力してください', state.projectName || 'WING_Project');
-      if (nameInput === null) return;
-      state.projectName = nameInput.trim() || 'WING_Project';
-
+    // ==================== プロジェクトデータ構築・復元 ====================
+    function buildProjectRecord(customName = null) {
+      const targetName = customName ? formatWingName(customName) : formatWingName(state.projectName || 'WING_Project');
       const serializedTracks = state.tracks.map((t) => ({
         id: t.id,
         name: t.name,
@@ -2330,9 +2349,11 @@
         }))
       }));
 
-      const record = {
+      return {
+        format: 'WING_DAW_PROJECT',
+        version: '1.4',
         id: state.projectId,
-        name: state.projectName,
+        name: targetName,
         savedAt: new Date().toLocaleString('ja-JP'),
         bpm: state.bpm,
         bars: state.bars,
@@ -2342,19 +2363,13 @@
         fx: state.fx,
         tracks: serializedTracks
       };
-
-      await idbSaveProject(record);
-      showToast(`「${state.projectName}」を保存しました`);
     }
 
-    async function loadSavedProjectById(id) {
-      const list = await idbListProjects();
-      const found = list.find((p) => p.id === id);
+    function applyProjectRecord(found) {
       if (!found) return;
-
       ensureAudioEngine();
-      state.projectId = found.id;
-      state.projectName = found.name;
+      state.projectId = found.id || ('proj_' + Date.now());
+      state.projectName = formatWingName(found.name);
       state.bpm = found.bpm || 120;
       state.bars = found.bars || 16;
       state.gridDivision = found.gridDivision || 4;
@@ -2373,8 +2388,8 @@
       applyFxParametersToNodes();
 
       state.tracks = (found.tracks || []).map((st) => ({
-        id: st.id,
-        name: st.name,
+        id: st.id || ('trk_' + Math.random().toString(36).slice(2, 7)),
+        name: st.name || 'Track',
         isMono: Boolean(st.isMono),
         muted: Boolean(st.muted),
         solo: Boolean(st.solo),
@@ -2393,12 +2408,12 @@
             });
           }
           return {
-            id: sc.id,
-            name: sc.name,
+            id: sc.id || ('clip_' + Math.random().toString(36).slice(2, 6)),
+            name: sc.name || 'Clip',
             audioBuffer: buf,
-            startSec: sc.startSec,
-            offsetSec: sc.offsetSec,
-            durationSec: sc.durationSec,
+            startSec: sc.startSec || 0,
+            offsetSec: sc.offsetSec || 0,
+            durationSec: sc.durationSec || (buf ? buf.duration : 1),
             pitchSemitone: sc.pitchSemitone || 0
           };
         })
@@ -2408,6 +2423,76 @@
       syncBarsWithAllClips();
       setPlayhead(0);
       renderTracks();
+    }
+
+    // ==================== PC/スマホ本体へ .WING ファイル保存＆読込 ====================
+    function exportProjectToDeviceWingFile() {
+      const baseDefault = formatWingName(state.projectName || 'WING_Project').replace(/\.WING$/i, '');
+      const nameInput = prompt('PC/スマホ本体に保存するファイル名を入力してください（.WING が付きます）', baseDefault);
+      if (nameInput === null) return;
+
+      const fileName = formatWingName(nameInput);
+      state.projectName = fileName;
+
+      showToast('本体保存用 .WING ファイルを生成中...');
+      setTimeout(() => {
+        try {
+          const record = buildProjectRecord(fileName);
+          const jsonStr = JSON.stringify(record);
+          const blob = new Blob([jsonStr], { type: 'application/octet-stream' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast(`本体へ「${fileName}」をダウンロード保存しました`);
+        } catch (err) {
+          showToast('本体への .WING 保存に失敗しました');
+        }
+      }, 30);
+    }
+
+    async function importProjectFromDeviceWingFile(file) {
+      if (!file) return;
+      try {
+        showToast(`「${file.name}」を読み込み中...`);
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || !Array.isArray(parsed.tracks)) {
+          showToast('有効な .WING プロジェクトデータではありません');
+          return;
+        }
+        parsed.name = formatWingName(parsed.name || file.name);
+        applyProjectRecord(parsed);
+        document.getElementById('modal-saves').classList.remove('open');
+        enterDawScreen();
+        showToast(`本体から「${parsed.name}」を読み込みました`);
+      } catch (err) {
+        showToast('.WING ファイルの読み込みに失敗しました');
+      }
+    }
+
+    // ==================== ブラウザ保存（IndexedDB） ====================
+    async function saveCurrentProject() {
+      const baseDefault = formatWingName(state.projectName || 'WING_Project').replace(/\.WING$/i, '');
+      const nameInput = prompt('ブラウザ内へ保存するプロジェクト名を入力してください（拡張子 .WING が付きます）', baseDefault);
+      if (nameInput === null) return;
+      state.projectName = formatWingName(nameInput);
+
+      const record = buildProjectRecord(state.projectName);
+      await idbSaveProject(record);
+      showToast(`ブラウザ内に「${state.projectName}」を保存しました`);
+    }
+
+    async function loadSavedProjectById(id) {
+      const list = await idbListProjects();
+      const found = list.find((p) => p.id === id);
+      if (!found) return;
+
+      applyProjectRecord(found);
       document.getElementById('modal-saves').classList.remove('open');
       enterDawScreen();
       showToast(`「${state.projectName}」を読み込みました`);
@@ -2419,15 +2504,16 @@
       wrap.innerHTML = '';
 
       if (list.length === 0) {
-        wrap.innerHTML = '<p style="font-size:12px; color:var(--text-sub);">保存されたプロジェクトはありません。</p>';
+        wrap.innerHTML = '<p style="font-size:12px; color:var(--text-sub);">ブラウザ内に保存された .WING データはありません。上のボタンからPC/スマホ本体の .WING ファイルも読み込めます。</p>';
       } else {
         list.sort((a, b) => (b.id > a.id ? 1 : -1));
         list.forEach((item) => {
+          const displayWingName = formatWingName(item.name);
           const row = document.createElement('div');
           row.className = 'save-item';
           row.innerHTML = `
             <div>
-              <div style="font-weight:800;">${item.name}</div>
+              <div style="font-weight:800;"><span class="wing-ext-tag">${displayWingName}</span></div>
               <div style="font-size:10px; color:var(--text-sub);">${item.savedAt || ''} / BPM ${item.bpm} / ${item.tracks?.length || 0}Trk</div>
             </div>
           `;
@@ -2733,6 +2819,19 @@
       document.getElementById('btn-open-saves').addEventListener('click', openSavesModal);
       document.getElementById('close-modal-saves').addEventListener('click', () => {
         document.getElementById('modal-saves').classList.remove('open');
+      });
+
+      document.getElementById('btn-export-wing').addEventListener('click', exportProjectToDeviceWingFile);
+      document.getElementById('btn-import-wing').addEventListener('click', () => {
+        document.getElementById('file-wing-input').click();
+      });
+      document.getElementById('btn-modal-import-wing').addEventListener('click', () => {
+        document.getElementById('file-wing-input').click();
+      });
+      document.getElementById('file-wing-input').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) await importProjectFromDeviceWingFile(f);
+        e.target.value = '';
       });
 
       document.getElementById('btn-export-mp3').addEventListener('click', openExportModal);
