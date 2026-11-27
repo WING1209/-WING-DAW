@@ -1562,7 +1562,7 @@ function syncBarsWithAllClips() {
   }
 }
 
-// ==================== Web Audio & マルチ FXチェーン（音途切れゼロ・ケロケロ強化・音量急変抑制） ====================
+// ==================== Web Audio & iOS対応マルチ FXチェーン ====================
 let audioCtx = null;
 let masterInputNode = null;
 let masterEffectControls = null;
@@ -1607,6 +1607,39 @@ function createImpulseResponse(ctx, durationSec = 2.0, decay = 2.0) {
     }
   }
   return impulse;
+}
+
+// iOSのジェスチャー制約内で同期的にAudioContextを起床＆無音アンロック
+function unlockAudioForGestureSync() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!audioCtx) {
+    audioCtx = new AudioContextClass();
+  }
+  if (audioCtx.state === 'suspended') {
+    try {
+      audioCtx.resume();
+    } catch (_) {}
+  }
+  try {
+    const silentBuf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate || 44100);
+    const src = audioCtx.createBufferSource();
+    src.buffer = silentBuf;
+    src.connect(audioCtx.destination);
+    src.start(0);
+  } catch (_) {}
+  return audioCtx;
+}
+
+async function resumeAudioContextAsync() {
+  unlockAudioForGestureSync();
+  if (!audioCtx) return null;
+  if (audioCtx.state !== 'running') {
+    try {
+      await audioCtx.resume();
+    } catch (_) {}
+  }
+  return audioCtx;
 }
 
 function createKeroVocalNode(ctx, getFxFn) {
@@ -1811,7 +1844,7 @@ function buildEffectChain(ctx, destinationNode, getFxFn = null) {
   lfo.connect(lfoGainR);
   lfoGainL.connect(dL.delayTime);
   lfoGainR.connect(dR.delayTime);
-  lfo.start();
+  try { lfo.start(); } catch (_) {}
 
   const duckDelay = ctx.createDelay(2.0);
   const duckFb = ctx.createGain();
@@ -2000,14 +2033,12 @@ function applyFxSetToControls(ctx, ctrl, fxObj, extraGainMult = 1.0, smoothTime 
 }
 
 function ensureAudioEngine() {
-  if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AudioContextClass();
+  unlockAudioForGestureSync();
+  if (!audioCtx) return;
+
+  if (!masterEffectControls) {
     masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination, () => state.masterFx);
     masterInputNode = masterEffectControls.inputNode;
-  }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
   }
 
   const activeIds = new Set(state.tracks.map((t) => t.id));
@@ -2137,9 +2168,11 @@ function getAutomationAtTime(track, timeSec) {
   return { vol: track.volume, pan: track.pan };
 }
 
-function startPlayback(fromSec = state.playheadSec) {
+async function startPlayback(fromSec = state.playheadSec) {
   if (isOperationLocked) return;
+  await resumeAudioContextAsync();
   ensureAudioEngine();
+  if (!audioCtx) return;
   stopAllSources();
 
   const anySolo = state.tracks.some((t) => t.solo);
@@ -2281,6 +2314,7 @@ async function toggleRecording() {
   state.recArmedTrackId = targetTrack.id;
   try {
     releaseTransientMemory();
+    await resumeAudioContextAsync();
     ensureAudioEngine();
     const constraints = {
       audio: {
@@ -2361,7 +2395,7 @@ async function toggleRecording() {
 
     mediaRecorder.start();
     state.isRecording = true;
-    startPlayback(state.playheadSec);
+    await startPlayback(state.playheadSec);
     showToast(`「${targetTrack.name}」に録音開始! 停止でトラックへ反映します`);
   } catch (err) {
     releaseTransientMemory();
@@ -2388,13 +2422,13 @@ function getCursorNudgeStepSeconds() {
   return 60 / Math.max(40, state.bpm);
 }
 
-function nudgePlayhead(direction) {
+async function nudgePlayhead(direction) {
   if (isOperationLocked) return;
   const step = getCursorNudgeStepSeconds();
   const targetSec = Math.max(0, Math.min(getTotalSeconds(), state.playheadSec + direction * step));
   setPlayhead(targetSec, true);
   if (state.isPlaying) {
-    startPlayback(targetSec);
+    await startPlayback(targetSec);
   }
 }
 
@@ -2509,6 +2543,7 @@ async function handleAudioFilesSelected(fileList) {
   if (isOperationLocked || !fileList || fileList.length === 0) return;
   setOperationLock(true, 'オーディオファイルを読み込み中...', 'デコード完了まで操作をロックしています。');
   try {
+    await resumeAudioContextAsync();
     ensureAudioEngine();
     for (const file of Array.from(fileList)) {
       try {
@@ -2706,7 +2741,6 @@ function renderTracks() {
   state.tracks.forEach((track) => {
     const isSelectedRow = state.mixerViewMode === 'track' && state.selectedTrackId === track.id;
 
-    // 左側固定トラックGUI
     const header = document.createElement('div');
     header.className = `fixed-header-cell ${isSelectedRow ? 'selected-header' : ''}`;
     header.style.height = laneHeightPx + 'px';
@@ -2845,7 +2879,6 @@ function renderTracks() {
     header.appendChild(mixRow);
     fixedHeaders.appendChild(header);
 
-    // 右側スクロールレーン
     const lane = document.createElement('div');
     lane.className = `lane-area ${state.gridVisible ? '' : 'grid-off'}`;
     lane.style.width = laneWidthPx + 'px';
@@ -2854,15 +2887,16 @@ function renderTracks() {
     lane.style.setProperty('--bar-px', `${barPx}px`);
     lane.style.setProperty('--sub-px', `${subPx}px`);
 
-    lane.addEventListener('pointerdown', (e) => {
+    lane.addEventListener('pointerdown', async (e) => {
       if (isOperationLocked) return;
+      unlockAudioForGestureSync();
       selectTrackForInspector(track.id, true);
       if (e.target.closest('.clip-box')) return;
       const rect = lane.getBoundingClientRect();
       const relX = Math.max(0, e.clientX - rect.left);
       const sec = applySnap(relX / PX_PER_SEC);
       setPlayhead(sec, false);
-      if (state.isPlaying) startPlayback(sec);
+      if (state.isPlaying) await startPlayback(sec);
     });
 
     track.clips.forEach((clip) => {
@@ -2882,8 +2916,9 @@ function renderTracks() {
       clipEl.appendChild(labelEl);
       clipEl.appendChild(waveCanvas);
 
-      clipEl.addEventListener('pointerdown', (e) => {
+      clipEl.addEventListener('pointerdown', async (e) => {
         if (isOperationLocked) return;
+        unlockAudioForGestureSync();
         e.stopPropagation();
         state.selectedClipId = clip.id;
         state.selectedTrackId = track.id;
@@ -2893,7 +2928,7 @@ function renderTracks() {
         const clickOffsetPx = Math.max(0, e.clientX - clipRect.left);
         const tapSec = applySnap(clip.startSec + clickOffsetPx / PX_PER_SEC);
         setPlayhead(tapSec, false);
-        if (state.isPlaying) startPlayback(tapSec);
+        if (state.isPlaying) await startPlayback(tapSec);
 
         const startX = e.clientX;
         const origStartSec = clip.startSec;
@@ -2909,12 +2944,12 @@ function renderTracks() {
           adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
         };
 
-        const onUp = () => {
+        const onUp = async () => {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
           syncInspectorUI(true);
           renderTracks();
-          if (state.isPlaying) startPlayback(state.playheadSec);
+          if (state.isPlaying) await startPlayback(state.playheadSec);
         };
 
         window.addEventListener('pointermove', onMove);
@@ -3213,6 +3248,8 @@ function applyProjectRecord(found) {
   document.getElementById('input-bars').value = state.bars;
   document.getElementById('select-grid-div').value = String(state.gridDivision);
 
+  const ctxSampleRate = (audioCtx && audioCtx.sampleRate) || 44100;
+
   state.tracks = (found.tracks || []).map((st) => ({
     id: st.id || ('trk_' + Math.random().toString(36).slice(2, 7)),
     name: st.name || 'Track',
@@ -3228,11 +3265,17 @@ function applyProjectRecord(found) {
     automation: st.automation || [],
     clips: (st.clips || []).map((sc) => {
       let buf = null;
-      if (sc.channels && sc.channels.length > 0 && sc.channels[0].length > 0) {
-        const sr = sc.sampleRate || 44100;
-        buf = audioCtx.createBuffer(sc.channels.length, sc.channels[0].length, sr);
+      if (sc.channels && sc.channels.length > 0 && sc.channels[0].length > 0 && audioCtx) {
+        const sr = sc.sampleRate || ctxSampleRate;
+        const chCount = sc.channels.length;
+        const len = sc.channels[0].length;
+        buf = audioCtx.createBuffer(chCount, len, sr);
         sc.channels.forEach((arr, chIdx) => {
-          buf.getChannelData(chIdx).set(new Float32Array(arr));
+          if (chIdx < chCount) {
+            const floatArr = new Float32Array(len);
+            floatArr.set(arr.slice(0, len));
+            buf.getChannelData(chIdx).set(floatArr);
+          }
         });
       }
       return {
@@ -3311,6 +3354,7 @@ async function exportProjectToDeviceWingFile() {
 
 async function importProjectFromDeviceWingFile(file) {
   if (isOperationLocked || !file) return;
+  await resumeAudioContextAsync();
   stopPlayback();
   releaseTransientMemory();
   setOperationLock(
@@ -3611,19 +3655,19 @@ function bindEvents() {
 
   document.getElementById('lets-go-btn').addEventListener('click', () => {
     if (isOperationLocked) return;
-    ensureAudioEngine();
+    unlockAudioForGestureSync();
     document.getElementById('start-menu').classList.add('show');
   });
 
   document.getElementById('btn-new-project').addEventListener('click', () => {
     if (isOperationLocked) return;
-    ensureAudioEngine();
+    unlockAudioForGestureSync();
     launchNewProjectWithSequence();
   });
 
   document.getElementById('btn-load-wing-title').addEventListener('click', () => {
     if (isOperationLocked) return;
-    ensureAudioEngine();
+    unlockAudioForGestureSync();
     document.getElementById('file-wing-input').click();
   });
 
@@ -3636,6 +3680,7 @@ function bindEvents() {
 
   document.getElementById('btn-mixer-track').addEventListener('click', () => {
     if (isOperationLocked) return;
+    unlockAudioForGestureSync();
     state.mixerViewMode = 'track';
     if (!state.selectedTrackId && state.tracks[0]) {
       state.selectedTrackId = state.tracks[0].id;
@@ -3646,6 +3691,7 @@ function bindEvents() {
 
   document.getElementById('btn-mixer-master').addEventListener('click', () => {
     if (isOperationLocked) return;
+    unlockAudioForGestureSync();
     state.mixerViewMode = 'master';
     syncInspectorUI(true);
     renderTracks();
@@ -3667,10 +3713,11 @@ function bindEvents() {
 
   document.getElementById('btn-fx-power').addEventListener('click', toggleCurrentFxPower);
 
-  document.getElementById('btn-play').addEventListener('click', () => {
+  document.getElementById('btn-play').addEventListener('click', async () => {
     if (isOperationLocked) return;
+    unlockAudioForGestureSync();
     if (state.isPlaying) stopPlayback();
-    else startPlayback(state.playheadSec);
+    else await startPlayback(state.playheadSec);
   });
 
   document.getElementById('btn-stop').addEventListener('click', () => {
@@ -3688,6 +3735,7 @@ function bindEvents() {
 
   document.getElementById('btn-mic-setup').addEventListener('click', async () => {
     if (isOperationLocked) return;
+    unlockAudioForGestureSync();
     await refreshAudioInputs();
     document.getElementById('modal-mic').classList.add('open');
   });
@@ -3714,6 +3762,7 @@ function bindEvents() {
 
   document.getElementById('btn-click').addEventListener('click', (e) => {
     if (isOperationLocked) return;
+    unlockAudioForGestureSync();
     state.clickEnabled = !state.clickEnabled;
     e.target.classList.toggle('active-amber', state.clickEnabled);
     showToast(`クリック音: ${state.clickEnabled ? 'ON' : 'OFF'}`);
@@ -3752,6 +3801,7 @@ function bindEvents() {
 
   document.getElementById('btn-load-audio').addEventListener('click', () => {
     if (isOperationLocked) return;
+    unlockAudioForGestureSync();
     document.getElementById('file-audio-input').click();
   });
 
@@ -3769,6 +3819,7 @@ function bindEvents() {
 
   document.getElementById('btn-import-wing').addEventListener('click', () => {
     if (isOperationLocked) return;
+    unlockAudioForGestureSync();
     document.getElementById('file-wing-input').click();
   });
 
@@ -3797,12 +3848,16 @@ function bindEvents() {
   document.getElementById('btn-run-export').addEventListener('click', exportSelectedTracksAsMp3);
 
   document.querySelectorAll('.preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () => applyPresetToCurrentTarget(btn.dataset.preset));
+    btn.addEventListener('click', () => {
+      unlockAudioForGestureSync();
+      applyPresetToCurrentTarget(btn.dataset.preset);
+    });
   });
 
   document.querySelectorAll('#fx-tabs .fx-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (isOperationLocked) return;
+      unlockAudioForGestureSync();
       state.activeFxTab = btn.dataset.fx;
       syncInspectorUI(true);
     });
