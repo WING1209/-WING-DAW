@@ -1606,6 +1606,7 @@
       document.getElementById('input-bpm').value = state.bpm;
       document.getElementById('input-bars').value = state.bars;
       document.getElementById('select-grid-div').value = String(state.gridDivision);
+      syncToolbarToggleButtons();
 
       if (audioCtx) {
         ensureAudioEngine();
@@ -1660,6 +1661,17 @@
       };
     }
 
+    function syncHeaderSelectionHighlights() {
+      const fixedHeaders = document.getElementById('fixed-track-headers');
+      if (!fixedHeaders) return;
+      state.tracks.forEach((track, idx) => {
+        const hCell = fixedHeaders.children[idx];
+        if (!hCell) return;
+        const isSelectedRow = state.mixerViewMode === 'track' && state.selectedTrackId === track.id;
+        hCell.classList.toggle('selected-header', isSelectedRow);
+      });
+    }
+
     function selectTrackForInspector(trackId, switchToTrackView = true) {
       if (isOperationLocked) return;
       const trk = state.tracks.find((t) => t.id === trackId);
@@ -1667,7 +1679,7 @@
       state.selectedTrackId = trk.id;
       if (switchToTrackView) state.mixerViewMode = 'track';
       syncInspectorUI(true);
-      renderTracks(false);
+      syncHeaderSelectionHighlights();
     }
 
     function getSecondsPerBar() {
@@ -1698,6 +1710,7 @@
       state.tracks = [firstTrack];
       state.selectedTrackId = firstTrack.id;
       state.recArmedTrackId = firstTrack.id;
+      syncToolbarToggleButtons();
       updateUndoButtonState();
       syncInspectorUI(true);
     }
@@ -1761,7 +1774,6 @@
       if (!track || !track.automation || track.automation.length === 0) return;
       captureUndoSnapshot('オートメーション消去');
       track.automation = [];
-      renderTracks(false);
       showToast(`「${track.name}」のオートメーションを消去しました`);
     }
 
@@ -2181,7 +2193,7 @@
       updateTransportButtons();
     }
 
-    // 録音処理（押下時にマイク・再生許可を取得し、手動操作前提でシンプル化）
+    // 録音処理
     function releaseRecordingBuffers() {
       recChunks = [];
       mediaRecorder = null;
@@ -2879,6 +2891,49 @@
       sliderEl.addEventListener('pointercancel', hideSliderZoomPopup);
     }
 
+    function syncTrackButtonStates(track, refs) {
+      if (!track || !refs) return;
+      if (refs.monoBtn) {
+        refs.monoBtn.className = `btn-xs ${track.isMono ? 'active-amber' : 'active-cyan'}`;
+        refs.monoBtn.textContent = track.isMono ? 'MONO' : 'ST';
+      }
+      if (refs.recArmBtn) {
+        const isArmed = state.recArmedTrackId === track.id;
+        refs.recArmBtn.className = `btn-xs ${isArmed ? 'active-pink' : ''}`;
+        refs.recArmBtn.textContent = isArmed ? '●REC' : '○REC';
+      }
+      if (refs.muteBtn) {
+        refs.muteBtn.className = `btn-xs ${track.muted ? 'active-pink' : ''}`;
+      }
+      if (refs.soloBtn) {
+        refs.soloBtn.className = `btn-xs ${track.solo ? 'active-lime' : ''}`;
+      }
+      if (refs.autoRBtn) {
+        refs.autoRBtn.className = `btn-xs ${track.autoRead ? 'active-cyan' : ''}`;
+      }
+      if (refs.autoWBtn) {
+        refs.autoWBtn.className = `btn-xs ${track.autoWrite ? 'active-amber' : ''}`;
+      }
+      if (refs.volSlider && Math.abs(parseFloat(refs.volSlider.value) - track.volume) > 0.001) {
+        refs.volSlider.value = track.volume;
+      }
+      if (refs.panSlider && Math.abs(parseFloat(refs.panSlider.value) - track.pan) > 0.001) {
+        refs.panSlider.value = track.pan;
+      }
+    }
+
+    function refreshAllTrackButtonStates() {
+      const fixedHeaders = document.getElementById('fixed-track-headers');
+      if (!fixedHeaders) return;
+      state.tracks.forEach((track, idx) => {
+        const hCell = fixedHeaders.children[idx];
+        if (!hCell || !hCell._trackRefs) return;
+        const isSelectedRow = state.mixerViewMode === 'track' && state.selectedTrackId === track.id;
+        hCell.classList.toggle('selected-header', isSelectedRow);
+        syncTrackButtonStates(track, hCell._trackRefs);
+      });
+    }
+
     function renderTracks(forceRebuildWaveforms = true) {
       const fixedHeaders = document.getElementById('fixed-track-headers');
       const lanesContainer = document.getElementById('lanes-container');
@@ -2894,26 +2949,19 @@
 
       const layoutSig = `${state.tracks.map((t) => t.id).join(',')}|${laneWidthPx}|${laneHeightPx}|${gridBgUrl}|${state.gridVisible}`;
       if (!forceRebuildWaveforms && lanesContainer.dataset.layoutSig === layoutSig) {
+        refreshAllTrackButtonStates();
         state.tracks.forEach((track, idx) => {
-          const hCell = fixedHeaders.children[idx];
-          if (hCell) {
-            const isSelectedRow = state.mixerViewMode === 'track' && state.selectedTrackId === track.id;
-            hCell.classList.toggle('selected-header', isSelectedRow);
-          }
           const lane = lanesContainer.children[idx];
-          if (lane) {
-            Array.from(lane.children).forEach((child) => {
-              if (!child.classList.contains('clip-box')) return;
-              const clipId = child.dataset.clipId;
-              const clip = track.clips.find((c) => c.id === clipId);
-              if (clip) {
-                const isSelectedClip = state.selectedClipId === clip.id;
-                child.classList.toggle('selected', isSelectedClip);
-                const wWrap = child.querySelector('.clip-wave-wrap');
-                if (wWrap) renderClipHighResWaveform(wWrap, clip, isSelectedClip);
-              }
-            });
-          }
+          if (!lane) return;
+          Array.from(lane.children).forEach((child) => {
+            if (!child.classList.contains('clip-box')) return;
+            const clip = track.clips.find((c) => c.id === child.dataset.clipId);
+            if (!clip) return;
+            const isSelectedClip = state.selectedClipId === clip.id;
+            child.classList.toggle('selected', isSelectedClip);
+            const wWrap = child.querySelector('.clip-wave-wrap');
+            if (wWrap) renderClipHighResWaveform(wWrap, clip, isSelectedClip);
+          });
         });
         updatePlayheadVisual(false);
         return;
@@ -2953,12 +3001,11 @@
 
         const monoBtn = document.createElement('button');
         monoBtn.type = 'button';
-        monoBtn.className = `btn-xs ${track.isMono ? 'active-amber' : 'active-cyan'}`;
-        monoBtn.textContent = track.isMono ? 'MONO' : 'ST';
         monoBtn.addEventListener('click', () => {
           captureUndoSnapshot('モノラル/ステレオ切替');
           track.isMono = !track.isMono;
           selectTrackForInspector(track.id, true);
+          refreshAllTrackButtonStates();
           showToast(`${track.name}: ${track.isMono ? 'MONO' : 'STEREO'}`);
         });
 
@@ -2969,47 +3016,46 @@
         btnRow.className = 'track-btn-row';
 
         const recArmBtn = document.createElement('button');
-        const isArmed = state.recArmedTrackId === track.id;
         recArmBtn.type = 'button';
-        recArmBtn.className = `btn-xs ${isArmed ? 'active-pink' : ''}`;
-        recArmBtn.textContent = isArmed ? '●REC' : '○REC';
         recArmBtn.addEventListener('click', () => {
           state.recArmedTrackId = track.id;
           selectTrackForInspector(track.id, true);
+          refreshAllTrackButtonStates();
           showToast(`録音対象: ${track.name}`);
         });
 
         const muteBtn = document.createElement('button');
         muteBtn.type = 'button';
-        muteBtn.className = `btn-xs ${track.muted ? 'active-pink' : ''}`;
+        muteBtn.className = 'btn-xs';
         muteBtn.textContent = 'M';
         muteBtn.addEventListener('click', () => {
           captureUndoSnapshot('ミュート切替');
           track.muted = !track.muted;
-          renderTracks(false);
-          if (audioCtx) applyAllEffectsToLiveAudio(0.03);
+          refreshAllTrackButtonStates();
+          if (audioCtx) applyAllEffectsToLiveAudio(0.02, state.playheadSec);
         });
 
         const soloBtn = document.createElement('button');
         soloBtn.type = 'button';
-        soloBtn.className = `btn-xs ${track.solo ? 'active-lime' : ''}`;
+        soloBtn.className = 'btn-xs';
         soloBtn.textContent = 'S';
         soloBtn.addEventListener('click', () => {
           captureUndoSnapshot('ソロ切替');
           track.solo = !track.solo;
-          renderTracks(false);
-          if (audioCtx) applyAllEffectsToLiveAudio(0.03);
+          refreshAllTrackButtonStates();
+          if (audioCtx) applyAllEffectsToLiveAudio(0.02, state.playheadSec);
         });
 
         const autoRBtn = document.createElement('button');
         autoRBtn.type = 'button';
-        autoRBtn.className = `btn-xs ${track.autoRead ? 'active-cyan' : ''}`;
+        autoRBtn.className = 'btn-xs';
         autoRBtn.textContent = 'R';
         autoRBtn.title = 'オートメーション読込 (ダブルクリックで消去)';
         autoRBtn.addEventListener('click', () => {
           captureUndoSnapshot('Auto Read切替');
           track.autoRead = !track.autoRead;
-          renderTracks(false);
+          refreshAllTrackButtonStates();
+          if (audioCtx) applyAllEffectsToLiveAudio(0.02, state.playheadSec);
           showToast(`${track.name} Auto Read: ${track.autoRead ? 'ON' : 'OFF'}`);
         });
         autoRBtn.addEventListener('dblclick', (e) => {
@@ -3019,13 +3065,13 @@
 
         const autoWBtn = document.createElement('button');
         autoWBtn.type = 'button';
-        autoWBtn.className = `btn-xs ${track.autoWrite ? 'active-amber' : ''}`;
+        autoWBtn.className = 'btn-xs';
         autoWBtn.textContent = 'W';
         autoWBtn.title = 'オートメーション書込';
         autoWBtn.addEventListener('click', () => {
           captureUndoSnapshot('Auto Write切替');
           track.autoWrite = !track.autoWrite;
-          renderTracks(false);
+          refreshAllTrackButtonStates();
           showToast(`${track.name} Auto Write: ${track.autoWrite ? 'ON' : 'OFF'}`);
         });
 
@@ -3097,6 +3143,18 @@
         mixRow.appendChild(volSlider);
         mixRow.appendChild(panLabel);
         mixRow.appendChild(panSlider);
+
+        header._trackRefs = {
+          monoBtn,
+          recArmBtn,
+          muteBtn,
+          soloBtn,
+          autoRBtn,
+          autoWBtn,
+          volSlider,
+          panSlider
+        };
+        syncTrackButtonStates(track, header._trackRefs);
 
         header.appendChild(topDiv);
         header.appendChild(btnRow);
@@ -3236,6 +3294,11 @@
           stopPlayback();
         } else {
           setPlayhead(nextSec, true);
+          state.tracks.forEach((trk) => {
+            if (trk.autoWrite) {
+              recordAutomationPoint(trk, nextSec, trk.volume, trk.pan);
+            }
+          });
           applyAllEffectsToLiveAudio(0.03, nextSec);
           requestAnimationFrame(renderLoop);
         }
@@ -3312,8 +3375,8 @@
       captureUndoSnapshot(`${FX_LABELS[state.activeFxTab]} ON/OFF`);
       fxObj.enabled = !fxObj.enabled;
       ensureAudioEngine();
-      applyAllEffectsToLiveAudio(0.05);
-      syncInspectorUI(true);
+      applyAllEffectsToLiveAudio(0.02, state.playheadSec);
+      syncInspectorUI(false);
       showToast(`${FX_LABELS[state.activeFxTab]}: ${fxObj.enabled ? 'ON' : 'OFF'}`);
     }
 
@@ -3509,6 +3572,7 @@
       document.getElementById('input-bpm').value = state.bpm;
       document.getElementById('input-bars').value = state.bars;
       document.getElementById('select-grid-div').value = String(state.gridDivision);
+      syncToolbarToggleButtons();
 
       const ctxSampleRate = (audioCtx && audioCtx.sampleRate) || 44100;
       const nextTracks = [];
@@ -3839,10 +3903,40 @@
       }
     }
 
-    // 画面 & イベントバインド（重複を整理）
+    // 画面 & ボタン即時反映バインド
+    function syncToolbarToggleButtons() {
+      const clickBtn = document.getElementById('btn-click');
+      if (clickBtn) clickBtn.classList.toggle('active-amber', Boolean(state.clickEnabled));
+
+      const gridBtn = document.getElementById('btn-grid-vis');
+      if (gridBtn) gridBtn.classList.toggle('active-cyan', Boolean(state.gridVisible));
+
+      const snapBtn = document.getElementById('btn-snap');
+      if (snapBtn) {
+        snapBtn.classList.toggle('active-lime', Boolean(state.snapEnabled));
+        snapBtn.textContent = state.snapEnabled ? '🧲 沿い: ON' : '🧲 沿い: OFF';
+      }
+    }
+
+    function applyGridVisibilityImmediate() {
+      const lanesContainer = document.getElementById('lanes-container');
+      if (!lanesContainer) return;
+      const barPx = Math.max(24, getSecondsPerBar() * PX_PER_SEC);
+      const laneHeightPx = window.innerHeight <= 440 ? 68 : 86;
+      const gridBgUrl = state.gridVisible ? buildBarGridDataUrl(barPx, state.gridDivision) : 'none';
+
+      Array.from(lanesContainer.children).forEach((lane) => {
+        lane.classList.toggle('grid-off', !state.gridVisible);
+        lane.style.backgroundImage = gridBgUrl;
+        lane.style.backgroundSize = `${barPx}px ${laneHeightPx}px`;
+      });
+      lanesContainer.dataset.layoutSig = '';
+    }
+
     function enterDawScreen() {
       document.getElementById('title-screen').style.display = 'none';
       document.getElementById('daw-app').classList.add('active');
+      syncToolbarToggleButtons();
       updateUndoButtonState();
       syncInspectorUI(true);
       renderTracks(true);
@@ -3898,14 +3992,14 @@
         state.mixerViewMode = 'track';
         if (!state.selectedTrackId && state.tracks[0]) state.selectedTrackId = state.tracks[0].id;
         syncInspectorUI(true);
-        renderTracks(false);
+        syncHeaderSelectionHighlights();
       });
 
       document.getElementById('btn-mixer-master').addEventListener('click', () => {
         if (isOperationLocked) return;
         state.mixerViewMode = 'master';
         syncInspectorUI(true);
-        renderTracks(false);
+        syncHeaderSelectionHighlights();
       });
 
       const mixerVolSlider = document.getElementById('mixer-vol-slider');
@@ -3921,7 +4015,7 @@
           } else if (curTarget.track) {
             curTarget.track.volume = v;
             recordAutomationPoint(curTarget.track, state.playheadSec, curTarget.track.volume, curTarget.track.pan);
-            renderTracks(false);
+            refreshAllTrackButtonStates();
           }
           document.getElementById('mixer-vol-val').textContent = `${Math.round(v * 100)}%`;
           if (audioCtx) applyAllEffectsToLiveAudio(0.03, state.playheadSec);
@@ -3976,32 +4070,31 @@
         renderTracks(true);
       });
 
-      document.getElementById('btn-click').addEventListener('click', (e) => {
+      document.getElementById('btn-click').addEventListener('click', () => {
         if (isOperationLocked) return;
         state.clickEnabled = !state.clickEnabled;
-        e.target.classList.toggle('active-amber', state.clickEnabled);
+        syncToolbarToggleButtons();
         showToast(`クリック音: ${state.clickEnabled ? 'ON' : 'OFF'}`);
       });
 
-      document.getElementById('btn-grid-vis').addEventListener('click', (e) => {
+      document.getElementById('btn-grid-vis').addEventListener('click', () => {
         if (isOperationLocked) return;
         state.gridVisible = !state.gridVisible;
-        e.target.classList.toggle('active-cyan', state.gridVisible);
-        renderTracks(false);
+        syncToolbarToggleButtons();
+        applyGridVisibilityImmediate();
       });
 
       document.getElementById('select-grid-div').addEventListener('change', (e) => {
         if (isOperationLocked) return;
         state.gridDivision = parseInt(e.target.value, 10) || 4;
-        renderTracks(true);
+        applyGridVisibilityImmediate();
         showToast(`グリッド分割: ${state.gridDivision}分割`);
       });
 
-      document.getElementById('btn-snap').addEventListener('click', (e) => {
+      document.getElementById('btn-snap').addEventListener('click', () => {
         if (isOperationLocked) return;
         state.snapEnabled = !state.snapEnabled;
-        e.target.classList.toggle('active-lime', state.snapEnabled);
-        e.target.textContent = state.snapEnabled ? '🧲 沿い: ON' : '🧲 沿い: OFF';
+        syncToolbarToggleButtons();
       });
 
       document.getElementById('input-bars').addEventListener('focus', () => captureUndoSnapshot('小節数変更'));
