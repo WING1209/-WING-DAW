@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>【WING】 Digital Audio Workstation Ver1.13</title>
+<title>【WING】 Digital Audio Workstation Ver1.14</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -914,7 +914,7 @@
 
 <!-- ==================== ファミコン風 POP & カラフル タイトル画面 ==================== -->
 <section id="title-screen" aria-label="タイトル画面">
-  <div class="fc-ver-badge">Ver1.13</div>
+  <div class="fc-ver-badge">Ver1.14</div>
   <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
   <div class="fc-frame">
     <div class="fc-wing-pill">【WING】</div>
@@ -1228,6 +1228,7 @@ function setOperationLock(locked, title = '処理中...', sub = 'クラッシュ
   if (titleEl) titleEl.textContent = title;
   if (subEl) subEl.textContent = sub;
   if (overlay) overlay.classList.toggle('active', isOperationLocked);
+  updateUndoButtonState();
 }
 
 function releaseTransientMemory() {
@@ -1240,8 +1241,8 @@ function releaseTransientMemory() {
   recTargetTrackId = null;
 }
 
-function nextMacroTick() {
-  return new Promise((resolve) => setTimeout(resolve, 20));
+function yieldToMainThread(ms = 35) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 let introTimers = [];
@@ -1399,7 +1400,7 @@ function getEnabledFxNames(fxObj) {
 
 const PX_PER_SEC = 70;
 const RECOMMENDED_MAX_TRACKS = 16;
-const MAX_UNDO_STEPS = 25;
+const MAX_UNDO_STEPS = 20;
 
 const state = {
   projectId: 'proj_' + Date.now(),
@@ -1632,7 +1633,7 @@ function syncBarsWithAllClips() {
   }
 }
 
-// ==================== Web Audio & マルチ FXチェーン（ケロケロ削除済み） ====================
+// ==================== Web Audio & マルチ FXチェーン ====================
 let audioCtx = null;
 let masterInputNode = null;
 let masterEffectControls = null;
@@ -2765,8 +2766,8 @@ function buildBarGridDataUrl(barPx, division) {
 function drawClipWaveform(canvas, clip, isSelected) {
   const parentW = Math.max(24, Math.floor(clip.durationSec * PX_PER_SEC));
   const parentH = Math.max(24, canvas.parentElement ? canvas.parentElement.clientHeight - 16 : 50);
-  const drawW = Math.min(640, parentW);
-  const drawH = Math.min(72, parentH);
+  const drawW = Math.min(480, parentW);
+  const drawH = Math.min(64, parentH);
   canvas.width = drawW;
   canvas.height = drawH;
 
@@ -2779,7 +2780,7 @@ function drawClipWaveform(canvas, clip, isSelected) {
   const startSample = Math.max(0, Math.floor((clip.offsetSec || 0) * sampleRate));
   const totalSamples = Math.max(1, Math.min(chData.length - startSample, Math.floor((clip.durationSec || 0) * sampleRate)));
   const midY = drawH * 0.5;
-  const stepPx = drawW > 360 ? 2 : 1;
+  const stepPx = drawW > 300 ? 2 : 1;
 
   ctx.fillStyle = isSelected ? 'rgba(168, 255, 0, 0.92)' : 'rgba(0, 240, 255, 0.88)';
 
@@ -2787,7 +2788,7 @@ function drawClipWaveform(canvas, clip, isSelected) {
     const s0 = startSample + Math.floor((x / drawW) * totalSamples);
     const s1 = startSample + Math.min(totalSamples, Math.floor(((x + stepPx) / drawW) * totalSamples));
     let maxAmp = 0;
-    const stride = Math.max(1, Math.floor((s1 - s0) / 24));
+    const stride = Math.max(1, Math.floor((s1 - s0) / 20));
     for (let i = s0; i < s1; i += stride) {
       const v = Math.abs(chData[i] || 0);
       if (v > maxAmp) maxAmp = v;
@@ -3278,40 +3279,98 @@ function renderFxParamsUI() {
   }
 }
 
-// ==================== PC/スマホ本体側 .WING ファイル保存 & 読込 ====================
-function buildProjectRecord(customName = null) {
+// ==================== iPhone/PC メモリ節約型 .WING 保存 & 読込 ====================
+function float32ChannelToBase64Pcm16(float32Arr) {
+  const len = float32Arr.length;
+  const pcm16 = new Int16Array(len);
+  for (let i = 0; i < len; i++) {
+    const s = Math.max(-1, Math.min(1, float32Arr[i]));
+    pcm16[i] = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7FFF);
+  }
+  const bytes = new Uint8Array(pcm16.buffer);
+  const chunkSize = 0x4000;
+  const parts = [];
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, Math.min(bytes.length, i + chunkSize));
+    parts.push(String.fromCharCode.apply(null, slice));
+  }
+  return btoa(parts.join(''));
+}
+
+function base64Pcm16ToFloat32Channel(b64Str) {
+  const binStr = atob(b64Str);
+  const byteLen = binStr.length;
+  const bytes = new Uint8Array(byteLen);
+  for (let i = 0; i < byteLen; i++) {
+    bytes[i] = binStr.charCodeAt(i);
+  }
+  const sampleCount = Math.floor(byteLen / 2);
+  const pcm16 = new Int16Array(bytes.buffer, 0, sampleCount);
+  const out = new Float32Array(sampleCount);
+  for (let i = 0; i < sampleCount; i++) {
+    out[i] = pcm16[i] / (pcm16[i] < 0 ? 0x8000 : 0x7FFF);
+  }
+  return out;
+}
+
+async function buildProjectRecordMemorySafe(customName = null) {
   const targetName = customName ? formatWingName(customName) : formatWingName(state.projectName || 'WING_Project');
-  const serializedTracks = state.tracks.map((t) => ({
-    id: t.id,
-    name: t.name,
-    isMono: t.isMono,
-    muted: t.muted,
-    solo: t.solo,
-    volume: t.volume,
-    pan: t.pan,
-    activePreset: t.activePreset || 'FLAT',
-    fx: mergeFxWithDefaults(t.fx),
-    autoRead: t.autoRead,
-    autowrite: t.autowrite,
-    automation: t.automation || [],
-    clips: t.clips.map((c) => ({
-      id: c.id,
-      name: c.name,
-      startSec: c.startSec,
-      offsetSec: c.offsetSec,
-      durationSec: c.durationSec,
-      pitchSemitone: c.pitchSemitone || 0,
-      sampleRate: c.audioBuffer ? c.audioBuffer.sampleRate : 44100,
-      channels: c.audioBuffer
-        ? Array.from({ length: c.audioBuffer.numberOfChannels }, (_, ch) =>
-            Array.from(c.audioBuffer.getChannelData(ch)))
-        : []
-    }))
-  }));
+  const serializedTracks = [];
+
+  for (let ti = 0; ti < state.tracks.length; ti++) {
+    const t = state.tracks[ti];
+    const clipsOut = [];
+
+    for (let ci = 0; ci < (t.clips || []).length; ci++) {
+      const c = t.clips[ci];
+      const channelsB64 = [];
+      let sampleRate = 44100;
+
+      if (c.audioBuffer) {
+        sampleRate = c.audioBuffer.sampleRate || 44100;
+        const chCount = c.audioBuffer.numberOfChannels || 1;
+        for (let ch = 0; ch < chCount; ch++) {
+          const chData = c.audioBuffer.getChannelData(ch);
+          channelsB64.push(float32ChannelToBase64Pcm16(chData));
+          await yieldToMainThread(10);
+        }
+      }
+
+      clipsOut.push({
+        id: c.id,
+        name: c.name,
+        startSec: c.startSec,
+        offsetSec: c.offsetSec,
+        durationSec: c.durationSec,
+        pitchSemitone: c.pitchSemitone || 0,
+        sampleRate,
+        encoding: 'pcm16_b64',
+        channelsB64
+      });
+    }
+
+    serializedTracks.push({
+      id: t.id,
+      name: t.name,
+      isMono: t.isMono,
+      muted: t.muted,
+      solo: t.solo,
+      volume: t.volume,
+      pan: t.pan,
+      activePreset: t.activePreset || 'FLAT',
+      fx: mergeFxWithDefaults(t.fx),
+      autoRead: t.autoRead,
+      autowrite: t.autowrite,
+      automation: t.automation || [],
+      clips: clipsOut
+    });
+
+    await yieldToMainThread(15);
+  }
 
   return {
     format: 'WING_DAW_PROJECT',
-    version: '1.13',
+    version: '1.14',
     id: state.projectId,
     name: targetName,
     savedAt: new Date().toLocaleString('ja-JP'),
@@ -3325,7 +3384,7 @@ function buildProjectRecord(customName = null) {
   };
 }
 
-function applyProjectRecord(found) {
+async function applyProjectRecord(found) {
   if (!found) return;
   ensureAudioEngine();
   undoStack.length = 0;
@@ -3343,23 +3402,24 @@ function applyProjectRecord(found) {
   document.getElementById('select-grid-div').value = String(state.gridDivision);
 
   const ctxSampleRate = (audioCtx && audioCtx.sampleRate) || 44100;
+  const nextTracks = [];
 
-  state.tracks = (found.tracks || []).map((st) => ({
-    id: st.id || ('trk_' + Math.random().toString(36).slice(2, 7)),
-    name: st.name || 'Track',
-    isMono: Boolean(st.isMono),
-    muted: Boolean(st.muted),
-    solo: Boolean(st.solo),
-    volume: st.volume ?? 0.85,
-    pan: st.pan ?? 0,
-    activePreset: st.activePreset || 'FLAT',
-    fx: mergeFxWithDefaults(st.fx),
-    autoRead: st.autoRead ?? true,
-    autowrite: Boolean(st.autowrite),
-    automation: st.automation || [],
-    clips: (st.clips || []).map((sc) => {
+  for (const st of (found.tracks || [])) {
+    const nextClips = [];
+    for (const sc of (st.clips || [])) {
       let buf = null;
-      if (sc.channels && sc.channels.length > 0 && sc.channels[0].length > 0 && audioCtx) {
+      if (sc.encoding === 'pcm16_b64' && Array.isArray(sc.channelsB64) && sc.channelsB64.length > 0 && audioCtx) {
+        const sr = sc.sampleRate || ctxSampleRate;
+        const chFloats = sc.channelsB64.map((b64) => base64Pcm16ToFloat32Channel(b64));
+        const len = chFloats[0] ? chFloats[0].length : 0;
+        if (len > 0) {
+          buf = audioCtx.createBuffer(chFloats.length, len, sr);
+          chFloats.forEach((arr, chIdx) => {
+            buf.getChannelData(chIdx).set(arr);
+          });
+        }
+        await yieldToMainThread(10);
+      } else if (sc.channels && sc.channels.length > 0 && sc.channels[0].length > 0 && audioCtx) {
         const sr = sc.sampleRate || ctxSampleRate;
         const chCount = sc.channels.length;
         const len = sc.channels[0].length;
@@ -3372,21 +3432,36 @@ function applyProjectRecord(found) {
           }
         });
       }
-      return {
-        id: sc.id || ('clip_' + Math.random().toString(36).slice(2, 6)),
+
+      nextClips.push({
+        id: sc.id || ('clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
         name: sc.name || 'Clip',
         audioBuffer: buf,
         startSec: sc.startSec || 0,
         offsetSec: sc.offsetSec || 0,
         durationSec: sc.durationSec || (buf ? buf.duration : 1),
         pitchSemitone: sc.pitchSemitone || 0
-      };
-    })
-  }));
+      });
+    }
 
-  if (state.tracks.length === 0) {
-    state.tracks = [createDefaultTrack('トラック 1', false)];
+    nextTracks.push({
+      id: st.id || ('trk_' + Math.random().toString(36).slice(2, 7)),
+      name: st.name || 'Track',
+      isMono: Boolean(st.isMono),
+      muted: Boolean(st.muted),
+      solo: Boolean(st.solo),
+      volume: st.volume ?? 0.85,
+      pan: st.pan ?? 0,
+      activePreset: st.activePreset || 'FLAT',
+      fx: mergeFxWithDefaults(st.fx),
+      autoRead: st.autoRead ?? true,
+      autowrite: Boolean(st.autowrite),
+      automation: st.automation || [],
+      clips: nextClips
+    });
   }
+
+  state.tracks = nextTracks.length > 0 ? nextTracks : [createDefaultTrack('トラック 1', false)];
   state.selectedTrackId = state.tracks[0].id;
   state.recArmedTrackId = state.tracks[0].id;
   state.mixerViewMode = 'track';
@@ -3402,28 +3477,36 @@ function applyProjectRecord(found) {
 async function exportProjectToDeviceWingFile() {
   if (isOperationLocked) return;
   const baseDefault = formatWingName(state.projectName || 'WING_Project').replace(/\.WING$/i, '');
-  const nameInput = prompt('PC/スマホ本体に保存するファイル名を入力してください (.WING が付きます)', baseDefault);
+  const nameInput = prompt('本体に保存するファイル名を入力してください (.WING が付きます)', baseDefault);
   if (nameInput === null) return;
   const fileName = formatWingName(nameInput);
   state.projectName = fileName;
 
   stopPlayback();
   releaseTransientMemory();
+  undoStack.length = 0;
+  updateUndoButtonState();
+
   setOperationLock(
     true,
-    '.WING プロジェクトを書き出し中...',
-    '書き出し完了まで操作をロックし、不要なメモリを解放しています。'
+    '.WING プロジェクトを軽量化・保存中...',
+    'iPhone/ブラウザのメモリ上限を超えないよう段階的に処理しています。'
   );
 
+  let record = null;
   let jsonStr = null;
   let blob = null;
   let url = null;
   try {
-    await nextMacroTick();
-    const record = buildProjectRecord(fileName);
+    await yieldToMainThread(30);
+    record = await buildProjectRecordMemorySafe(fileName);
+    await yieldToMainThread(20);
     jsonStr = JSON.stringify(record);
+    record = null;
+    await yieldToMainThread(20);
     blob = new Blob([jsonStr], { type: 'application/octet-stream' });
     jsonStr = null;
+    await yieldToMainThread(20);
     url = URL.createObjectURL(blob);
 
     const a = document.createElement('a');
@@ -3432,14 +3515,16 @@ async function exportProjectToDeviceWingFile() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    await nextMacroTick();
+    await yieldToMainThread(80);
     showToast(`本体へ「${fileName}」を保存しました`);
   } catch (err) {
-    showToast('本体へのWING保存に失敗しました');
+    console.error('WING save error:', err);
+    showToast('保存時のメモリ制限に達しました。トラックや長さを減らしてお試しください');
   } finally {
     if (url) {
-      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
+    record = null;
     jsonStr = null;
     blob = null;
     releaseTransientMemory();
@@ -3452,16 +3537,19 @@ async function importProjectFromDeviceWingFile(file) {
   await resumeAudioContextAsync();
   stopPlayback();
   releaseTransientMemory();
+  undoStack.length = 0;
+  updateUndoButtonState();
+
   setOperationLock(
     true,
     '.WING プロジェクトを読み込み中...',
-    '読み込み完了まで操作をロックしています。'
+    '音声データを復元しています。完了までお待ちください。'
   );
 
   let text = null;
   let parsed = null;
   try {
-    await nextMacroTick();
+    await yieldToMainThread(25);
     text = await file.text();
     parsed = JSON.parse(text);
     text = null;
@@ -3471,10 +3559,12 @@ async function importProjectFromDeviceWingFile(file) {
       return;
     }
     parsed.name = formatWingName(parsed.name || file.name);
-    applyProjectRecord(parsed);
+    await applyProjectRecord(parsed);
+    parsed = null;
     enterDawScreen();
-    showToast(`本体から「${parsed.name}」を読み込みました`);
+    showToast(`本体から「${state.projectName}」を読み込みました`);
   } catch (err) {
+    console.error('WING load error:', err);
     showToast('.WING ファイルの読み込みに失敗しました');
   } finally {
     text = null;
@@ -3627,7 +3717,7 @@ async function exportSelectedTracksAsMp3() {
   let url = null;
 
   try {
-    await nextMacroTick();
+    await yieldToMainThread(25);
     const secPerBar = getSecondsPerBar();
     const rangeStartSec = (startBar - 1) * secPerBar;
     const rangeEndSec = endBar * secPerBar;
@@ -3695,7 +3785,7 @@ async function exportSelectedTracksAsMp3() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    await nextMacroTick();
+    await yieldToMainThread(40);
     showToast(`「${baseName}_${startBar}-${endBar}小節.mp3」を書き出しました`);
   } catch (err) {
     showToast('MP3の書き出しに失敗しました');
