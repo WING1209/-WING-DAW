@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>【WING】 Digital Audio Workstation Ver1.18 Lite</title>
+  <title>【WING】 Digital Audio Workstation Ver2.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -55,10 +55,12 @@
       font-size: 11px;
       font-weight: 700;
       line-height: 1.25;
+      transition: none;
     }
 
-    button:active {
+    button:active, button.is-pressed {
       transform: scale(0.96);
+      filter: brightness(1.18);
     }
 
     button.primary {
@@ -74,27 +76,31 @@
     }
 
     button.active-cyan {
-      background: rgba(0, 240, 255, 0.2);
+      background: rgba(0, 240, 255, 0.22);
       border-color: var(--accent-cyan);
       color: var(--accent-cyan);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.22);
     }
 
     button.active-pink {
-      background: rgba(255, 46, 147, 0.28);
+      background: rgba(255, 46, 147, 0.3);
       border-color: var(--accent-pink);
       color: #ff99ca;
+      box-shadow: 0 0 8px rgba(255, 46, 147, 0.25);
     }
 
     button.active-amber {
-      background: rgba(255, 184, 0, 0.22);
+      background: rgba(255, 184, 0, 0.24);
       border-color: var(--accent-amber);
       color: var(--accent-amber);
+      box-shadow: 0 0 8px rgba(255, 184, 0, 0.22);
     }
 
     button.active-lime {
-      background: rgba(168, 255, 0, 0.2);
+      background: rgba(168, 255, 0, 0.22);
       border-color: var(--accent-lime);
       color: var(--accent-lime);
+      box-shadow: 0 0 8px rgba(168, 255, 0, 0.22);
     }
 
     input[type="number"], input[type="text"], select {
@@ -1049,7 +1055,7 @@
 
   <!-- タイトル画面 -->
   <section id="title-screen" aria-label="タイトル画面">
-    <div class="fc-ver-badge">Ver1.18 Lite</div>
+    <div class="fc-ver-badge">Ver2.0</div>
     <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
     <div class="fc-frame">
       <div class="fc-wing-pill">【WING】</div>
@@ -1293,6 +1299,18 @@
     let pendingStopAfterRecordingFinalize = false;
     let introTimers = [];
     let lameScriptPromise = null;
+
+    // PC・スマホ共通でボタン描画を即座に確定させるヘルパー
+    function flushButtonPaint(el) {
+      if (!el) return;
+      void el.offsetWidth;
+    }
+
+    function setBtnState(el, activeClass, isActive) {
+      if (!el) return;
+      el.classList.toggle(activeClass, Boolean(isActive));
+      flushButtonPaint(el);
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -1582,6 +1600,7 @@
       if (!btn) return;
       btn.disabled = undoStack.length === 0 || isOperationLocked;
       btn.style.opacity = undoStack.length === 0 ? '0.45' : '1';
+      flushButtonPaint(btn);
     }
 
     function undoLastAction() {
@@ -1670,6 +1689,7 @@
         const isSelectedRow = state.mixerViewMode === 'track' && state.selectedTrackId === track.id;
         hCell.classList.toggle('selected-header', isSelectedRow);
       });
+      flushButtonPaint(fixedHeaders);
     }
 
     function selectTrackForInspector(trackId, switchToTrackView = true) {
@@ -2891,28 +2911,35 @@
       sliderEl.addEventListener('pointercancel', hideSliderZoomPopup);
     }
 
+    // トラックボタンの状態同期（PCでも即座にDOM反映）
     function syncTrackButtonStates(track, refs) {
       if (!track || !refs) return;
       if (refs.monoBtn) {
         refs.monoBtn.className = `btn-xs ${track.isMono ? 'active-amber' : 'active-cyan'}`;
         refs.monoBtn.textContent = track.isMono ? 'MONO' : 'ST';
+        flushButtonPaint(refs.monoBtn);
       }
       if (refs.recArmBtn) {
         const isArmed = state.recArmedTrackId === track.id;
         refs.recArmBtn.className = `btn-xs ${isArmed ? 'active-pink' : ''}`;
         refs.recArmBtn.textContent = isArmed ? '●REC' : '○REC';
+        flushButtonPaint(refs.recArmBtn);
       }
       if (refs.muteBtn) {
         refs.muteBtn.className = `btn-xs ${track.muted ? 'active-pink' : ''}`;
+        flushButtonPaint(refs.muteBtn);
       }
       if (refs.soloBtn) {
         refs.soloBtn.className = `btn-xs ${track.solo ? 'active-lime' : ''}`;
+        flushButtonPaint(refs.soloBtn);
       }
       if (refs.autoRBtn) {
         refs.autoRBtn.className = `btn-xs ${track.autoRead ? 'active-cyan' : ''}`;
+        flushButtonPaint(refs.autoRBtn);
       }
       if (refs.autoWBtn) {
         refs.autoWBtn.className = `btn-xs ${track.autoWrite ? 'active-amber' : ''}`;
+        flushButtonPaint(refs.autoWBtn);
       }
       if (refs.volSlider && Math.abs(parseFloat(refs.volSlider.value) - track.volume) > 0.001) {
         refs.volSlider.value = track.volume;
@@ -3001,11 +3028,12 @@
 
         const monoBtn = document.createElement('button');
         monoBtn.type = 'button';
-        monoBtn.addEventListener('click', () => {
+        monoBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
           captureUndoSnapshot('モノラル/ステレオ切替');
           track.isMono = !track.isMono;
+          syncTrackButtonStates(track, header._trackRefs);
           selectTrackForInspector(track.id, true);
-          refreshAllTrackButtonStates();
           showToast(`${track.name}: ${track.isMono ? 'MONO' : 'STEREO'}`);
         });
 
@@ -3017,10 +3045,11 @@
 
         const recArmBtn = document.createElement('button');
         recArmBtn.type = 'button';
-        recArmBtn.addEventListener('click', () => {
+        recArmBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
           state.recArmedTrackId = track.id;
-          selectTrackForInspector(track.id, true);
           refreshAllTrackButtonStates();
+          selectTrackForInspector(track.id, true);
           showToast(`録音対象: ${track.name}`);
         });
 
@@ -3028,10 +3057,11 @@
         muteBtn.type = 'button';
         muteBtn.className = 'btn-xs';
         muteBtn.textContent = 'M';
-        muteBtn.addEventListener('click', () => {
+        muteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
           captureUndoSnapshot('ミュート切替');
           track.muted = !track.muted;
-          refreshAllTrackButtonStates();
+          syncTrackButtonStates(track, header._trackRefs);
           if (audioCtx) applyAllEffectsToLiveAudio(0.02, state.playheadSec);
         });
 
@@ -3039,10 +3069,11 @@
         soloBtn.type = 'button';
         soloBtn.className = 'btn-xs';
         soloBtn.textContent = 'S';
-        soloBtn.addEventListener('click', () => {
+        soloBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
           captureUndoSnapshot('ソロ切替');
           track.solo = !track.solo;
-          refreshAllTrackButtonStates();
+          syncTrackButtonStates(track, header._trackRefs);
           if (audioCtx) applyAllEffectsToLiveAudio(0.02, state.playheadSec);
         });
 
@@ -3051,10 +3082,11 @@
         autoRBtn.className = 'btn-xs';
         autoRBtn.textContent = 'R';
         autoRBtn.title = 'オートメーション読込 (ダブルクリックで消去)';
-        autoRBtn.addEventListener('click', () => {
+        autoRBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
           captureUndoSnapshot('Auto Read切替');
           track.autoRead = !track.autoRead;
-          refreshAllTrackButtonStates();
+          syncTrackButtonStates(track, header._trackRefs);
           if (audioCtx) applyAllEffectsToLiveAudio(0.02, state.playheadSec);
           showToast(`${track.name} Auto Read: ${track.autoRead ? 'ON' : 'OFF'}`);
         });
@@ -3068,10 +3100,11 @@
         autoWBtn.className = 'btn-xs';
         autoWBtn.textContent = 'W';
         autoWBtn.title = 'オートメーション書込';
-        autoWBtn.addEventListener('click', () => {
+        autoWBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
           captureUndoSnapshot('Auto Write切替');
           track.autoWrite = !track.autoWrite;
-          refreshAllTrackButtonStates();
+          syncTrackButtonStates(track, header._trackRefs);
           showToast(`${track.name} Auto Write: ${track.autoWrite ? 'ON' : 'OFF'}`);
         });
 
@@ -3079,13 +3112,19 @@
         dupBtn.type = 'button';
         dupBtn.className = 'btn-xs';
         dupBtn.textContent = '複製';
-        dupBtn.addEventListener('click', () => duplicateTrack(track.id));
+        dupBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          duplicateTrack(track.id);
+        });
 
         const delTrkBtn = document.createElement('button');
         delTrkBtn.type = 'button';
         delTrkBtn.className = 'btn-xs active-pink';
         delTrkBtn.textContent = '削除';
-        delTrkBtn.addEventListener('click', () => deleteTrackById(track.id));
+        delTrkBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteTrackById(track.id);
+        });
 
         btnRow.appendChild(recArmBtn);
         btnRow.appendChild(muteBtn);
@@ -3309,8 +3348,13 @@
     function syncInspectorUI(rebuildSliders = true) {
       const target = getCurrentMixerTarget();
 
-      document.getElementById('btn-mixer-track').classList.toggle('active-cyan', !target.isMaster);
-      document.getElementById('btn-mixer-master').classList.toggle('active-amber', target.isMaster);
+      const btnTrack = document.getElementById('btn-mixer-track');
+      const btnMaster = document.getElementById('btn-mixer-master');
+      btnTrack.classList.toggle('active-cyan', !target.isMaster);
+      btnMaster.classList.toggle('active-amber', target.isMaster);
+      flushButtonPaint(btnTrack);
+      flushButtonPaint(btnMaster);
+
       document.getElementById('mixer-target-badge').textContent = target.label;
       document.getElementById('mixer-vol-label').textContent = target.isMaster ? 'MIX音量' : 'TRK音量';
 
@@ -3321,6 +3365,7 @@
       document.getElementById('active-preset-label').textContent = target.preset;
       document.querySelectorAll('.preset-btn').forEach((btn) => {
         btn.classList.toggle('active-cyan', btn.dataset.preset === target.preset);
+        flushButtonPaint(btn);
       });
 
       if (!FX_KEYS.includes(state.activeFxTab)) state.activeFxTab = 'eq';
@@ -3329,6 +3374,7 @@
         const fxKey = btn.dataset.fx;
         btn.classList.toggle('active-cyan', state.activeFxTab === fxKey);
         btn.classList.toggle('active-lime', Boolean(target.fx[fxKey] && target.fx[fxKey].enabled));
+        flushButtonPaint(btn);
       });
 
       const currentFxKey = state.activeFxTab;
@@ -3338,6 +3384,7 @@
       const powerBtn = document.getElementById('btn-fx-power');
       powerBtn.textContent = isCurrentOn ? 'ON' : 'OFF';
       powerBtn.className = `btn-xs ${isCurrentOn ? 'active-lime' : ''}`;
+      flushButtonPaint(powerBtn);
 
       const enabledList = getEnabledFxNames(target.fx);
       document.getElementById('fx-chain-summary').textContent =
@@ -3360,9 +3407,9 @@
         target.track.fx = clonedFx;
       }
 
+      syncInspectorUI(true);
       ensureAudioEngine();
       applyAllEffectsToLiveAudio(0.08);
-      syncInspectorUI(true);
       showToast(`${target.label} に「${PRESETS[presetKey].label}」を適用`);
     }
 
@@ -3374,9 +3421,9 @@
 
       captureUndoSnapshot(`${FX_LABELS[state.activeFxTab]} ON/OFF`);
       fxObj.enabled = !fxObj.enabled;
+      syncInspectorUI(false);
       ensureAudioEngine();
       applyAllEffectsToLiveAudio(0.02, state.playheadSec);
-      syncInspectorUI(false);
       showToast(`${FX_LABELS[state.activeFxTab]}: ${fxObj.enabled ? 'ON' : 'OFF'}`);
     }
 
@@ -3540,7 +3587,7 @@
 
       return {
         format: 'WING_DAW_PROJECT',
-        version: '1.18-lite',
+        version: '2.0',
         id: state.projectId,
         name: targetName,
         bpm: state.bpm,
@@ -3906,15 +3953,16 @@
     // 画面 & ボタン即時反映バインド
     function syncToolbarToggleButtons() {
       const clickBtn = document.getElementById('btn-click');
-      if (clickBtn) clickBtn.classList.toggle('active-amber', Boolean(state.clickEnabled));
+      if (clickBtn) setBtnState(clickBtn, 'active-amber', Boolean(state.clickEnabled));
 
       const gridBtn = document.getElementById('btn-grid-vis');
-      if (gridBtn) gridBtn.classList.toggle('active-cyan', Boolean(state.gridVisible));
+      if (gridBtn) setBtnState(gridBtn, 'active-cyan', Boolean(state.gridVisible));
 
       const snapBtn = document.getElementById('btn-snap');
       if (snapBtn) {
         snapBtn.classList.toggle('active-lime', Boolean(state.snapEnabled));
         snapBtn.textContent = state.snapEnabled ? '🧲 沿い: ON' : '🧲 沿い: OFF';
+        flushButtonPaint(snapBtn);
       }
     }
 
@@ -3930,6 +3978,7 @@
         lane.style.backgroundImage = gridBgUrl;
         lane.style.backgroundSize = `${barPx}px ${laneHeightPx}px`;
       });
+      flushButtonPaint(lanesContainer);
       lanesContainer.dataset.layoutSig = '';
     }
 
@@ -3956,12 +4005,25 @@
     }
 
     function updateTransportButtons() {
-      document.getElementById('btn-play').classList.toggle('active-cyan', state.isPlaying);
-      document.getElementById('btn-rec').classList.toggle('active-pink', state.isRecording || isFinalizingRecording);
+      const playBtn = document.getElementById('btn-play');
+      const recBtn = document.getElementById('btn-rec');
+      setBtnState(playBtn, 'active-cyan', state.isPlaying);
+      setBtnState(recBtn, 'active-pink', state.isRecording || isFinalizingRecording);
     }
 
     function bindEvents() {
       document.addEventListener('pointerdown', unlockAudioForGestureSync, { capture: true, passive: true });
+
+      // PCマウス押下時の視覚フィードバックを即座に付与
+      document.addEventListener('pointerdown', (e) => {
+        const btn = e.target.closest('button');
+        if (btn) btn.classList.add('is-pressed');
+      }, { capture: true, passive: true });
+      ['pointerup', 'pointercancel', 'blur'].forEach((evName) => {
+        window.addEventListener(evName, () => {
+          document.querySelectorAll('button.is-pressed').forEach((b) => b.classList.remove('is-pressed'));
+        }, { passive: true });
+      });
 
       const fixedHeaders = document.getElementById('fixed-track-headers');
       const arrangerScroll = document.getElementById('arranger-scroll');
