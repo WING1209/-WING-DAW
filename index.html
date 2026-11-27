@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>【WING】 Digital Audio Workstation Ver1.12</title>
+<title>【WING】 Digital Audio Workstation Ver1.13</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -569,7 +569,7 @@
     top: 6px;
     bottom: 6px;
     border-radius: 6px;
-    background: rgba(0, 240, 255, 0.16);
+    background: rgba(0, 240, 255, 0.18);
     border: 1.5px solid var(--accent-cyan);
     overflow: hidden;
     cursor: pointer;
@@ -581,7 +581,7 @@
   }
 
   .clip-box.selected {
-    background: rgba(168, 255, 0, 0.18);
+    background: rgba(168, 255, 0, 0.2);
     border-color: var(--accent-lime);
     box-shadow: 0 0 0 1.5px var(--accent-lime);
     z-index: 7;
@@ -702,7 +702,7 @@
 
   .fx-tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 3px;
     margin-bottom: 6px;
   }
@@ -914,7 +914,7 @@
 
 <!-- ==================== ファミコン風 POP & カラフル タイトル画面 ==================== -->
 <section id="title-screen" aria-label="タイトル画面">
-  <div class="fc-ver-badge">Ver1.12</div>
+  <div class="fc-ver-badge">Ver1.13</div>
   <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
   <div class="fc-frame">
     <div class="fc-wing-pill">【WING】</div>
@@ -987,11 +987,12 @@
 
     <div class="tool-group">
       <button id="btn-add-track" class="btn-xs" type="button">+ トラック</button>
-      <button id="btn-load-audio" class="btn-xs" type="button">📂 読込</button>
-      <input id="file-audio-input" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac" multiple style="display:none;" />
+      <button id="btn-load-audio" class="btn-xs active-cyan" type="button">📂 読込</button>
+      <input id="file-audio-input" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.caf,.aiff,.aif" multiple style="display:none;" />
     </div>
 
     <div class="tool-group">
+      <button id="btn-undo" class="btn-xs active-amber" type="button" title="1つ前の作業に戻す">↩ 戻す</button>
       <button id="btn-cut" class="btn-xs" type="button">✂ 分割</button>
       <button id="btn-copy" class="btn-xs" type="button">📄 複写</button>
       <button id="btn-paste" class="btn-xs" type="button">📋 貼付</button>
@@ -1059,7 +1060,6 @@
           <button class="btn-xs fx-tab-btn" data-fx="duck" type="button">Duck</button>
           <button class="btn-xs fx-tab-btn" data-fx="rev" type="button">REV</button>
           <button class="btn-xs fx-tab-btn" data-fx="dly" type="button">DLY</button>
-          <button class="btn-xs fx-tab-btn" data-fx="tune" type="button">🐸 ケロ</button>
           <button class="btn-xs fx-tab-btn" data-fx="max" type="button">MAX</button>
         </div>
 
@@ -1151,7 +1151,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => el.classList.remove('show'), 2200);
+  showToast._timer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
 function formatWingName(rawName) {
@@ -1162,7 +1162,7 @@ function formatWingName(rawName) {
   return `${trimmed}.WING`;
 }
 
-const FX_KEYS = ['eq', 'comp', 'sibil', 'sat', 'dub', 'gate', 'duck', 'rev', 'dly', 'tune', 'max'];
+const FX_KEYS = ['eq', 'comp', 'sibil', 'sat', 'dub', 'gate', 'duck', 'rev', 'dly', 'max'];
 const FX_LABELS = {
   eq: 'EQ',
   comp: 'COMP',
@@ -1173,7 +1173,6 @@ const FX_LABELS = {
   duck: 'Duck',
   rev: 'REV',
   dly: 'DLY',
-  tune: 'ケロ',
   max: 'MAX'
 };
 
@@ -1242,7 +1241,7 @@ function releaseTransientMemory() {
 }
 
 function nextMacroTick() {
-  return new Promise((resolve) => setTimeout(resolve, 25));
+  return new Promise((resolve) => setTimeout(resolve, 20));
 }
 
 let introTimers = [];
@@ -1260,6 +1259,7 @@ function launchNewProjectWithSequence() {
   state.bpm = DEFAULT_BPM;
   state.bars = DEFAULT_FIVE_MIN_BARS;
   state.mixerViewMode = 'track';
+  undoStack.length = 0;
   document.getElementById('input-bpm').value = state.bpm;
   document.getElementById('input-bars').value = state.bars;
   initDefaultTracks();
@@ -1318,7 +1318,6 @@ function makeDefaultFxSet() {
     duck: { enabled: false, time: 0.28, feedback: 0.32, duckAmount: 0.45 },
     rev: { enabled: false, wet: 0.3, decay: 1.7 },
     dly: { enabled: false, wet: 0.24, time: 0.25, feedback: 0.28 },
-    tune: { enabled: false, mix: 0.85, semitone: 4 },
     max: { enabled: false, gain: 1.08, ceiling: -1.2 }
   };
 }
@@ -1400,6 +1399,7 @@ function getEnabledFxNames(fxObj) {
 
 const PX_PER_SEC = 70;
 const RECOMMENDED_MAX_TRACKS = 16;
+const MAX_UNDO_STEPS = 25;
 
 const state = {
   projectId: 'proj_' + Date.now(),
@@ -1426,6 +1426,98 @@ const state = {
   masterFx: makeDefaultFxSet(),
   tracks: []
 };
+
+const undoStack = [];
+
+function captureUndoSnapshot(label = '') {
+  if (isOperationLocked || state.isRecording) return;
+  const snap = {
+    label,
+    bpm: state.bpm,
+    bars: state.bars,
+    gridDivision: state.gridDivision,
+    selectedTrackId: state.selectedTrackId,
+    selectedClipId: state.selectedClipId,
+    recArmedTrackId: state.recArmedTrackId,
+    mixerViewMode: state.mixerViewMode,
+    masterMixVolume: state.masterMixVolume,
+    activePreset: state.activePreset,
+    masterFx: mergeFxWithDefaults(state.masterFx),
+    tracks: state.tracks.map((t) => ({
+      id: t.id,
+      name: t.name,
+      isMono: t.isMono,
+      muted: t.muted,
+      solo: t.solo,
+      volume: t.volume,
+      pan: t.pan,
+      activePreset: t.activePreset || 'FLAT',
+      fx: mergeFxWithDefaults(t.fx),
+      autoRead: t.autoRead,
+      autowrite: t.autowrite,
+      automation: (t.automation || []).map((pt) => ({ ...pt })),
+      clips: (t.clips || []).map((c) => ({
+        id: c.id,
+        name: c.name,
+        audioBuffer: c.audioBuffer,
+        startSec: c.startSec,
+        offsetSec: c.offsetSec,
+        durationSec: c.durationSec,
+        pitchSemitone: c.pitchSemitone || 0
+      }))
+    }))
+  };
+  undoStack.push(snap);
+  if (undoStack.length > MAX_UNDO_STEPS) {
+    undoStack.shift();
+  }
+  updateUndoButtonState();
+}
+
+function updateUndoButtonState() {
+  const btn = document.getElementById('btn-undo');
+  if (!btn) return;
+  btn.disabled = undoStack.length === 0 || isOperationLocked;
+  btn.style.opacity = undoStack.length === 0 ? '0.45' : '1';
+}
+
+function undoLastAction() {
+  if (isOperationLocked || state.isRecording) return;
+  if (undoStack.length === 0) {
+    showToast('戻せる作業履歴がありません');
+    return;
+  }
+  const snap = undoStack.pop();
+  const wasPlaying = state.isPlaying;
+  if (wasPlaying) {
+    stopPlayback();
+  }
+
+  state.bpm = snap.bpm;
+  state.bars = snap.bars;
+  state.gridDivision = snap.gridDivision;
+  state.selectedTrackId = snap.selectedTrackId;
+  state.selectedClipId = snap.selectedClipId;
+  state.recArmedTrackId = snap.recArmedTrackId;
+  state.mixerViewMode = snap.mixerViewMode;
+  state.masterMixVolume = snap.masterMixVolume;
+  state.activePreset = snap.activePreset;
+  state.masterFx = mergeFxWithDefaults(snap.masterFx);
+  state.tracks = snap.tracks;
+
+  document.getElementById('input-bpm').value = state.bpm;
+  document.getElementById('input-bars').value = state.bars;
+  document.getElementById('select-grid-div').value = String(state.gridDivision);
+
+  if (audioCtx) {
+    ensureAudioEngine();
+    applyAllEffectsToLiveAudio(0.03);
+  }
+  syncInspectorUI(true);
+  renderTracks();
+  updateUndoButtonState();
+  showToast(snap.label ? `1つ前に戻しました (${snap.label})` : '1つ前の作業に戻しました');
+}
 
 function getNextTrackNumber() {
   let maxNum = 0;
@@ -1513,6 +1605,7 @@ function initDefaultTracks() {
   state.tracks = [firstTrack];
   state.selectedTrackId = firstTrack.id;
   state.recArmedTrackId = firstTrack.id;
+  updateUndoButtonState();
   syncInspectorUI(true);
 }
 
@@ -1539,7 +1632,7 @@ function syncBarsWithAllClips() {
   }
 }
 
-// ==================== Web Audio & マルチ FXチェーン ====================
+// ==================== Web Audio & マルチ FXチェーン（ケロケロ削除済み） ====================
 let audioCtx = null;
 let masterInputNode = null;
 let masterEffectControls = null;
@@ -1573,7 +1666,7 @@ function getPrebuiltSaturationCurve(driveAmount) {
 }
 
 function createImpulseResponse(ctx, durationSec = 2.0, decay = 2.0) {
-  const rate = ctx.sampleRate;
+  const rate = ctx.sampleRate || 44100;
   const length = Math.max(1, Math.floor(rate * Math.min(3.5, durationSec)));
   const impulse = ctx.createBuffer(2, length, rate);
   for (let ch = 0; ch < 2; ch++) {
@@ -1589,7 +1682,7 @@ function createImpulseResponse(ctx, durationSec = 2.0, decay = 2.0) {
 function unlockAudioForGestureSync() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return null;
-  if (!audioCtx) {
+  if (!audioCtx || audioCtx.state === 'closed') {
     audioCtx = new AudioContextClass();
   }
   if (audioCtx.state === 'suspended') {
@@ -1610,163 +1703,20 @@ function unlockAudioForGestureSync() {
 async function resumeAudioContextAsync() {
   unlockAudioForGestureSync();
   if (!audioCtx) return null;
-  if (audioCtx.state !== 'running') {
+  if (audioCtx.state === 'suspended') {
     try {
-      await audioCtx.resume();
+      await Promise.race([
+        audioCtx.resume(),
+        new Promise((resolve) => setTimeout(resolve, 600))
+      ]);
     } catch (_) {}
   }
   return audioCtx;
 }
 
-function createKeroVocalNode(ctx, getFxFn) {
-  const bufSize = 1024;
-  const proc = ctx.createScriptProcessor(bufSize, 1, 1);
-  const ringSize = 4096;
-  const ring = new Float32Array(ringSize);
-  const pitchWin = new Float32Array(1024);
-  let winIdx = 0;
-  let writeIdx = 0;
-  let headA = 0;
-  let headB = ringSize * 0.5;
-  let ratioSmooth = 1.0;
-  let targetRatio = 1.0;
-  let sampleTick = 0;
-
-  function quantizeSemitoneRatio(freqHz, semitoneShift) {
-    const baseRatio = Math.pow(2, (semitoneShift || 0) / 12);
-    if (freqHz <= 70 || freqHz > 1100) {
-      return baseRatio;
-    }
-    const midi = 69 + 12 * Math.log2(freqHz / 440);
-    const snappedMidi = Math.round(midi);
-    const snapRatio = Math.pow(2, (snappedMidi - midi) / 12);
-    return Math.max(0.5, Math.min(2.0, snapRatio * baseRatio));
-  }
-
-  function detectFundamentalFreq(buf, sr) {
-    let sumSq = 0;
-    for (let i = 0; i < buf.length; i++) {
-      sumSq += buf[i] * buf[i];
-    }
-    const rms = Math.sqrt(sumSq / buf.length);
-    if (rms < 0.008) return 0;
-
-    const minPeriod = Math.max(8, Math.floor(sr / 950));
-    const maxPeriod = Math.min(buf.length - 2, Math.floor(sr / 75));
-    let bestPeriod = -1;
-    let bestCorr = 0;
-
-    for (let lag = minPeriod; lag <= maxPeriod; lag++) {
-      let num = 0;
-      let denA = 0;
-      let denB = 0;
-      for (let i = 0; i < buf.length - lag; i += 2) {
-        const a = buf[i];
-        const b = buf[i + lag];
-        num += a * b;
-        denA += a * a;
-        denB += b * b;
-      }
-      const den = Math.sqrt(denA * denB);
-      const corr = den > 0 ? num / den : 0;
-      if (corr > bestCorr) {
-        bestCorr = corr;
-        bestPeriod = lag;
-      }
-    }
-
-    return (bestCorr > 0.5 && bestPeriod > 0) ? (sr / bestPeriod) : 0;
-  }
-
-  proc.onaudioprocess = (event) => {
-    const input = event.inputBuffer.getChannelData(0);
-    const output = event.outputBuffer.getChannelData(0);
-    const fxObj = getFxFn ? getFxFn() : null;
-    const tune = fxObj && fxObj.tune;
-
-    if (!tune || !tune.enabled || tune.mix <= 0.005) {
-      output.set(input);
-      return;
-    }
-
-    const mix = Math.max(0, Math.min(1, tune.mix));
-    const semi = tune.semitone || 0;
-    const halfRing = ringSize * 0.5;
-
-    for (let i = 0; i < input.length; i++) {
-      const s = input[i];
-      ring[writeIdx] = s;
-      writeIdx = (writeIdx + 1) % ringSize;
-      pitchWin[winIdx] = s;
-      winIdx = (winIdx + 1) % pitchWin.length;
-    }
-
-    sampleTick += input.length;
-    if (sampleTick >= 256) {
-      sampleTick = 0;
-      const f0 = detectFundamentalFreq(pitchWin, ctx.sampleRate);
-      if (f0 > 0) {
-        const quantized = quantizeSemitoneRatio(f0, semi);
-        const directSemiRatio = Math.pow(2, semi / 12);
-        targetRatio = directSemiRatio * (1 - mix * 0.35) + quantized * (mix * 0.35);
-      } else {
-        targetRatio = Math.pow(2, semi / 12);
-      }
-    }
-
-    const slew = 0.42 + mix * 0.55;
-    ratioSmooth += (targetRatio - ratioSmooth) * slew;
-
-    for (let i = 0; i < input.length; i++) {
-      headA += ratioSmooth;
-      headB += ratioSmooth;
-      if (headA >= ringSize) headA -= ringSize;
-      if (headB >= ringSize) headB -= ringSize;
-
-      const idxA = Math.floor(headA);
-      const fracA = headA - idxA;
-      const wetA = ring[idxA] * (1 - fracA) + ring[(idxA + 1) % ringSize] * fracA;
-
-      const idxB = Math.floor(headB);
-      const fracB = headB - idxB;
-      const wetB = ring[idxB] * (1 - fracB) + ring[(idxB + 1) % ringSize] * fracB;
-
-      const distA = (writeIdx - headA + ringSize) % ringSize;
-      let wA = 1 - Math.abs((distA - halfRing) / halfRing);
-      wA = Math.max(0, Math.min(1, wA));
-      const wB = 1 - wA;
-
-      const pitchedSample = wetA * wA + wetB * wB;
-      output[i] = input[i] * (1 - mix) + pitchedSample * mix;
-    }
-  };
-
-  return proc;
-}
-
-function buildEffectChain(ctx, destinationNode, getFxFn = null) {
+function buildEffectChain(ctx, destinationNode) {
   const inputNode = ctx.createGain();
   inputNode.gain.value = 1.0;
-
-  const keroNode = createKeroVocalNode(ctx, getFxFn);
-  const keroDry = ctx.createGain();
-  keroDry.gain.value = 1.0;
-
-  const keroFormant1 = ctx.createBiquadFilter();
-  keroFormant1.type = 'bandpass';
-  keroFormant1.frequency.value = 1120;
-  keroFormant1.Q.value = 6.0;
-
-  const keroFormant2 = ctx.createBiquadFilter();
-  keroFormant2.type = 'bandpass';
-  keroFormant2.frequency.value = 2480;
-  keroFormant2.Q.value = 5.0;
-
-  const keroFormantGain = ctx.createGain();
-  keroFormantGain.gain.value = 0.0;
-
-  const keroSum = ctx.createGain();
-  keroSum.gain.value = 1.0;
 
   const low = ctx.createBiquadFilter();
   low.type = 'lowshelf';
@@ -1846,16 +1796,7 @@ function buildEffectChain(ctx, destinationNode, getFxFn = null) {
   limiter.attack.value = 0.003;
   limiter.release.value = 0.08;
 
-  inputNode.connect(keroNode);
-  keroNode.connect(keroDry);
-  keroNode.connect(keroFormant1);
-  keroNode.connect(keroFormant2);
-  keroFormant1.connect(keroFormantGain);
-  keroFormant2.connect(keroFormantGain);
-  keroDry.connect(keroSum);
-  keroFormantGain.connect(keroSum);
-
-  keroSum.connect(low);
+  inputNode.connect(low);
   low.connect(mid);
   mid.connect(high);
   high.connect(deEsser);
@@ -1903,8 +1844,6 @@ function buildEffectChain(ctx, destinationNode, getFxFn = null) {
 
   return {
     inputNode,
-    keroNode,
-    keroFormantGain,
     low,
     mid,
     high,
@@ -1941,12 +1880,6 @@ function buildEffectChain(ctx, destinationNode, getFxFn = null) {
 function applyFxSetToControls(ctx, ctrl, fxObj, extraGainMult = 1.0, smoothTime = 0.045) {
   if (!ctx || !ctrl || !fxObj) return;
   const now = ctx.currentTime;
-
-  const tuneOn = Boolean(fxObj.tune && fxObj.tune.enabled);
-  const tuneMix = tuneOn ? Math.max(0, Math.min(1, fxObj.tune.mix || 0)) : 0;
-  if (ctrl.keroFormantGain) {
-    ctrl.keroFormantGain.gain.setTargetAtTime(tuneOn ? tuneMix * 1.15 : 0, now, smoothTime);
-  }
 
   const eqOn = Boolean(fxObj.eq && fxObj.eq.enabled);
   ctrl.low.gain.setTargetAtTime(eqOn ? fxObj.eq.lowGain : 0, now, smoothTime);
@@ -2013,7 +1946,7 @@ function ensureAudioEngine() {
   if (!audioCtx) return;
 
   if (!masterEffectControls) {
-    masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination, () => state.masterFx);
+    masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination);
     masterInputNode = masterEffectControls.inputNode;
   }
 
@@ -2022,14 +1955,13 @@ function ensureAudioEngine() {
     if (!activeIds.has(id)) {
       try { rig.inputNode.disconnect(); } catch (_) {}
       try { rig.controls.dubLfo.stop(); } catch (_) {}
-      try { rig.controls.keroNode.disconnect(); } catch (_) {}
       trackAudioRigs.delete(id);
     }
   });
 
   state.tracks.forEach((trk) => {
     if (!trackAudioRigs.has(trk.id)) {
-      const ctrl = buildEffectChain(audioCtx, masterInputNode, () => trk.fx);
+      const ctrl = buildEffectChain(audioCtx, masterInputNode);
       trackAudioRigs.set(trk.id, { inputNode: ctrl.inputNode, controls: ctrl });
     }
   });
@@ -2064,7 +1996,7 @@ function applyAllEffectsToLiveAudio(smoothTime = 0.045) {
     }
     if (entry.src && entry.clip) {
       try {
-        const rate = getEffectivePlaybackRate(entry.clip, entry.track.fx);
+        const rate = getEffectivePlaybackRate(entry.clip);
         entry.src.playbackRate.setTargetAtTime(rate, now, smoothTime);
       } catch (_) {}
     }
@@ -2335,11 +2267,12 @@ async function toggleRecording() {
         recChunks = [];
         arrBuf = await blob.arrayBuffer();
         blob = null;
-        decoded = await audioCtx.decodeAudioData(arrBuf);
+        decoded = await decodeArrayBufferToAudioBuffer(audioCtx, arrBuf.slice(0));
         arrBuf = null;
 
         const trk = state.tracks.find((t) => t.id === recordedTrkId) || state.tracks[0];
         if (trk && decoded) {
+          captureUndoSnapshot('録音反映');
           const clip = {
             id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             name: `録音_${trk.name}`,
@@ -2433,6 +2366,7 @@ function addTrack(name = null, isMono = false) {
     showToast(`メモリ保護のため推奨上限(${RECOMMENDED_MAX_TRACKS} トラック)に達しています`);
     return null;
   }
+  captureUndoSnapshot('トラック追加');
   const trk = createDefaultTrack(name, isMono);
   state.tracks.push(trk);
   state.selectedTrackId = trk.id;
@@ -2452,6 +2386,7 @@ function deleteTrackById(trackId) {
   const idx = state.tracks.findIndex((t) => t.id === trackId);
   if (idx === -1) return;
 
+  captureUndoSnapshot('トラック削除');
   const removed = state.tracks[idx];
   removed.clips.forEach((c) => {
     if (c.id === state.selectedClipId) state.selectedClipId = null;
@@ -2461,7 +2396,6 @@ function deleteTrackById(trackId) {
   if (rig) {
     try { rig.inputNode.disconnect(); } catch (_) {}
     try { rig.controls.dubLfo.stop(); } catch (_) {}
-    try { rig.controls.keroNode.disconnect(); } catch (_) {}
     trackAudioRigs.delete(removed.id);
   }
 
@@ -2485,6 +2419,7 @@ function duplicateTrack(sourceTrackId) {
     showToast(`メモリ保護のため推奨上限(${RECOMMENDED_MAX_TRACKS} トラック)に達しています`);
     return;
   }
+  captureUndoSnapshot('トラック複製');
   const idx = state.tracks.findIndex((t) => t.id === sourceTrackId);
   const copyTrk = {
     id: 'trk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -2518,92 +2453,187 @@ function duplicateTrack(sourceTrackId) {
   showToast(`「${src.name}」をコピーしました`);
 }
 
-async function decodeAudioFileSafe(ctx, file) {
-  const arrBuf = await file.arrayBuffer();
+function decodeArrayBufferToAudioBuffer(ctx, arrBuf) {
   return new Promise((resolve, reject) => {
-    const p = ctx.decodeAudioData(
-      arrBuf.slice(0),
-      (buf) => resolve(buf),
-      (err) => reject(err || new Error('decodeAudioData failed'))
-    );
-    if (p && typeof p.then === 'function') {
-      p.then(resolve).catch(reject);
+    const copyBuf = arrBuf.slice(0);
+    let settled = false;
+    const doneResolve = (buf) => {
+      if (!settled && buf && buf.duration > 0) {
+        settled = true;
+        resolve(buf);
+      }
+    };
+    const doneReject = (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err || new Error('decodeAudioData failed'));
+      }
+    };
+
+    try {
+      const p = ctx.decodeAudioData(copyBuf, doneResolve, doneReject);
+      if (p && typeof p.then === 'function') {
+        p.then(doneResolve).catch(doneReject);
+      }
+    } catch (err) {
+      doneReject(err);
     }
   });
 }
 
+async function decodeFileViaMediaElementFallback(ctx, file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const audioEl = new Audio();
+    audioEl.preload = 'auto';
+    audioEl.playsInline = true;
+    audioEl.crossOrigin = 'anonymous';
+
+    let timerId = null;
+    let finished = false;
+
+    const cleanup = () => {
+      if (timerId) clearTimeout(timerId);
+      audioEl.removeAttribute('src');
+      try { audioEl.load(); } catch (_) {}
+      URL.revokeObjectURL(url);
+    };
+
+    const fail = (reason) => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      reject(new Error(reason || 'fallback decode failed'));
+    };
+
+    timerId = setTimeout(() => fail('timeout'), 12000);
+
+    audioEl.addEventListener('error', () => fail('media element error'), { once: true });
+
+    audioEl.addEventListener('loadedmetadata', async () => {
+      if (finished) return;
+      const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+      if (dur <= 0 || dur > 600) {
+        fail('invalid duration');
+        return;
+      }
+      try {
+        const sr = ctx.sampleRate || 44100;
+        const frames = Math.max(1, Math.min(sr * 300, Math.floor(dur * sr)));
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!OfflineCtx) {
+          fail('no offline context');
+          return;
+        }
+        const off = new OfflineCtx(1, frames, sr);
+        const src = off.createMediaElementSource(audioEl);
+        src.connect(off.destination);
+        audioEl.currentTime = 0;
+        await audioEl.play().catch(() => {});
+        const rendered = await off.startRendering();
+        try { audioEl.pause(); } catch (_) {}
+        if (finished) return;
+        finished = true;
+        cleanup();
+        resolve(rendered);
+      } catch (e) {
+        fail(e && e.message);
+      }
+    }, { once: true });
+
+    audioEl.src = url;
+    try { audioEl.load(); } catch (_) {}
+  });
+}
+
+async function decodeAudioFileUniversal(ctx, file) {
+  const arrBuf = await file.arrayBuffer();
+  try {
+    return await decodeArrayBufferToAudioBuffer(ctx, arrBuf);
+  } catch (primaryErr) {
+    return await decodeFileViaMediaElementFallback(ctx, file);
+  }
+}
+
 async function handleAudioFilesSelected(fileList) {
   if (isOperationLocked || !fileList || fileList.length === 0) return;
-  setOperationLock(true, '音声ファイルを読み込み中...', 'デコード完了まで操作をロックしています。');
-  let loadedCount = 0;
-  try {
-    const ctx = await resumeAudioContextAsync();
-    if (!ctx) {
-      showToast('AudioContextを初期化できませんでした');
-      return;
-    }
 
-    for (const file of Array.from(fileList)) {
-      try {
-        const decoded = await decodeAudioFileSafe(ctx, file);
-        if (!decoded || decoded.duration <= 0) {
-          showToast(`「${file.name}」は空の音声データです`);
-          continue;
-        }
-        const detectedMono = decoded.numberOfChannels === 1;
-        const cleanName = file.name.replace(/\.[^/.]+$/, '') || 'AudioClip';
-
-        // 初期状態の空トラック1つだけなら再利用し、それ以外は新トラックを追加
-        const onlyEmptyDefaultTrack =
-          state.tracks.length === 1 &&
-          state.tracks[0].clips.length === 0 &&
-          state.tracks[0].name === 'トラック 1';
-
-        const trk = onlyEmptyDefaultTrack
-          ? Object.assign(state.tracks[0], {
-              name: cleanName,
-              isMono: detectedMono
-            })
-          : createDefaultTrack(cleanName, detectedMono);
-
-        if (!onlyEmptyDefaultTrack) {
-          if (state.tracks.length >= RECOMMENDED_MAX_TRACKS) {
-            showToast(`推奨トラック上限(${RECOMMENDED_MAX_TRACKS})のため一部スキップしました`);
-            break;
-          }
-          state.tracks.push(trk);
-        }
-
-        const clip = {
-          id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          name: cleanName,
-          audioBuffer: decoded,
-          startSec: 0,
-          offsetSec: 0,
-          durationSec: decoded.duration,
-          pitchSemitone: 0
-        };
-        trk.clips.push(clip);
-        state.selectedClipId = clip.id;
-        state.selectedTrackId = trk.id;
-        state.recArmedTrackId = trk.id;
-        adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
-        loadedCount++;
-      } catch (err) {
-        console.error('Audio load error:', err);
-        showToast(`「${file.name}」の読み込みに失敗しました`);
-      }
-    }
-
-    ensureAudioEngine();
-    syncInspectorUI(true);
-    renderTracks();
-    if (loadedCount > 0) {
-      showToast(`${loadedCount}個の音声ファイルを読み込みました（再生できます）`);
-    }
-  } finally {
-    setOperationLock(false);
+  const files = Array.from(fileList);
+  const ctx = await resumeAudioContextAsync();
+  if (!ctx) {
+    showToast('音声エンジンを初期化できませんでした');
+    return;
   }
+
+  captureUndoSnapshot('音声ファイル読込');
+  let loadedCount = 0;
+
+  for (const file of files) {
+    try {
+      const decoded = await decodeAudioFileUniversal(ctx, file);
+      if (!decoded || decoded.duration <= 0) {
+        showToast(`「${file.name}」の音声データを読み取れませんでした`);
+        continue;
+      }
+
+      const detectedMono = decoded.numberOfChannels === 1;
+      const cleanName = file.name.replace(/\.[^/.]+$/, '') || 'AudioClip';
+
+      const onlyEmptyDefaultTrack =
+        state.tracks.length === 1 &&
+        state.tracks[0].clips.length === 0 &&
+        state.tracks[0].name === 'トラック 1';
+
+      let trk;
+      if (onlyEmptyDefaultTrack) {
+        trk = state.tracks[0];
+        trk.name = cleanName;
+        trk.isMono = detectedMono;
+      } else {
+        if (state.tracks.length >= RECOMMENDED_MAX_TRACKS) {
+          showToast(`推奨トラック上限(${RECOMMENDED_MAX_TRACKS})のため一部スキップしました`);
+          break;
+        }
+        trk = createDefaultTrack(cleanName, detectedMono);
+        state.tracks.push(trk);
+      }
+
+      const clip = {
+        id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: cleanName,
+        audioBuffer: decoded,
+        startSec: 0,
+        offsetSec: 0,
+        durationSec: decoded.duration,
+        pitchSemitone: 0
+      };
+      trk.clips.push(clip);
+      state.selectedClipId = clip.id;
+      state.selectedTrackId = trk.id;
+      state.recArmedTrackId = trk.id;
+      state.mixerViewMode = 'track';
+      adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
+      loadedCount++;
+    } catch (err) {
+      console.error('Audio load error:', err);
+      showToast(`「${file.name}」を読み込めませんでした`);
+    }
+  }
+
+  if (loadedCount === 0 && undoStack.length > 0) {
+    undoStack.pop();
+    updateUndoButtonState();
+    return;
+  }
+
+  ensureAudioEngine();
+  setPlayhead(0, false);
+  const scroller = document.getElementById('arranger-scroll');
+  if (scroller) scroller.scrollLeft = 0;
+  syncInspectorUI(true);
+  renderTracks();
+  updateUndoButtonState();
+  showToast(`${loadedCount}個の音声ファイルをトラックに表示しました`);
 }
 
 function cutSelectedClip() {
@@ -2621,6 +2651,7 @@ function cutSelectedClip() {
     showToast('カーソル位置に分割できるクリップがありません');
     return;
   }
+  captureUndoSnapshot('クリップ分割');
   const clip = targetTrack.clips[targetIdx];
   const firstDuration = cutSec - clip.startSec;
   const secondDuration = clip.durationSec - firstDuration;
@@ -2677,6 +2708,7 @@ function pasteClipboardClip() {
   }
   const targetTrack = getSelectedTrack() || state.tracks.find((t) => t.id === state.recArmedTrackId) || state.tracks[0];
   if (!targetTrack) return;
+  captureUndoSnapshot('クリップ貼付');
   const pasteStart = applySnap(state.playheadSec);
   const newClip = {
     id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -2702,6 +2734,7 @@ function deleteSelectedClip() {
     showToast('削除するクリップを選択してください');
     return;
   }
+  captureUndoSnapshot('クリップ削除');
   info.track.clips.splice(info.index, 1);
   state.selectedClipId = null;
   renderTracks();
@@ -2748,7 +2781,7 @@ function drawClipWaveform(canvas, clip, isSelected) {
   const midY = drawH * 0.5;
   const stepPx = drawW > 360 ? 2 : 1;
 
-  ctx.fillStyle = isSelected ? 'rgba(168, 255, 0, 0.9)' : 'rgba(0, 240, 255, 0.85)';
+  ctx.fillStyle = isSelected ? 'rgba(168, 255, 0, 0.92)' : 'rgba(0, 240, 255, 0.88)';
 
   for (let x = 0; x < drawW; x += stepPx) {
     const s0 = startSample + Math.floor((x / drawW) * totalSamples);
@@ -2800,7 +2833,10 @@ function renderTracks() {
     nameInput.type = 'text';
     nameInput.className = 'track-name-input';
     nameInput.value = track.name;
-    nameInput.addEventListener('focus', () => selectTrackForInspector(track.id, true));
+    nameInput.addEventListener('focus', () => {
+      captureUndoSnapshot('トラック名変更');
+      selectTrackForInspector(track.id, true);
+    });
     nameInput.addEventListener('change', (e) => {
       track.name = e.target.value.trim() || 'Track';
       syncInspectorUI(false);
@@ -2811,6 +2847,7 @@ function renderTracks() {
     monoBtn.className = `btn-xs ${track.isMono ? 'active-amber' : 'active-cyan'}`;
     monoBtn.textContent = track.isMono ? 'MONO' : 'ST';
     monoBtn.addEventListener('click', () => {
+      captureUndoSnapshot('モノラル/ステレオ切替');
       track.isMono = !track.isMono;
       selectTrackForInspector(track.id, true);
       showToast(`${track.name}: ${track.isMono ? 'MONO' : 'STEREO'}`);
@@ -2838,6 +2875,7 @@ function renderTracks() {
     muteBtn.className = `btn-xs ${track.muted ? 'active-pink' : ''}`;
     muteBtn.textContent = 'M';
     muteBtn.addEventListener('click', () => {
+      captureUndoSnapshot('ミュート切替');
       track.muted = !track.muted;
       renderTracks();
       if (audioCtx) applyAllEffectsToLiveAudio(0.03);
@@ -2848,6 +2886,7 @@ function renderTracks() {
     soloBtn.className = `btn-xs ${track.solo ? 'active-lime' : ''}`;
     soloBtn.textContent = 'S';
     soloBtn.addEventListener('click', () => {
+      captureUndoSnapshot('ソロ切替');
       track.solo = !track.solo;
       renderTracks();
       if (audioCtx) applyAllEffectsToLiveAudio(0.03);
@@ -2884,6 +2923,7 @@ function renderTracks() {
     volSlider.max = 1.2;
     volSlider.step = 0.01;
     volSlider.value = track.volume;
+    volSlider.addEventListener('pointerdown', () => captureUndoSnapshot('トラック音量変更'));
     volSlider.addEventListener('input', (e) => {
       track.volume = parseFloat(e.target.value);
       if (state.mixerViewMode === 'track' && state.selectedTrackId === track.id) {
@@ -2904,6 +2944,7 @@ function renderTracks() {
     panSlider.max = 1;
     panSlider.step = 0.02;
     panSlider.value = track.pan;
+    panSlider.addEventListener('pointerdown', () => captureUndoSnapshot('PAN変更'));
     panSlider.addEventListener('input', (e) => {
       track.pan = parseFloat(e.target.value);
       if (track.autowrite) {
@@ -2947,7 +2988,7 @@ function renderTracks() {
       const clipEl = document.createElement('div');
       clipEl.className = `clip-box ${isSelectedClip ? 'selected' : ''}`;
       clipEl.style.left = (clip.startSec * PX_PER_SEC) + 'px';
-      clipEl.style.width = Math.max(24, clip.durationSec * PX_PER_SEC) + 'px';
+      clipEl.style.width = Math.max(32, clip.durationSec * PX_PER_SEC) + 'px';
 
       const labelEl = document.createElement('div');
       labelEl.className = 'clip-label';
@@ -2976,11 +3017,16 @@ function renderTracks() {
         const startX = e.clientX;
         const origStartSec = clip.startSec;
         let moved = false;
+        let snapCaptured = false;
 
         const onMove = (ev) => {
           const dx = ev.clientX - startX;
           if (Math.abs(dx) > 4) moved = true;
           if (!moved) return;
+          if (!snapCaptured) {
+            captureUndoSnapshot('クリップ移動');
+            snapCaptured = true;
+          }
           const nextSec = applySnap(origStartSec + dx / PX_PER_SEC);
           clip.startSec = nextSec;
           clipEl.style.left = (clip.startSec * PX_PER_SEC) + 'px';
@@ -3083,6 +3129,10 @@ function syncInspectorUI(rebuildSliders = true) {
     btn.classList.toggle('active-cyan', btn.dataset.preset === target.preset);
   });
 
+  if (!FX_KEYS.includes(state.activeFxTab)) {
+    state.activeFxTab = 'eq';
+  }
+
   document.querySelectorAll('#fx-tabs .fx-tab-btn').forEach((btn) => {
     const fxKey = btn.dataset.fx;
     const isCurrentTab = state.activeFxTab === fxKey;
@@ -3114,6 +3164,7 @@ function applyPresetToCurrentTarget(presetKey) {
   if (isOperationLocked) return;
   const preset = PRESETS[presetKey];
   if (!preset) return;
+  captureUndoSnapshot(`プリセット ${preset.label}`);
   const target = getCurrentMixerTarget();
   const clonedFx = mergeFxWithDefaults(preset.fx);
 
@@ -3136,6 +3187,7 @@ function toggleCurrentFxPower() {
   const target = getCurrentMixerTarget();
   const fxObj = target.fx[state.activeFxTab];
   if (!fxObj) return;
+  captureUndoSnapshot(`${FX_LABELS[state.activeFxTab]} ON/OFF`);
   fxObj.enabled = !fxObj.enabled;
   ensureAudioEngine();
   applyAllEffectsToLiveAudio(0.05);
@@ -3168,6 +3220,7 @@ function renderFxParamsUI() {
     valEl.className = 'param-val';
     valEl.textContent = `${Number(value).toFixed(step < 0.1 ? 2 : 1)}${unit}`;
 
+    slider.addEventListener('pointerdown', () => captureUndoSnapshot(`${FX_LABELS[tab]}調整`));
     slider.addEventListener('input', (e) => {
       if (isOperationLocked) return;
       const v = parseFloat(e.target.value);
@@ -3219,9 +3272,6 @@ function renderFxParamsUI() {
     addSlider('Wet', 0, 0.8, 0.02, fx.dly.wet, '', (v) => { fx.dly.wet = v; });
     addSlider('Time', 0.05, 1.0, 0.01, fx.dly.time, 's', (v) => { fx.dly.time = v; });
     addSlider('Feedback', 0, 0.8, 0.02, fx.dly.feedback, '', (v) => { fx.dly.feedback = v; });
-  } else if (tab === 'tune') {
-    addSlider('ケロ量', 0, 1, 0.02, fx.tune.mix, '', (v) => { fx.tune.mix = v; });
-    addSlider('半音', -12, 12, 1, fx.tune.semitone, 'st', (v) => { fx.tune.semitone = v; });
   } else if (tab === 'max') {
     addSlider('MaxGain', 0.5, 2.0, 0.05, fx.max.gain, 'x', (v) => { fx.max.gain = v; });
     addSlider('Ceiling', -3.0, 0.0, 0.1, fx.max.ceiling, 'dB', (v) => { fx.max.ceiling = v; });
@@ -3261,7 +3311,7 @@ function buildProjectRecord(customName = null) {
 
   return {
     format: 'WING_DAW_PROJECT',
-    version: '1.12',
+    version: '1.13',
     id: state.projectId,
     name: targetName,
     savedAt: new Date().toLocaleString('ja-JP'),
@@ -3278,6 +3328,7 @@ function buildProjectRecord(customName = null) {
 function applyProjectRecord(found) {
   if (!found) return;
   ensureAudioEngine();
+  undoStack.length = 0;
   state.projectId = found.id || ('proj_' + Date.now());
   state.projectName = formatWingName(found.name);
   state.bpm = found.bpm || DEFAULT_BPM;
@@ -3343,6 +3394,7 @@ function applyProjectRecord(found) {
   ensureAudioEngine();
   syncBarsWithAllClips();
   setPlayhead(0, false);
+  updateUndoButtonState();
   syncInspectorUI(true);
   renderTracks();
 }
@@ -3585,11 +3637,11 @@ async function exportSelectedTracksAsMp3() {
     const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 
     offCtx = new OfflineCtx(2, frameCount, sampleRate);
-    const offMasterCtrl = buildEffectChain(offCtx, offCtx.destination, () => state.masterFx);
+    const offMasterCtrl = buildEffectChain(offCtx, offCtx.destination);
     applyFxSetToControls(offCtx, offMasterCtrl, state.masterFx, state.masterMixVolume, 0.005);
 
     state.tracks.filter((t) => checkedIds.includes(t.id)).forEach((track) => {
-      const offTrkCtrl = buildEffectChain(offCtx, offMasterCtrl.inputNode, () => track.fx);
+      const offTrkCtrl = buildEffectChain(offCtx, offMasterCtrl.inputNode);
       applyFxSetToControls(offCtx, offTrkCtrl, track.fx, 1.0, 0.005);
 
       const g = offCtx.createGain();
@@ -3665,6 +3717,7 @@ async function exportSelectedTracksAsMp3() {
 function enterDawScreen() {
   document.getElementById('title-screen').style.display = 'none';
   document.getElementById('daw-app').classList.add('active');
+  updateUndoButtonState();
   syncInspectorUI(true);
   renderTracks();
 }
@@ -3740,6 +3793,7 @@ function bindEvents() {
     renderTracks();
   });
 
+  document.getElementById('mixer-vol-slider').addEventListener('pointerdown', () => captureUndoSnapshot('音量変更'));
   document.getElementById('mixer-vol-slider').addEventListener('input', (e) => {
     if (isOperationLocked) return;
     const v = parseFloat(e.target.value);
@@ -3795,6 +3849,7 @@ function bindEvents() {
     showToast('録音入力機器を設定しました');
   });
 
+  document.getElementById('input-bpm').addEventListener('focus', () => captureUndoSnapshot('BPM変更'));
   document.getElementById('input-bpm').addEventListener('change', (e) => {
     if (isOperationLocked) return;
     state.bpm = Math.max(40, Math.min(240, parseInt(e.target.value, 10) || DEFAULT_BPM));
@@ -3833,6 +3888,7 @@ function bindEvents() {
     showToast(state.snapEnabled ? 'グリッド沿い移動: ON' : '自由位置移動: ON');
   });
 
+  document.getElementById('input-bars').addEventListener('focus', () => captureUndoSnapshot('小節数変更'));
   document.getElementById('input-bars').addEventListener('change', (e) => {
     if (isOperationLocked) return;
     state.bars = Math.max(4, Math.min(512, parseInt(e.target.value, 10) || DEFAULT_FIVE_MIN_BARS));
@@ -3845,14 +3901,20 @@ function bindEvents() {
   document.getElementById('btn-load-audio').addEventListener('click', () => {
     if (isOperationLocked) return;
     unlockAudioForGestureSync();
-    document.getElementById('file-audio-input').click();
+    const input = document.getElementById('file-audio-input');
+    input.value = '';
+    input.click();
   });
 
-  document.getElementById('file-audio-input').addEventListener('change', (e) => {
-    handleAudioFilesSelected(e.target.files);
+  document.getElementById('file-audio-input').addEventListener('change', async (e) => {
+    const selectedFiles = e.target.files;
+    if (selectedFiles && selectedFiles.length > 0) {
+      await handleAudioFilesSelected(selectedFiles);
+    }
     e.target.value = '';
   });
 
+  document.getElementById('btn-undo').addEventListener('click', undoLastAction);
   document.getElementById('btn-cut').addEventListener('click', cutSelectedClip);
   document.getElementById('btn-copy').addEventListener('click', copySelectedClip);
   document.getElementById('btn-paste').addEventListener('click', pasteClipboardClip);
