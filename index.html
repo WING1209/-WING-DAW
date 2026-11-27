@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>【WING】 Digital Audio Workstation Ver1.15</title>
+  <title>【WING】 Digital Audio Workstation Ver1.17</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -109,9 +109,10 @@
     input[type="range"] {
       accent-color: var(--accent-cyan);
       cursor: pointer;
+      touch-action: none;
     }
 
-    /* ==================== ファミコン風 POP & カラフル タイトル画面 ==================== */
+    /* タイトル画面 */
     #title-screen {
       position: fixed;
       inset: 0;
@@ -254,7 +255,7 @@
       box-shadow: 0 4px 0 #78350f;
     }
 
-    /* ==================== 新規開始時 2段階ポップアップ演出 ==================== */
+    /* ポップアップ演出 */
     #intro-sequence-overlay {
       position: fixed;
       inset: 0;
@@ -364,7 +365,7 @@
       text-shadow: 3px 3px 0 #7c3aed;
     }
 
-    /* ==================== メイン DAW レイアウト ==================== */
+    /* DAW メインアプリ */
     #daw-app {
       display: none;
       flex-direction: column;
@@ -546,10 +547,9 @@
       width: 44px;
       min-width: 34px;
       flex: 1;
-      height: 11px;
+      height: 12px;
     }
 
-    /* 1小節単位で高精度グリッドを描画 (16・32分割でもズレ・歪みを防止) */
     .lane-area {
       position: relative;
       height: 84px;
@@ -902,6 +902,112 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* 全スライダー共通：拡大目盛りポップアップ */
+    #slider-zoom-popup {
+      position: fixed;
+      z-index: 5000;
+      display: none;
+      pointer-events: none;
+      transform: translate(-50%, -100%);
+      margin-top: -14px;
+      background: #0d1527;
+      border: 2px solid var(--accent-cyan);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 240, 255, 0.45);
+      border-radius: 10px;
+      padding: 9px 13px;
+      width: 214px;
+      text-align: center;
+    }
+
+    #slider-zoom-popup.show {
+      display: block;
+    }
+
+    .slider-zoom-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .slider-zoom-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slider-zoom-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--accent-lime);
+      white-space: nowrap;
+    }
+
+    .slider-zoom-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      color: var(--text-sub);
+      font-weight: 800;
+      margin-bottom: 3px;
+      letter-spacing: 0.02em;
+    }
+
+    .slider-zoom-ruler {
+      position: relative;
+      height: 14px;
+      background: #141e33;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .slider-zoom-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-lime));
+    }
+
+    .slider-zoom-lines {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      pointer-events: none;
+    }
+
+    .slider-zoom-line {
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+      height: 45%;
+      align-self: flex-end;
+    }
+
+    .slider-zoom-line.mid-line {
+      height: 100%;
+      border-right: 1.5px solid rgba(255, 255, 255, 0.55);
+    }
+
+    .slider-zoom-line:last-child {
+      border-right: none;
+    }
+
+    .slider-zoom-thumb {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 4px;
+      background: #ffffff;
+      box-shadow: 0 0 6px var(--accent-pink);
+      transform: translateX(-50%);
+      border-radius: 2px;
+    }
+
     @media (max-height: 440px) {
       .fixed-header-cell, .lane-area {
         min-height: 66px;
@@ -919,9 +1025,38 @@
 </head>
 <body>
 
-  <!-- ==================== ファミコン風 POP & カラフル タイトル画面 ==================== -->
+  <!-- 全スライダー共通：拡大目盛りポップアップ -->
+  <div id="slider-zoom-popup">
+    <div class="slider-zoom-header">
+      <span id="slider-zoom-title" class="slider-zoom-title">PAN</span>
+      <span id="slider-zoom-val" class="slider-zoom-val">CENTER</span>
+    </div>
+    <div class="slider-zoom-ticks">
+      <span id="slider-zoom-min">L100%</span>
+      <span id="slider-zoom-mid">C</span>
+      <span id="slider-zoom-max">R100%</span>
+    </div>
+    <div class="slider-zoom-ruler">
+      <div id="slider-zoom-fill" class="slider-zoom-fill" style="left:50%; width:0%;"></div>
+      <div class="slider-zoom-lines">
+        <div class="slider-zoom-line"></div>
+        <div class="slider-zoom-line"></div>
+        <div class="slider-zoom-line"></div>
+        <div class="slider-zoom-line"></div>
+        <div class="slider-zoom-line mid-line"></div>
+        <div class="slider-zoom-line"></div>
+        <div class="slider-zoom-line"></div>
+        <div class="slider-zoom-line"></div>
+        <div class="slider-zoom-line"></div>
+        <div class="slider-zoom-line"></div>
+      </div>
+      <div id="slider-zoom-thumb" class="slider-zoom-thumb" style="left:50%;"></div>
+    </div>
+  </div>
+
+  <!-- タイトル画面 -->
   <section id="title-screen" aria-label="タイトル画面">
-    <div class="fc-ver-badge">Ver1.15</div>
+    <div class="fc-ver-badge">Ver1.17</div>
     <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
     <div class="fc-frame">
       <div class="fc-wing-pill">【WING】</div>
@@ -935,7 +1070,7 @@
     </div>
   </section>
 
-  <!-- ==================== 新規開始時 2段階ポップアップ演出 ==================== -->
+  <!-- ポップアップ演出 -->
   <section id="intro-sequence-overlay" aria-label="環境診断とスタート演出">
     <div id="popup-step-1" class="popup-step-card">
       <div id="spec-device-badge" class="spec-device-badge">DEVICE CHECK</div>
@@ -956,7 +1091,7 @@
     </div>
   </section>
 
-  <!-- ==================== メイン DAW アプリ ==================== -->
+  <!-- DAW メインアプリ -->
   <div id="daw-app">
     <header class="top-bar">
       <span class="brand-mini">【WING】DAW</span>
@@ -1077,7 +1212,7 @@
     </div>
   </div>
 
-  <!-- ==================== モーダル: 録音機器設定 ==================== -->
+  <!-- モーダル: 録音機器設定 -->
   <div id="modal-mic" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
@@ -1097,7 +1232,7 @@
     </div>
   </div>
 
-  <!-- ==================== モーダル: MP3 書き出し (範囲指定 & トラック選択) ==================== -->
+  <!-- モーダル: MP3 書き出し -->
   <div id="modal-export" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
@@ -1137,7 +1272,7 @@
     </div>
   </div>
 
-  <!-- ==================== 処理中・メモリ解放時の全操作ロックオーバーレイ ==================== -->
+  <!-- 操作ロックオーバーレイ -->
   <div id="busy-lock-overlay" aria-live="assertive" aria-busy="true">
     <div class="busy-lock-card">
       <div class="busy-spinner"></div>
@@ -1641,7 +1776,7 @@
       }
     }
 
-    // ==================== Web Audio & iOS完全アンロック + マルチFXチェーン ====================
+    // Web Audio Engine & オーディオ完全同期アンロック
     let audioCtx = null;
     let masterInputNode = null;
     let masterEffectControls = null;
@@ -1655,10 +1790,8 @@
     let recStartTimeSec = 0;
     let recTargetTrackId = null;
 
-    // iOS Safari のオーディオセッションを「Playback」モードへ強制昇格させる極小無音WAV
     const SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
     let iosUnlockAudioEl = null;
-    let iosSessionUnlocked = false;
 
     const SATURATION_CURVE_STEPS = 32;
     const SATURATION_CURVE_TABLE = Array.from({ length: SATURATION_CURVE_STEPS + 1 }, (_, idx) => {
@@ -1693,7 +1826,6 @@
       return impulse;
     }
 
-    // ユーザージェスチャー内で必ず同期的に呼び出し、iPhoneのスピーカー出力セッションを確立する
     function unlockAudioForGestureSync() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
@@ -1703,12 +1835,9 @@
       }
 
       if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
-        try {
-          audioCtx.resume();
-        } catch (_) {}
+        try { audioCtx.resume(); } catch (_) {}
       }
 
-      // 1. Web Audio API 側の無音バッファ起動
       try {
         const silentBuf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate || 44100);
         const src = audioCtx.createBufferSource();
@@ -1717,27 +1846,16 @@
         src.start(0);
       } catch (_) {}
 
-      // 2. HTML5 Audio 側の同期再生により iOS AVAudioSession を Playback へ切り替え（消音スイッチ・無音バグ回避）
-      if (!iosSessionUnlocked) {
-        try {
-          if (!iosUnlockAudioEl) {
-            iosUnlockAudioEl = new Audio(SILENT_WAV_DATA_URI);
-            iosUnlockAudioEl.setAttribute('playsinline', '');
-            iosUnlockAudioEl.playsInline = true;
-            iosUnlockAudioEl.preload = 'auto';
-          }
-          const p = iosUnlockAudioEl.play();
-          if (p && typeof p.then === 'function') {
-            p.then(() => {
-              iosSessionUnlocked = true;
-              try {
-                iosUnlockAudioEl.pause();
-                iosUnlockAudioEl.currentTime = 0;
-              } catch (_) {}
-            }).catch(() => {});
-          }
-        } catch (_) {}
-      }
+      try {
+        if (!iosUnlockAudioEl) {
+          iosUnlockAudioEl = new Audio(SILENT_WAV_DATA_URI);
+          iosUnlockAudioEl.setAttribute('playsinline', '');
+          iosUnlockAudioEl.playsInline = true;
+        }
+        iosUnlockAudioEl.play().then(() => {
+          try { iosUnlockAudioEl.pause(); } catch (_) {}
+        }).catch(() => {});
+      } catch (_) {}
 
       return audioCtx;
     }
@@ -1747,10 +1865,7 @@
       if (!audioCtx) return null;
       if (audioCtx.state !== 'running') {
         try {
-          await Promise.race([
-            audioCtx.resume(),
-            new Promise((resolve) => setTimeout(resolve, 400))
-          ]);
+          await audioCtx.resume();
         } catch (_) {}
       }
       return audioCtx;
@@ -2118,15 +2233,12 @@
       return { vol: track.volume, pan: track.pan };
     }
 
-    async function startPlayback(fromSec = state.playheadSec) {
+    function startPlayback(fromSec = state.playheadSec) {
       if (isOperationLocked) return;
 
-      // 同期アンロックを先に行い、running状態ならawaitを挟まず同期的にスケジュールする（iOS必須）
       unlockAudioForGestureSync();
-      if (audioCtx && audioCtx.state !== 'running') {
-        await resumeAudioContextAsync();
-      }
       ensureAudioEngine();
+
       if (!audioCtx) {
         showToast('Web Audio に未対応のブラウザです');
         return;
@@ -2135,7 +2247,7 @@
       stopAllSources();
 
       const anySolo = state.tracks.some((t) => t.solo);
-      const startTime = audioCtx.currentTime + 0.025;
+      const startTime = audioCtx.currentTime + 0.02;
       playStartCtxTime = startTime;
       playStartOffsetSec = fromSec;
       lastClickBeatIndex = -1;
@@ -2189,7 +2301,7 @@
       updateTransportButtons();
     }
 
-    // ==================== 録音 ====================
+    // 録音処理
     async function refreshAudioInputs() {
       if (isOperationLocked) return;
       try {
@@ -2365,7 +2477,7 @@
 
         mediaRecorder.start();
         state.isRecording = true;
-        await startPlayback(state.playheadSec);
+        startPlayback(state.playheadSec);
         showToast(`「${targetTrack.name}」に録音開始！停止でトラックへ反映します`);
       } catch (err) {
         releaseTransientMemory();
@@ -2376,7 +2488,7 @@
       }
     }
 
-    // ==================== グリッド & 音声ファイル読み込み & トラック編集 ====================
+    // グリッド・アレンジメント処理
     function getTotalSeconds() {
       return state.bars * getSecondsPerBar();
     }
@@ -2392,14 +2504,14 @@
       return 60 / Math.max(40, state.bpm);
     }
 
-    async function nudgePlayhead(direction) {
+    function nudgePlayhead(direction) {
       if (isOperationLocked) return;
       unlockAudioForGestureSync();
       const step = getCursorNudgeStepSeconds();
       const targetSec = Math.max(0, Math.min(getTotalSeconds(), state.playheadSec + direction * step));
       setPlayhead(targetSec, true);
       if (state.isPlaying) {
-        await startPlayback(targetSec);
+        startPlayback(targetSec);
       }
     }
 
@@ -2806,7 +2918,7 @@
       showToast('クリップを削除しました');
     }
 
-    // ==================== 16/32分割対応グリッド背景 SVG 生成 & 高精細DAW波形描画 ====================
+    // グリッド背景 SVG 生成 & 高精細DAW波形描画
     function buildBarGridDataUrl(barPx, division) {
       const safeBarW = Math.max(24, barPx);
       const safeDiv = Math.max(1, division);
@@ -2825,7 +2937,6 @@
       return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     }
 
-    // クリップの正確なMin/Maxピーク配列を計算＆キャッシュ（ステレオ全チャンネル統合・高速走査）
     function getClipHighResPeaks(clip, bucketCount) {
       if (!clip.audioBuffer || bucketCount <= 0) return null;
       if (clip.wavePeaks && clip.wavePeaks.bucketCount === bucketCount) {
@@ -2857,7 +2968,6 @@
         let sumSq = 0;
         let count = 0;
 
-        // 1ピクセル内のサンプル数が非常に多い場合でも過不足なくピークを拾うため最大128点サンプリング
         const step = Math.max(1, Math.floor((s1 - s0) / 128));
         for (let i = s0; i < s1 && i < totalBufLen; i += step) {
           let v = channels[0][i];
@@ -2879,7 +2989,6 @@
       return clip.wavePeaks;
     }
 
-    // iOSメモリ上限を回避しつつ、1px解像度でLogic/Cubaseのような本格波形を描画（最大1024px単位で分割キャンバス生成）
     function renderClipHighResWaveform(waveWrap, clip, isSelected) {
       waveWrap.innerHTML = '';
       if (!clip.audioBuffer) return;
@@ -2888,7 +2997,6 @@
       const drawH = Math.max(28, (waveWrap.parentElement ? waveWrap.parentElement.clientHeight - 16 : 52));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      // 1pxごとに1バケットで高精細ピーク取得
       const peaks = getClipHighResPeaks(clip, totalWidthPx);
       if (!peaks) return;
 
@@ -2901,7 +3009,6 @@
       const innerRmsFill = isSelected ? 'rgba(215, 255, 110, 0.55)' : 'rgba(120, 250, 255, 0.50)';
       const centerLineColor = isSelected ? 'rgba(168, 255, 0, 0.35)' : 'rgba(0, 240, 255, 0.32)';
 
-      // iPhone Safariのキャンバス面積上限を避けるため1024pxごとにタイル分割
       const TILE_MAX_W = 1024;
       for (let tileX = 0; tileX < totalWidthPx; tileX += TILE_MAX_W) {
         const tileW = Math.min(TILE_MAX_W, totalWidthPx - tileX);
@@ -2915,7 +3022,6 @@
         const ctx = canvas.getContext('2d');
         ctx.scale(dpr, dpr);
 
-        // センターライン（0dB基準軸）
         ctx.strokeStyle = centerLineColor;
         ctx.lineWidth = 0.75;
         ctx.beginPath();
@@ -2923,7 +3029,6 @@
         ctx.lineTo(tileW, midY);
         ctx.stroke();
 
-        // 1. 外側ピークエンベロープ（連続ポリゴン塗りつぶし＋輪郭線）
         ctx.beginPath();
         for (let lx = 0; lx < tileW; lx++) {
           const gx = tileX + lx;
@@ -2943,7 +3048,6 @@
         ctx.lineWidth = 1.0;
         ctx.stroke();
 
-        // 2. 内側RMSコア波形（音圧の芯を立体的に表示）
         ctx.beginPath();
         for (let lx = 0; lx < tileW; lx++) {
           const gx = tileX + lx;
@@ -2962,6 +3066,115 @@
 
         waveWrap.appendChild(canvas);
       }
+    }
+
+    // 全スライダー共通：拡大目盛りポップアップ制御
+    function formatSliderDisplayValue(val, cfg) {
+      if (cfg.kind === 'pan') {
+        if (val < -0.005) return `L ${Math.round(Math.abs(val) * 100)}%`;
+        if (val > 0.005) return `R ${Math.round(val * 100)}%`;
+        return 'CENTER';
+      }
+      if (cfg.kind === 'percent') {
+        return `${Math.round(val * 100)}%`;
+      }
+      const decimals = cfg.decimals ?? 2;
+      const unit = cfg.unit || '';
+      return `${Number(val).toFixed(decimals)}${unit}`;
+    }
+
+    function showSliderZoomPopup(sliderEl, cfg) {
+      const pop = document.getElementById('slider-zoom-popup');
+      const titleEl = document.getElementById('slider-zoom-title');
+      const valEl = document.getElementById('slider-zoom-val');
+      const minEl = document.getElementById('slider-zoom-min');
+      const midEl = document.getElementById('slider-zoom-mid');
+      const maxEl = document.getElementById('slider-zoom-max');
+      const fillEl = document.getElementById('slider-zoom-fill');
+      const thumbEl = document.getElementById('slider-zoom-thumb');
+      if (!pop || !titleEl || !valEl || !fillEl || !thumbEl) return;
+
+      const minV = parseFloat(sliderEl.min);
+      const maxV = parseFloat(sliderEl.max);
+      const curV = parseFloat(sliderEl.value);
+      const span = Math.max(0.00001, maxV - minV);
+      const ratio = Math.max(0, Math.min(1, (curV - minV) / span));
+      const pct = ratio * 100;
+
+      titleEl.textContent = cfg.title || 'SLIDER';
+      valEl.textContent = formatSliderDisplayValue(curV, cfg);
+
+      if (cfg.kind === 'pan') {
+        minEl.textContent = 'L100%';
+        midEl.textContent = 'C';
+        maxEl.textContent = 'R100%';
+        if (curV < 0) {
+          const w = (0.5 - ratio) * 100;
+          fillEl.style.left = `${pct}%`;
+          fillEl.style.width = `${w}%`;
+        } else {
+          const w = (ratio - 0.5) * 100;
+          fillEl.style.left = '50%';
+          fillEl.style.width = `${w}%`;
+        }
+      } else {
+        const midV = minV + span * 0.5;
+        minEl.textContent = cfg.minLabel || formatSliderDisplayValue(minV, cfg);
+        midEl.textContent = cfg.midLabel || formatSliderDisplayValue(midV, cfg);
+        maxEl.textContent = cfg.maxLabel || formatSliderDisplayValue(maxV, cfg);
+
+        if (minV < 0 && maxV > 0) {
+          const zeroRatio = (0 - minV) / span;
+          const zeroPct = zeroRatio * 100;
+          if (curV < 0) {
+            fillEl.style.left = `${pct}%`;
+            fillEl.style.width = `${Math.max(0, zeroPct - pct)}%`;
+          } else {
+            fillEl.style.left = `${zeroPct}%`;
+            fillEl.style.width = `${Math.max(0, pct - zeroPct)}%`;
+          }
+        } else {
+          fillEl.style.left = '0%';
+          fillEl.style.width = `${pct}%`;
+        }
+      }
+
+      thumbEl.style.left = `${pct}%`;
+
+      const rect = sliderEl.getBoundingClientRect();
+      const popHalfW = 107;
+      const clampedCenterX = Math.max(
+        popHalfW + 8,
+        Math.min((window.innerWidth || 390) - popHalfW - 8, rect.left + rect.width / 2)
+      );
+      const clampedTopY = Math.max(82, rect.top);
+
+      pop.style.left = `${clampedCenterX}px`;
+      pop.style.top = `${clampedTopY}px`;
+      pop.classList.add('show');
+    }
+
+    function hideSliderZoomPopup() {
+      const pop = document.getElementById('slider-zoom-popup');
+      if (pop) pop.classList.remove('show');
+    }
+
+    function attachUnifiedSliderZoom(sliderEl, cfg, onInputCallback) {
+      const onStart = () => {
+        showSliderZoomPopup(sliderEl, cfg);
+      };
+      const onMove = () => {
+        showSliderZoomPopup(sliderEl, cfg);
+        if (onInputCallback) onInputCallback(parseFloat(sliderEl.value));
+      };
+      const onEnd = () => {
+        hideSliderZoomPopup();
+      };
+
+      sliderEl.addEventListener('pointerdown', onStart);
+      sliderEl.addEventListener('input', onMove);
+      sliderEl.addEventListener('pointerup', onEnd);
+      sliderEl.addEventListener('pointercancel', onEnd);
     }
 
     function renderTracks() {
@@ -3092,16 +3305,26 @@
         volSlider.step = 0.01;
         volSlider.value = track.volume;
         volSlider.addEventListener('pointerdown', () => captureUndoSnapshot('トラック音量変更'));
-        volSlider.addEventListener('input', (e) => {
-          track.volume = parseFloat(e.target.value);
-          if (state.mixerViewMode === 'track' && state.selectedTrackId === track.id) {
-            syncInspectorUI(false);
+        attachUnifiedSliderZoom(
+          volSlider,
+          {
+            title: `${track.name} VOL`,
+            kind: 'percent',
+            minLabel: '0%',
+            midLabel: '60%',
+            maxLabel: '120%'
+          },
+          (val) => {
+            track.volume = val;
+            if (state.mixerViewMode === 'track' && state.selectedTrackId === track.id) {
+              syncInspectorUI(false);
+            }
+            if (track.autoWrite) {
+              recordAutomationPoint(track, state.playheadSec, track.volume, track.pan);
+            }
+            if (audioCtx) applyAllEffectsToLiveAudio(0.02);
           }
-          if (track.autoWrite) {
-            recordAutomationPoint(track, state.playheadSec, track.volume, track.pan);
-          }
-          if (audioCtx) applyAllEffectsToLiveAudio(0.02);
-        });
+        );
 
         const panLabel = document.createElement('span');
         panLabel.textContent = 'PAN';
@@ -3110,16 +3333,23 @@
         panSlider.type = 'range';
         panSlider.min = -1;
         panSlider.max = 1;
-        panSlider.step = 0.02;
+        panSlider.step = 0.01;
         panSlider.value = track.pan;
-        panSlider.addEventListener('pointerdown', () => captureUndoSnapshot('PAN変更'));
-        panSlider.addEventListener('input', (e) => {
-          track.pan = parseFloat(e.target.value);
-          if (track.autoWrite) {
-            recordAutomationPoint(track, state.playheadSec, track.volume, track.pan);
+        panSlider.addEventListener('pointerdown', () => captureUndoSnapshot('トラックPAN変更'));
+        attachUnifiedSliderZoom(
+          panSlider,
+          {
+            title: `${track.name} PAN`,
+            kind: 'pan'
+          },
+          (val) => {
+            track.pan = val;
+            if (track.autoWrite) {
+              recordAutomationPoint(track, state.playheadSec, track.volume, track.pan);
+            }
+            if (audioCtx) applyAllEffectsToLiveAudio(0.02);
           }
-          if (audioCtx) applyAllEffectsToLiveAudio(0.02);
-        });
+        );
 
         mixRow.appendChild(volLabel);
         mixRow.appendChild(volSlider);
@@ -3139,7 +3369,7 @@
         lane.style.backgroundImage = gridBgUrl;
         lane.style.backgroundSize = `${barPx}px ${laneHeightPx}px`;
 
-        lane.addEventListener('pointerdown', async (e) => {
+        lane.addEventListener('pointerdown', (e) => {
           if (isOperationLocked) return;
           unlockAudioForGestureSync();
           selectTrackForInspector(track.id, true);
@@ -3148,7 +3378,7 @@
           const relX = Math.max(0, e.clientX - rect.left);
           const sec = applySnap(relX / PX_PER_SEC);
           setPlayhead(sec, false);
-          if (state.isPlaying) await startPlayback(sec);
+          if (state.isPlaying) startPlayback(sec);
         });
 
         track.clips.forEach((clip) => {
@@ -3168,7 +3398,7 @@
           clipEl.appendChild(labelEl);
           clipEl.appendChild(waveWrap);
 
-          clipEl.addEventListener('pointerdown', async (e) => {
+          clipEl.addEventListener('pointerdown', (e) => {
             if (isOperationLocked) return;
             unlockAudioForGestureSync();
             e.stopPropagation();
@@ -3180,7 +3410,7 @@
             const clickOffsetPx = Math.max(0, e.clientX - clipRect.left);
             const tapSec = applySnap(clip.startSec + clickOffsetPx / PX_PER_SEC);
             setPlayhead(tapSec, false);
-            if (state.isPlaying) await startPlayback(tapSec);
+            if (state.isPlaying) startPlayback(tapSec);
 
             const startX = e.clientX;
             const origStartSec = clip.startSec;
@@ -3201,12 +3431,12 @@
               adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
             };
 
-            const onUp = async () => {
+            const onUp = () => {
               window.removeEventListener('pointermove', onMove);
               window.removeEventListener('pointerup', onUp);
               syncInspectorUI(true);
               renderTracks();
-              if (state.isPlaying) await startPlayback(state.playheadSec);
+              if (state.isPlaying) startPlayback(state.playheadSec);
             };
 
             window.addEventListener('pointermove', onMove);
@@ -3279,7 +3509,9 @@
       }
     }
 
-    // ==================== エフェクトUI・重ね掛け & ON/OFF・ミキサー切替 ====================
+    // エフェクト & ミキサーUIの同期
+    let isMixerVolPopupBound = false;
+
     function syncInspectorUI(rebuildSliders = true) {
       const target = getCurrentMixerTarget();
 
@@ -3291,6 +3523,32 @@
       const volSlider = document.getElementById('mixer-vol-slider');
       volSlider.value = target.volume;
       document.getElementById('mixer-vol-val').textContent = `${Math.round(target.volume * 100)}%`;
+
+      if (!isMixerVolPopupBound) {
+        isMixerVolPopupBound = true;
+        attachUnifiedSliderZoom(
+          volSlider,
+          {
+            title: target.isMaster ? 'MASTER MIX VOL' : 'TRACK VOL',
+            kind: 'percent',
+            minLabel: '0%',
+            midLabel: '75%',
+            maxLabel: '150%'
+          },
+          (v) => {
+            if (isOperationLocked) return;
+            const curTarget = getCurrentMixerTarget();
+            if (curTarget.isMaster) {
+              state.masterMixVolume = v;
+            } else if (curTarget.track) {
+              curTarget.track.volume = v;
+              renderTracks();
+            }
+            document.getElementById('mixer-vol-val').textContent = `${Math.round(v * 100)}%`;
+            if (audioCtx) applyAllEffectsToLiveAudio(0.03);
+          }
+        );
+      }
 
       document.getElementById('active-preset-label').textContent = target.preset;
       document.querySelectorAll('.preset-btn').forEach((btn) => {
@@ -3374,6 +3632,7 @@
       const fx = target.fx;
 
       const addSlider = (label, min, max, step, value, unit, onChange) => {
+        const decimals = step < 0.05 ? 2 : 1;
         const row = document.createElement('div');
         row.className = 'param-row';
         const lbl = document.createElement('label');
@@ -3386,21 +3645,29 @@
         slider.value = value;
         const valEl = document.createElement('span');
         valEl.className = 'param-val';
-        valEl.textContent = `${Number(value).toFixed(step < 0.1 ? 2 : 1)}${unit}`;
+        valEl.textContent = `${Number(value).toFixed(decimals)}${unit}`;
 
         slider.addEventListener('pointerdown', () => captureUndoSnapshot(`${FX_LABELS[tab]}調整`));
-        slider.addEventListener('input', (e) => {
-          if (isOperationLocked) return;
-          const v = parseFloat(e.target.value);
-          valEl.textContent = `${v.toFixed(step < 0.1 ? 2 : 1)}${unit}`;
-          onChange(v);
-          if (fx[tab] && !fx[tab].enabled) {
-            fx[tab].enabled = true;
-            syncInspectorUI(false);
+        attachUnifiedSliderZoom(
+          slider,
+          {
+            title: `${FX_LABELS[tab]}: ${label}`,
+            kind: 'number',
+            decimals,
+            unit
+          },
+          (v) => {
+            if (isOperationLocked) return;
+            valEl.textContent = `${v.toFixed(decimals)}${unit}`;
+            onChange(v);
+            if (fx[tab] && !fx[tab].enabled) {
+              fx[tab].enabled = true;
+              syncInspectorUI(false);
+            }
+            ensureAudioEngine();
+            applyAllEffectsToLiveAudio(0.03);
           }
-          ensureAudioEngine();
-          applyAllEffectsToLiveAudio(0.03);
-        });
+        );
 
         row.appendChild(lbl);
         row.appendChild(slider);
@@ -3409,44 +3676,44 @@
       };
 
       if (tab === 'eq') {
-        addSlider('LOW', -12, 12, 0.5, fx.eq.lowGain, 'dB', (v) => { fx.eq.lowGain = v; });
-        addSlider('MID Freq', 300, 4500, 50, fx.eq.midFreq, 'Hz', (v) => { fx.eq.midFreq = v; });
-        addSlider('MID Gain', -12, 12, 0.5, fx.eq.midGain, 'dB', (v) => { fx.eq.midGain = v; });
-        addSlider('HIGH', -12, 12, 0.5, fx.eq.highGain, 'dB', (v) => { fx.eq.highGain = v; });
+        addSlider('LOW', -12, 12, 0.25, fx.eq.lowGain, 'dB', (v) => { fx.eq.lowGain = v; });
+        addSlider('MID Freq', 300, 4500, 25, fx.eq.midFreq, 'Hz', (v) => { fx.eq.midFreq = v; });
+        addSlider('MID Gain', -12, 12, 0.25, fx.eq.midGain, 'dB', (v) => { fx.eq.midGain = v; });
+        addSlider('HIGH', -12, 12, 0.25, fx.eq.highGain, 'dB', (v) => { fx.eq.highGain = v; });
       } else if (tab === 'comp') {
-        addSlider('Thresh', -48, 0, 1, fx.comp.threshold, 'dB', (v) => { fx.comp.threshold = v; });
-        addSlider('Ratio', 1, 12, 0.5, fx.comp.ratio, ':1', (v) => { fx.comp.ratio = v; });
-        addSlider('Attack', 0.001, 0.1, 0.002, fx.comp.attack, 's', (v) => { fx.comp.attack = v; });
-        addSlider('Release', 0.05, 1.0, 0.02, fx.comp.release, 's', (v) => { fx.comp.release = v; });
+        addSlider('Thresh', -48, 0, 0.5, fx.comp.threshold, 'dB', (v) => { fx.comp.threshold = v; });
+        addSlider('Ratio', 1, 12, 0.25, fx.comp.ratio, ':1', (v) => { fx.comp.ratio = v; });
+        addSlider('Attack', 0.001, 0.1, 0.001, fx.comp.attack, 's', (v) => { fx.comp.attack = v; });
+        addSlider('Release', 0.05, 1.0, 0.01, fx.comp.release, 's', (v) => { fx.comp.release = v; });
       } else if (tab === 'sibil') {
-        addSlider('Sibil Freq', 3500, 10000, 100, fx.sibil.freq, 'Hz', (v) => { fx.sibil.freq = v; });
-        addSlider('De-Ess量', 0, 1, 0.02, fx.sibil.amount, '', (v) => { fx.sibil.amount = v; });
+        addSlider('Sibil Freq', 3500, 10000, 50, fx.sibil.freq, 'Hz', (v) => { fx.sibil.freq = v; });
+        addSlider('De-Ess量', 0, 1, 0.01, fx.sibil.amount, '', (v) => { fx.sibil.amount = v; });
       } else if (tab === 'sat') {
-        addSlider('Sat Drive', 0, 1, 0.02, fx.sat.drive, '', (v) => { fx.sat.drive = v; });
+        addSlider('Sat Drive', 0, 1, 0.01, fx.sat.drive, '', (v) => { fx.sat.drive = v; });
       } else if (tab === 'dub') {
-        addSlider('Dub Width', 0.1, 1, 0.02, fx.dub.width, '', (v) => { fx.dub.width = v; });
-        addSlider('Dub Mix', 0, 1, 0.02, fx.dub.mix, '', (v) => { fx.dub.mix = v; });
+        addSlider('Dub Width', 0.1, 1, 0.01, fx.dub.width, '', (v) => { fx.dub.width = v; });
+        addSlider('Dub Mix', 0, 1, 0.01, fx.dub.mix, '', (v) => { fx.dub.mix = v; });
       } else if (tab === 'gate') {
-        addSlider('Gate Thresh', -80, -15, 1, fx.gate.threshold, 'dB', (v) => { fx.gate.threshold = v; });
-        addSlider('Release', 0.02, 0.6, 0.02, fx.gate.release, 's', (v) => { fx.gate.release = v; });
+        addSlider('Gate Thresh', -80, -15, 0.5, fx.gate.threshold, 'dB', (v) => { fx.gate.threshold = v; });
+        addSlider('Release', 0.02, 0.6, 0.01, fx.gate.release, 's', (v) => { fx.gate.release = v; });
       } else if (tab === 'duck') {
         addSlider('Dly Time', 0.05, 1.0, 0.01, fx.duck.time, 's', (v) => { fx.duck.time = v; });
-        addSlider('Feedback', 0, 0.8, 0.02, fx.duck.feedback, '', (v) => { fx.duck.feedback = v; });
-        addSlider('Duck量', 0, 1, 0.02, fx.duck.duckAmount, '', (v) => { fx.duck.duckAmount = v; });
+        addSlider('Feedback', 0, 0.8, 0.01, fx.duck.feedback, '', (v) => { fx.duck.feedback = v; });
+        addSlider('Duck量', 0, 1, 0.01, fx.duck.duckAmount, '', (v) => { fx.duck.duckAmount = v; });
       } else if (tab === 'rev') {
-        addSlider('Wet', 0, 1, 0.02, fx.rev.wet, '', (v) => { fx.rev.wet = v; });
-        addSlider('Decay', 0.3, 3.5, 0.1, fx.rev.decay, 's', (v) => { fx.rev.decay = v; });
+        addSlider('Wet', 0, 1, 0.01, fx.rev.wet, '', (v) => { fx.rev.wet = v; });
+        addSlider('Decay', 0.3, 3.5, 0.05, fx.rev.decay, 's', (v) => { fx.rev.decay = v; });
       } else if (tab === 'dly') {
-        addSlider('Wet', 0, 0.8, 0.02, fx.dly.wet, '', (v) => { fx.dly.wet = v; });
+        addSlider('Wet', 0, 0.8, 0.01, fx.dly.wet, '', (v) => { fx.dly.wet = v; });
         addSlider('Time', 0.05, 1.0, 0.01, fx.dly.time, 's', (v) => { fx.dly.time = v; });
-        addSlider('Feedback', 0, 0.8, 0.02, fx.dly.feedback, '', (v) => { fx.dly.feedback = v; });
+        addSlider('Feedback', 0, 0.8, 0.01, fx.dly.feedback, '', (v) => { fx.dly.feedback = v; });
       } else if (tab === 'max') {
-        addSlider('MaxGain', 0.5, 2.0, 0.05, fx.max.gain, 'x', (v) => { fx.max.gain = v; });
-        addSlider('Ceiling', -3.0, 0.0, 0.1, fx.max.ceiling, 'dB', (v) => { fx.max.ceiling = v; });
+        addSlider('MaxGain', 0.5, 2.0, 0.02, fx.max.gain, 'x', (v) => { fx.max.gain = v; });
+        addSlider('Ceiling', -3.0, 0.0, 0.05, fx.max.ceiling, 'dB', (v) => { fx.max.ceiling = v; });
       }
     }
 
-    // ==================== iPhone/PC メモリ節約型 .WING 保存 & 読込 ====================
+    // .WING 保存 & 読込
     function float32ChannelToBase64Pcm16(float32Arr) {
       const len = float32Arr.length;
       const pcm16 = new Int16Array(len);
@@ -3533,7 +3800,7 @@
 
       return {
         format: 'WING_DAW_PROJECT',
-        version: '1.15',
+        version: '1.17',
         id: state.projectId,
         name: targetName,
         savedAt: new Date().toLocaleString('ja-JP'),
@@ -3741,7 +4008,7 @@
       }
     }
 
-    // ==================== MP3 書き出し ====================
+    // MP3 書き出し
     function detectAudioBarRange(targetTrackIds = null) {
       const secPerBar = Math.max(0.1, getSecondsPerBar());
       let minStartSec = Infinity;
@@ -3970,7 +4237,7 @@
       }
     }
 
-    // ==================== 画面 & イベント ====================
+    // 画面 & イベントバインド
     function enterDawScreen() {
       document.getElementById('title-screen').style.display = 'none';
       document.getElementById('daw-app').classList.add('active');
@@ -3998,13 +4265,8 @@
     }
 
     function bindEvents() {
-      // 画面へのあらゆる初回タッチ/クリックでiOSオーディオセッションを即座に開放
       const globalUnlockHandler = () => {
         unlockAudioForGestureSync();
-        if (iosSessionUnlocked) {
-          document.removeEventListener('touchstart', globalUnlockHandler, true);
-          document.removeEventListener('pointerdown', globalUnlockHandler, true);
-        }
       };
       document.addEventListener('touchstart', globalUnlockHandler, { capture: true, passive: true });
       document.addEventListener('pointerdown', globalUnlockHandler, { capture: true, passive: true });
@@ -4068,27 +4330,14 @@
       });
 
       document.getElementById('mixer-vol-slider').addEventListener('pointerdown', () => captureUndoSnapshot('音量変更'));
-      document.getElementById('mixer-vol-slider').addEventListener('input', (e) => {
-        if (isOperationLocked) return;
-        const v = parseFloat(e.target.value);
-        const target = getCurrentMixerTarget();
-        if (target.isMaster) {
-          state.masterMixVolume = v;
-        } else if (target.track) {
-          target.track.volume = v;
-          renderTracks();
-        }
-        document.getElementById('mixer-vol-val').textContent = `${Math.round(v * 100)}%`;
-        if (audioCtx) applyAllEffectsToLiveAudio(0.03);
-      });
 
       document.getElementById('btn-fx-power').addEventListener('click', toggleCurrentFxPower);
 
-      document.getElementById('btn-play').addEventListener('click', async () => {
+      document.getElementById('btn-play').addEventListener('click', () => {
         if (isOperationLocked) return;
         unlockAudioForGestureSync();
         if (state.isPlaying) stopPlayback();
-        else await startPlayback(state.playheadSec);
+        else startPlayback(state.playheadSec);
       });
 
       document.getElementById('btn-stop').addEventListener('click', () => {
