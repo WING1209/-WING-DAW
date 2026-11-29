@@ -1097,7 +1097,7 @@
         <button id="close-modal-mic" class="btn-xs" type="button">x</button>
       </div>
       <p style="font-size: 11px; color: var(--text-sub); margin-top: 0;">
-        マイクやオーディオ IF・イヤホンを接続後、「更新」を押して選択してください。
+        マイクやオーディオ IF を接続後、「更新」を押して選択してください。
       </p>
       <div style="margin-bottom: 10px;">
         <label class="mini-label" style="display:block; margin-bottom:4px;">入力デバイス(録音)</label>
@@ -1184,12 +1184,7 @@
     let pendingStopAfterRecordingFinalize = false;
     let introTimers = [];
     let lameScriptPromise = null;
-
-    // iOS出力ルーティング固定用ストリーム & オーディオブリッジ
-    let activeMonitorStream = null;
     let activeRecordingStream = null;
-    let outputAudioEl = null;
-    let mediaStreamDest = null;
 
     function isIOSDevice() {
       return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
@@ -1690,7 +1685,7 @@
       showToast(`「${track.name}」のオートメーションを消去しました`);
     }
 
-    // Web Audio Engine
+    // Web Audio Engine (iOS録音中の他トラック同時再生対応)
     let audioCtx = null;
     let masterInputNode = null;
     let masterEffectControls = null;
@@ -1699,10 +1694,14 @@
     let playStartCtxTime = 0;
     let playStartOffsetSec = 0;
     let lastClickBeatIndex = -1;
-    let mediaRecorder = null;
-    let recChunks = [];
     let recStartTimeSec = 0;
     let recTargetTrackId = null;
+    let scriptRecNode = null;
+    let scriptRecSource = null;
+    let scriptRecSilentGain = null;
+    let pcmLeftChunks = [];
+    let pcmRightChunks = [];
+    let pcmTotalSamples = 0;
 
     const SATURATION_CURVE_TABLE = Array.from({ length: 33 }, (_, idx) => {
       const driveAmount = idx / 32;
@@ -1735,63 +1734,55 @@
     }
 
     async function applySelectedOutputDevice(deviceId) {
-      if (!audioCtx) return false;
-      let applied = false;
-      if (typeof audioCtx.setSinkId === 'function') {
-        try {
-          await audioCtx.setSinkId(deviceId || '');
-          applied = true;
-        } catch (err) {
-          console.warn('AudioContext setSinkId 失敗:', err);
-        }
-      }
-      if (outputAudioEl && typeof outputAudioEl.setSinkId === 'function') {
-        try {
-          await outputAudioEl.setSinkId(deviceId || '');
-          applied = true;
-        } catch (_) {}
-      }
-      return applied;
-    }
-
-    function ensureIOSOutputBridgeElement() {
-      if (!outputAudioEl) {
-        outputAudioEl = document.createElement('audio');
-        outputAudioEl.id = 'wing-ios-output-bridge';
-        outputAudioEl.playsInline = true;
-        outputAudioEl.setAttribute('playsinline', '');
-        outputAudioEl.setAttribute('webkit-playsinline', '');
-        outputAudioEl.autoplay = true;
-        outputAudioEl.muted = false;
-        outputAudioEl.volume = 1.0;
-        outputAudioEl.style.display = 'none';
-        document.body.appendChild(outputAudioEl);
-      }
-      if (mediaStreamDest && outputAudioEl.srcObject !== mediaStreamDest.stream) {
-        outputAudioEl.srcObject = mediaStreamDest.stream;
-      }
-      if (outputAudioEl.srcObject && outputAudioEl.paused) {
-        try { outputAudioEl.play().catch(() => {}); } catch (_) {}
+      if (!audioCtx || typeof audioCtx.setSinkId !== 'function') return false;
+      try {
+        await audioCtx.setSinkId(deviceId || '');
+        return true;
+      } catch (_) {
+        return false;
       }
     }
 
-    async function kickIOSAudioOutputRoute(preferPlayAndRecord = false) {
-      if (isIOSDevice()) {
-        setIOSAudioSessionMode(preferPlayAndRecord || state.isRecording ? 'play-and-record' : 'playback');
+    function resetAudioGraph() {
+      stopAllSources();
+      trackAudioRigs.forEach((rig) => {
+        try { rig.inputNode.disconnect(); } catch (_) {}
+        try { rig.controls.dubLfo.stop(); } catch (_) {}
+      });
+      trackAudioRigs.clear();
+      if (masterEffectControls) {
+        try { masterEffectControls.inputNode.disconnect(); } catch (_) {}
+        try { masterEffectControls.dubLfo.stop(); } catch (_) {}
       }
-      ensureIOSOutputBridgeElement();
-      if (outputAudioEl && outputAudioEl.srcObject) {
-        try {
-          outputAudioEl.muted = false;
-          outputAudioEl.volume = 1.0;
-          await outputAudioEl.play();
-        } catch (_) {}
+      masterEffectControls = null;
+      masterInputNode = null;
+    }
+
+    async function rebuildAudioContextForRecording() {
+      resetAudioGraph();
+      if (audioCtx && audioCtx.state !== 'closed') {
+        try { await audioCtx.close(); } catch (_) {}
       }
+      audioCtx = null;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      audioCtx = new AudioContextClass();
+      if (state.selectedOutputId) {
+        await applySelectedOutputDevice(state.selectedOutputId);
+      }
+      if (audioCtx.state !== 'running') {
+        try { await audioCtx.resume(); } catch (_) {}
+      }
+      ensureAudioEngine();
+      return audioCtx;
     }
 
     function unlockAudioForGestureSync() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
+      if (isIOSDevice() && !state.isRecording) {
+        setIOSAudioSessionMode('playback');
+      }
       if (!audioCtx || audioCtx.state === 'closed') {
         audioCtx = new AudioContextClass();
         if (state.selectedOutputId) {
@@ -1800,9 +1791,6 @@
       }
       if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
         try { audioCtx.resume(); } catch (_) {}
-      }
-      if (outputAudioEl && outputAudioEl.paused) {
-        try { outputAudioEl.play().catch(() => {}); } catch (_) {}
       }
       return audioCtx;
     }
@@ -1813,7 +1801,6 @@
       if (audioCtx.state !== 'running') {
         try { await audioCtx.resume(); } catch (_) {}
       }
-      await kickIOSAudioOutputRoute(state.isRecording || Boolean(activeMonitorStream));
       return audioCtx;
     }
 
@@ -2014,16 +2001,8 @@
       unlockAudioForGestureSync();
       if (!audioCtx) return;
       if (!masterEffectControls) {
-        if (isIOSDevice() && typeof audioCtx.createMediaStreamDestination === 'function') {
-          mediaStreamDest = audioCtx.createMediaStreamDestination();
-          ensureIOSOutputBridgeElement();
-          masterEffectControls = buildEffectChain(audioCtx, mediaStreamDest);
-        } else {
-          masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination);
-        }
+        masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination);
         masterInputNode = masterEffectControls.inputNode;
-      } else if (isIOSDevice() && mediaStreamDest) {
-        ensureIOSOutputBridgeElement();
       }
 
       const activeIds = new Set(state.tracks.map((t) => t.id));
@@ -2096,8 +2075,7 @@
       gain.gain.setValueAtTime(0.14, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
       osc.connect(gain);
-      const clickDest = mediaStreamDest || audioCtx.destination;
-      gain.connect(clickDest);
+      gain.connect(audioCtx.destination);
       osc.start(t);
       osc.stop(t + 0.045);
     }
@@ -2115,13 +2093,16 @@
 
     async function startPlayback(fromSec = state.playheadSec) {
       if (isOperationLocked) return;
+      if (isIOSDevice() && !state.isRecording) {
+        setIOSAudioSessionMode('playback');
+      }
       await resumeAudioContextAsync();
       ensureAudioEngine();
       if (!audioCtx) return;
       stopAllSources();
 
       const anySolo = state.tracks.some((t) => t.solo);
-      const startTime = audioCtx.currentTime + 0.02;
+      const startTime = audioCtx.currentTime + 0.03;
       playStartCtxTime = startTime;
       playStartOffsetSec = fromSec;
       lastClickBeatIndex = -1;
@@ -2171,7 +2152,7 @@
       stopAllSources();
       state.isPlaying = false;
       updateTransportButtons();
-      if (isIOSDevice() && !state.isRecording && !activeMonitorStream) {
+      if (isIOSDevice() && !state.isRecording) {
         setIOSAudioSessionMode('playback');
       }
     }
@@ -2187,14 +2168,27 @@
     }
 
     function releaseRecordingBuffers() {
+      if (scriptRecNode) {
+        scriptRecNode.onaudioprocess = null;
+        try { scriptRecNode.disconnect(); } catch (_) {}
+        scriptRecNode = null;
+      }
+      if (scriptRecSource) {
+        try { scriptRecSource.disconnect(); } catch (_) {}
+        scriptRecSource = null;
+      }
+      if (scriptRecSilentGain) {
+        try { scriptRecSilentGain.disconnect(); } catch (_) {}
+        scriptRecSilentGain = null;
+      }
       stopStreamTracks(activeRecordingStream);
       activeRecordingStream = null;
-      recChunks = [];
-      mediaRecorder = null;
+      pcmLeftChunks = [];
+      pcmRightChunks = [];
+      pcmTotalSamples = 0;
       recTargetTrackId = null;
-      if (isIOSDevice() && !activeMonitorStream) {
+      if (isIOSDevice()) {
         setIOSAudioSessionMode('playback');
-        kickIOSAudioOutputRoute(false);
       }
     }
 
@@ -2213,14 +2207,13 @@
           if (isIOSDevice()) setIOSAudioSessionMode('play-and-record');
           const probeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           stopStreamTracks(probeStream);
-        } catch (_) {
-          // 権限拒否時でも取得可能な範囲で一覧を取得
-        }
+          if (isIOSDevice() && !state.isRecording) setIOSAudioSessionMode('playback');
+        } catch (_) {}
+
         const devices = await navigator.mediaDevices.enumerateDevices();
         const inputs = devices.filter((d) => d.kind === 'audioinput');
         const outputs = devices.filter((d) => d.kind === 'audiooutput');
 
-        // 入力プルダウン
         const inSel = document.getElementById('mic-device-select');
         inSel.innerHTML = '';
         if (inputs.length === 0) {
@@ -2238,7 +2231,6 @@
           });
         }
 
-        // 出力プルダウン
         const outSel = document.getElementById('output-device-select');
         const noteEl = document.getElementById('output-device-note');
         const extBadgeEl = document.getElementById('detected-ext-if-badge');
@@ -2255,7 +2247,7 @@
         if (outputs.length === 0) {
           const opt = document.createElement('option');
           opt.value = '';
-          opt.textContent = '既定の出力デバイス (端末設定に従う)';
+          opt.textContent = '既定の出力デバイス (iOS標準ルート)';
           outSel.appendChild(opt);
         } else {
           outputs.forEach((dev, idx) => {
@@ -2269,7 +2261,7 @@
 
         if (isIOSDevice() || !canSwitchSink) {
           noteEl.textContent =
-            '※iOSではコントロールセンターにUSBオーディオIFが出ない仕様です。外部IFの「USBループバック(Loopback)」をONにするか、IF側のヘッドホン/モニター端子へ接続してください。';
+            '※iOSでは標準メディア出力ルートで外部オーディオIFへ出力します。';
         } else {
           noteEl.textContent = outputs.length > 1 ? `${outputs.length} 件の出力デバイスを検出しました。` : '';
         }
@@ -2280,8 +2272,7 @@
 
     function finalizeRecordingAndApply(resetPlayheadToZeroAfter = false) {
       pendingStopAfterRecordingFinalize = Boolean(resetPlayheadToZeroAfter);
-      if (!mediaRecorder || mediaRecorder.state === 'inactive') {
-        state.isRecording = false;
+      if (!state.isRecording) {
         isFinalizingRecording = false;
         stopPlayback();
         releaseRecordingBuffers();
@@ -2299,11 +2290,76 @@
       setOperationLock(true, '録音データを反映中...', 'トラックへ取り込んでいます。');
 
       try {
-        mediaRecorder.stop();
-      } catch (_) {
+        if (scriptRecNode) {
+          scriptRecNode.onaudioprocess = null;
+          try { scriptRecNode.disconnect(); } catch (_) {}
+          scriptRecNode = null;
+        }
+        if (scriptRecSource) {
+          try { scriptRecSource.disconnect(); } catch (_) {}
+          scriptRecSource = null;
+        }
+        if (scriptRecSilentGain) {
+          try { scriptRecSilentGain.disconnect(); } catch (_) {}
+          scriptRecSilentGain = null;
+        }
+        stopStreamTracks(activeRecordingStream);
+        activeRecordingStream = null;
+        stopAllSources();
+        state.isPlaying = false;
+        updateTransportButtons();
+
+        const recordedTrkId = recTargetTrackId;
+        const recordedStartSec = recStartTimeSec;
+        const sr = (audioCtx && audioCtx.sampleRate) || 48000;
+
+        if (pcmTotalSamples > 0 && audioCtx) {
+          const outBuf = audioCtx.createBuffer(2, pcmTotalSamples, sr);
+          const chL = outBuf.getChannelData(0);
+          const chR = outBuf.getChannelData(1);
+          let offset = 0;
+          for (let i = 0; i < pcmLeftChunks.length; i++) {
+            chL.set(pcmLeftChunks[i], offset);
+            chR.set(pcmRightChunks[i], offset);
+            offset += pcmLeftChunks[i].length;
+          }
+          pcmLeftChunks = [];
+          pcmRightChunks = [];
+          pcmTotalSamples = 0;
+
+          const trk = state.tracks.find((t) => t.id === recordedTrkId) || state.tracks[0];
+          if (trk) {
+            captureUndoSnapshot('録音反映');
+            const clip = {
+              id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name: `録音_${trk.name}`,
+              audioBuffer: outBuf,
+              wavePeaks: null,
+              startSec: recordedStartSec,
+              offsetSec: 0,
+              durationSec: outBuf.duration,
+              pitchSemitone: 0
+            };
+            trk.clips.push(clip);
+            state.selectedClipId = clip.id;
+            state.selectedTrackId = trk.id;
+            adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
+            renderTracks(true);
+            showToast(`「${trk.name}」へ録音を反映しました`);
+          }
+        } else {
+          showToast('音声データが記録されませんでした');
+        }
+      } catch (err) {
+        alert('録音反映エラー: ' + (err && err.message ? err.message : String(err)));
+      } finally {
         releaseRecordingBuffers();
         isFinalizingRecording = false;
         setOperationLock(false);
+        if (pendingStopAfterRecordingFinalize) {
+          pendingStopAfterRecordingFinalize = false;
+          setPlayhead(0, true);
+        }
       }
     }
 
@@ -2314,94 +2370,83 @@
         return;
       }
 
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert(
+          '現在の開き方（' + location.protocol + '）ではiPhoneがマイク機能を無効化しています。\n' +
+          '必ず「https://」のURLで開いてください。'
+        );
+        return;
+      }
+
       const targetTrack = state.tracks.find((t) => t.id === state.recArmedTrackId) || state.tracks[0];
       if (!targetTrack) return;
       state.recArmedTrackId = targetTrack.id;
 
       try {
+        stopPlayback();
         releaseRecordingBuffers();
-        await kickIOSAudioOutputRoute(true);
-        await resumeAudioContextAsync();
-        ensureAudioEngine();
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            deviceId: state.selectedMicId ? { exact: state.selectedMicId } : undefined,
+        if (isIOSDevice()) {
+          setIOSAudioSessionMode('play-and-record');
+        }
+
+        // 先にマイクを取得してiOSのPlayAndRecordセッションを確定させる
+        let stream = null;
+        try {
+          const audioConstraints = {
             echoCancellation: false,
             noiseSuppression: false,
             autoGainControl: false
+          };
+          if (state.selectedMicId) {
+            audioConstraints.deviceId = { ideal: state.selectedMicId };
           }
-        });
+          stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+        } catch (_) {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
+        // マイク確定後のセッション上でAudioContextを再構築し、他トラック再生音の出力ルートを確実に開く
+        await rebuildAudioContextForRecording();
+        if (!audioCtx) throw new Error('AudioContextの初期化に失敗しました');
+
         activeRecordingStream = stream;
-        recChunks = [];
-        mediaRecorder = new MediaRecorder(stream);
         recTargetTrackId = targetTrack.id;
         recStartTimeSec = state.playheadSec;
+        pcmLeftChunks = [];
+        pcmRightChunks = [];
+        pcmTotalSamples = 0;
 
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recChunks.push(e.data);
+        scriptRecSource = audioCtx.createMediaStreamSource(stream);
+        scriptRecNode = audioCtx.createScriptProcessor(4096, 2, 2);
+        scriptRecSilentGain = audioCtx.createGain();
+        scriptRecSilentGain.gain.value = 0;
+
+        scriptRecNode.onaudioprocess = (e) => {
+          if (!state.isRecording) return;
+          const inBuf = e.inputBuffer;
+          const left = new Float32Array(inBuf.getChannelData(0));
+          const right = inBuf.numberOfChannels > 1
+            ? new Float32Array(inBuf.getChannelData(1))
+            : new Float32Array(left);
+          pcmLeftChunks.push(left);
+          pcmRightChunks.push(right);
+          pcmTotalSamples += left.length;
         };
 
-        mediaRecorder.onstop = async () => {
-          stopStreamTracks(stream);
-          if (activeRecordingStream === stream) activeRecordingStream = null;
-          stopAllSources();
-          state.isPlaying = false;
-          updateTransportButtons();
+        scriptRecSource.connect(scriptRecNode);
+        scriptRecNode.connect(scriptRecSilentGain);
+        scriptRecSilentGain.connect(audioCtx.destination);
 
-          const recordedTrkId = recTargetTrackId;
-          const recordedStartSec = recStartTimeSec;
-          const mimeType = (mediaRecorder && mediaRecorder.mimeType) || 'audio/webm';
-
-          try {
-            const blob = new Blob(recChunks, { type: mimeType });
-            recChunks = [];
-            const arrBuf = await blob.arrayBuffer();
-            const decoded = await decodeArrayBufferToAudioBuffer(audioCtx, arrBuf);
-            const trk = state.tracks.find((t) => t.id === recordedTrkId) || state.tracks[0];
-            if (trk && decoded) {
-              captureUndoSnapshot('録音反映');
-              const clip = {
-                id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                name: `録音_${trk.name}`,
-                audioBuffer: decoded,
-                wavePeaks: null,
-                startSec: recordedStartSec,
-                offsetSec: 0,
-                durationSec: decoded.duration,
-                pitchSemitone: 0
-              };
-              trk.clips.push(clip);
-              state.selectedClipId = clip.id;
-              state.selectedTrackId = trk.id;
-              adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
-              renderTracks(true);
-              showToast(`「${trk.name}」へ録音を反映しました`);
-            }
-          } catch (_) {
-            showToast('録音データの反映に失敗しました');
-          } finally {
-            releaseRecordingBuffers();
-            isFinalizingRecording = false;
-            setOperationLock(false);
-            if (pendingStopAfterRecordingFinalize) {
-              pendingStopAfterRecordingFinalize = false;
-              setPlayhead(0, true);
-            }
-          }
-        };
-
-        mediaRecorder.start();
         state.isRecording = true;
-        await kickIOSAudioOutputRoute(true);
         await startPlayback(state.playheadSec);
         showToast(`「${targetTrack.name}」に録音開始`);
-      } catch (_) {
+      } catch (err) {
         releaseRecordingBuffers();
         state.isRecording = false;
         isFinalizingRecording = false;
         setOperationLock(false);
-        showToast('マイクまたは録音の許可を確認してください');
+        alert('録音エラー詳細:\n' + (err && err.name ? err.name + ': ' + err.message : String(err)));
       }
     }
 
@@ -3984,7 +4029,6 @@
     function bindEvents() {
       document.addEventListener('pointerdown', unlockAudioForGestureSync, { capture: true, passive: true });
 
-      // PC マウス押下時の視覚フィードバックを即座に付与
       document.addEventListener('pointerdown', (e) => {
         const btn = e.target.closest('button');
         if (btn) btn.classList.add('is-pressed');
@@ -4085,30 +4129,12 @@
         state.selectedMicId = document.getElementById('mic-device-select').value;
         state.selectedOutputId = document.getElementById('output-device-select').value;
 
-        if (isIOSDevice()) {
-          setIOSAudioSessionMode(state.selectedMicId ? 'play-and-record' : 'playback');
+        if (isIOSDevice() && !state.isRecording) {
+          setIOSAudioSessionMode('playback');
         }
 
         unlockAudioForGestureSync();
         ensureAudioEngine();
-
-        stopStreamTracks(activeMonitorStream);
-        activeMonitorStream = null;
-
-        try {
-          if (state.selectedMicId) {
-            activeMonitorStream = await navigator.mediaDevices.getUserMedia({
-              audio: {
-                deviceId: { exact: state.selectedMicId },
-                echoCancellation: false,
-                noiseSuppression: false,
-                autoGainControl: false
-              }
-            });
-          }
-        } catch (err) {
-          console.warn('入力デバイスの固定に失敗:', err);
-        }
 
         const switched = await applySelectedOutputDevice(state.selectedOutputId);
 
@@ -4119,8 +4145,6 @@
           } catch (_) {}
         }
 
-        await kickIOSAudioOutputRoute(Boolean(activeMonitorStream));
-
         if (state.isPlaying) {
           await startPlayback(state.playheadSec);
         }
@@ -4128,8 +4152,6 @@
         document.getElementById('modal-mic').classList.remove('open');
         if (switched) {
           showToast('入力・出力デバイスを反映しました');
-        } else if (isIOSDevice()) {
-          showToast('iOSルートを再適用しました（出力はIFの端子またはIFのLoopbackをご確認ください）');
         } else {
           showToast('入力デバイスを設定しました');
         }
