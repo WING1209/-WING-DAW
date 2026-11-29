@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>【WING】 Digital Audio Workstation Ver2.1</title>
+  <title>【WING】 Digital Audio Workstation Ver3.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -946,7 +946,7 @@
 
   <!-- タイトル画面 -->
   <section id="title-screen" aria-label="タイトル画面">
-    <div class="fc-ver-badge">Ver2.1</div>
+    <div class="fc-ver-badge">Ver3.0</div>
     <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
     <div class="fc-frame">
       <div class="fc-wing-pill">【WING】</div>
@@ -983,7 +983,7 @@
   <!-- DAW メインアプリ -->
   <div id="daw-app">
     <header class="top-bar">
-      <span class="brand-mini">【WING】 DAW</span>
+      <span class="brand-mini">【WING】 DAW Ver3.0</span>
       <div class="tool-group">
         <button id="btn-play" class="primary btn-xs" type="button">▶ 再生</button>
         <button id="btn-stop" class="btn-xs" type="button">■ 停止</button>
@@ -1169,6 +1169,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
+    const APP_VERSION = '3.0';
     const FX_KEYS = ['eq', 'comp', 'sibil', 'sat', 'dub', 'gate', 'duck', 'rev', 'dly', 'max'];
     const FX_LABELS = {
       eq: 'EQ', comp: 'COMP', sibil: 'Sibil', sat: 'Sat', dub: 'Dub',
@@ -1188,16 +1189,22 @@
     let introTimers = [];
     let lameScriptPromise = null;
     let activeRecordingStream = null;
+    let iosSessionLockedToDuplex = false;
 
     function isIOSDevice() {
       return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
-    function setIOSAudioSessionMode(mode) {
+    // iOSでは一度 play-and-record を有効化したら playback に戻さない（セッション再初期化による無音化を防止）
+    function ensureIOSDuplexAudioSession() {
+      if (!isIOSDevice()) return;
       try {
         if (navigator.audioSession && typeof navigator.audioSession.type === 'string') {
-          navigator.audioSession.type = mode;
+          if (navigator.audioSession.type !== 'play-and-record') {
+            navigator.audioSession.type = 'play-and-record';
+          }
+          iosSessionLockedToDuplex = true;
         }
       } catch (_) {}
     }
@@ -1526,7 +1533,7 @@
       syncInspectorUI(true);
       renderTracks(true);
       updateUndoButtonState();
-      showToast(snap.label ? `1つ前に戻しました (${snap.label})` : '1つ前に戻しました');
+      showToast(snap.label ? `1つ前の作業に戻しました (${snap.label})` : '1つ前の作業に戻しました');
     }
 
     function getNextTrackNumber() {
@@ -1688,11 +1695,12 @@
       showToast(`「${track.name}」のオートメーションを消去しました`);
     }
 
-    // Web Audio Engine (iOS録音中の他トラック同時再生・メディア出力ルーティング維持対応)
+    // Web Audio Engine (iOS Safari 同時録音・他トラック再生・常時メディア出力ルーティング対応)
     let audioCtx = null;
     let masterInputNode = null;
     let masterEffectControls = null;
     let iosStreamDestNode = null;
+    let iosAudioElementStarted = false;
     const trackAudioRigs = new Map();
     let activeSourceNodes = [];
     let playStartCtxTime = 0;
@@ -1747,96 +1755,50 @@
       }
     }
 
-    function stopIOSMediaRouteElement() {
-      const el = document.getElementById('ios-route-audio');
-      if (!el) return;
-      try { el.pause(); } catch (_) {}
-      try { el.srcObject = null; } catch (_) {}
-      iosStreamDestNode = null;
-    }
-
-    function startIOSMediaRouteElement(ctx, sourceNode) {
-      if (!isIOSDevice() || !ctx || !sourceNode) return false;
-      const el = document.getElementById('ios-route-audio');
-      if (!el || typeof ctx.createMediaStreamDestination !== 'function') return false;
-      try {
-        if (!iosStreamDestNode) {
-          iosStreamDestNode = ctx.createMediaStreamDestination();
-        }
-        sourceNode.connect(iosStreamDestNode);
-        if (el.srcObject !== iosStreamDestNode.stream) {
-          el.srcObject = iosStreamDestNode.stream;
-        }
-        el.muted = false;
-        el.volume = 1.0;
-        const p = el.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-        return true;
-      } catch (_) {
-        return false;
-      }
-    }
-
-    function resetAudioGraph() {
-      stopAllSources();
-      stopIOSMediaRouteElement();
-      trackAudioRigs.forEach((rig) => {
-        try { rig.inputNode.disconnect(); } catch (_) {}
-        try { rig.controls.dubLfo.stop(); } catch (_) {}
-      });
-      trackAudioRigs.clear();
-      if (masterEffectControls) {
-        try { masterEffectControls.inputNode.disconnect(); } catch (_) {}
-        try { masterEffectControls.dubLfo.stop(); } catch (_) {}
-      }
-      masterEffectControls = null;
-      masterInputNode = null;
-    }
-
-    async function rebuildAudioContextForRecording(preferredSampleRate = 48000) {
-      resetAudioGraph();
-      if (audioCtx && audioCtx.state !== 'closed') {
-        try { await audioCtx.close(); } catch (_) {}
-      }
-      audioCtx = null;
-
-      // iOS SafariのAVAudioSession切替完了を待つ
-      await yieldToMainThread(260);
-
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return null;
-
-      try {
-        audioCtx = new AudioContextClass({ sampleRate: preferredSampleRate });
-      } catch (_) {
-        audioCtx = new AudioContextClass();
-      }
-
-      if (state.selectedOutputId) {
-        await applySelectedOutputDevice(state.selectedOutputId);
-      }
-      if (audioCtx.state !== 'running') {
-        try { await audioCtx.resume(); } catch (_) {}
-      }
-      ensureAudioEngine();
-      return audioCtx;
-    }
-
+    // ユーザージェスチャー同期でAudioContextとiOSメディアルートをロック解除
     function unlockAudioForGestureSync() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
-      if (isIOSDevice() && !state.isRecording) {
-        setIOSAudioSessionMode('playback');
-      }
+
       if (!audioCtx || audioCtx.state === 'closed') {
-        audioCtx = new AudioContextClass();
+        try {
+          audioCtx = isIOSDevice()
+            ? new AudioContextClass({ sampleRate: 48000 })
+            : new AudioContextClass();
+        } catch (_) {
+          audioCtx = new AudioContextClass();
+        }
         if (state.selectedOutputId) {
           applySelectedOutputDevice(state.selectedOutputId);
         }
       }
+
       if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
         try { audioCtx.resume(); } catch (_) {}
       }
+
+      if (isIOSDevice() && !iosAudioElementStarted && typeof audioCtx.createMediaStreamDestination === 'function') {
+        const el = document.getElementById('ios-route-audio');
+        if (el) {
+          try {
+            if (!iosStreamDestNode) {
+              iosStreamDestNode = audioCtx.createMediaStreamDestination();
+            }
+            if (el.srcObject !== iosStreamDestNode.stream) {
+              el.srcObject = iosStreamDestNode.stream;
+            }
+            el.muted = false;
+            el.volume = 1.0;
+            const p = el.play();
+            if (p && typeof p.then === 'function') {
+              p.then(() => { iosAudioElementStarted = true; }).catch(() => {});
+            } else {
+              iosAudioElementStarted = true;
+            }
+          } catch (_) {}
+        }
+      }
+
       return audioCtx;
     }
 
@@ -2047,19 +2009,14 @@
     function ensureAudioEngine() {
       unlockAudioForGestureSync();
       if (!audioCtx) return;
+
       if (!masterEffectControls) {
-        // iOS録音中はHTMLAudioElement経由でメディア出力ルートへ流すことでレシーバー落ちと無音を防ぐ
-        const useIOSMediaRoute = isIOSDevice() && state.isRecording;
-        masterEffectControls = buildEffectChain(
-          audioCtx,
-          useIOSMediaRoute ? null : audioCtx.destination
-        );
+        masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination);
         masterInputNode = masterEffectControls.inputNode;
-        if (useIOSMediaRoute) {
-          const routed = startIOSMediaRouteElement(audioCtx, masterEffectControls.limiter);
-          if (!routed) {
-            masterEffectControls.limiter.connect(audioCtx.destination);
-          }
+        if (isIOSDevice() && iosStreamDestNode) {
+          try {
+            masterEffectControls.limiter.connect(iosStreamDestNode);
+          } catch (_) {}
         }
       }
 
@@ -2133,8 +2090,10 @@
       gain.gain.setValueAtTime(0.14, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
       osc.connect(gain);
-      if (iosStreamDestNode) gain.connect(iosStreamDestNode);
-      else gain.connect(audioCtx.destination);
+      gain.connect(audioCtx.destination);
+      if (isIOSDevice() && iosStreamDestNode) {
+        try { gain.connect(iosStreamDestNode); } catch (_) {}
+      }
       osc.start(t);
       osc.stop(t + 0.045);
     }
@@ -2152,9 +2111,6 @@
 
     async function startPlayback(fromSec = state.playheadSec) {
       if (isOperationLocked) return;
-      if (isIOSDevice() && !state.isRecording) {
-        setIOSAudioSessionMode('playback');
-      }
       await resumeAudioContextAsync();
       ensureAudioEngine();
       if (!audioCtx) return;
@@ -2211,11 +2167,6 @@
       stopAllSources();
       state.isPlaying = false;
       updateTransportButtons();
-      if (isIOSDevice() && !state.isRecording) {
-        stopIOSMediaRouteElement();
-        resetAudioGraph();
-        setIOSAudioSessionMode('playback');
-      }
     }
 
     // 録音 & 入出力デバイス取得処理
@@ -2248,11 +2199,6 @@
       pcmRightChunks = [];
       pcmTotalSamples = 0;
       recTargetTrackId = null;
-      if (isIOSDevice()) {
-        stopIOSMediaRouteElement();
-        resetAudioGraph();
-        setIOSAudioSessionMode('playback');
-      }
     }
 
     function looksLikeExternalAudioInterface(label = '') {
@@ -2267,10 +2213,9 @@
           return;
         }
         try {
-          if (isIOSDevice()) setIOSAudioSessionMode('play-and-record');
+          ensureIOSDuplexAudioSession();
           const probeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           stopStreamTracks(probeStream);
-          if (isIOSDevice() && !state.isRecording) setIOSAudioSessionMode('playback');
         } catch (_) {}
 
         const devices = await navigator.mediaDevices.enumerateDevices();
@@ -2446,14 +2391,13 @@
       state.recArmedTrackId = targetTrack.id;
 
       try {
+        // タップと完全同期でiOSのplay-and-recordとAudioContextをロック解除（setTimeout待機は一切入れない）
+        ensureIOSDuplexAudioSession();
+        unlockAudioForGestureSync();
+        ensureAudioEngine();
         stopPlayback();
         releaseRecordingBuffers();
 
-        if (isIOSDevice()) {
-          setIOSAudioSessionMode('play-and-record');
-        }
-
-        // 先にマイクを取得してiOSのPlayAndRecordセッションを確定させる
         let stream = null;
         try {
           const audioConstraints = {
@@ -2469,14 +2413,21 @@
           stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         }
 
-        const micTrack = stream.getAudioTracks()[0];
-        const micSettings = (micTrack && typeof micTrack.getSettings === 'function') ? micTrack.getSettings() : {};
-        const hwSampleRate = micSettings.sampleRate || 48000;
-
-        // 録音フラグを立てた状態で260ms待機後にAudioContextを再構築し、iOSのメディア出力ルートを確立
-        state.isRecording = true;
-        await rebuildAudioContextForRecording(hwSampleRate);
+        // getUserMedia後にiOSがAudioContextを一時サスペンドした場合に即復帰
+        await resumeAudioContextAsync();
+        ensureAudioEngine();
         if (!audioCtx) throw new Error('AudioContextの初期化に失敗しました');
+
+        if (isIOSDevice()) {
+          const el = document.getElementById('ios-route-audio');
+          if (el) {
+            try {
+              el.muted = false;
+              el.volume = 1.0;
+              await el.play();
+            } catch (_) {}
+          }
+        }
 
         activeRecordingStream = stream;
         recTargetTrackId = targetTrack.id;
@@ -2506,6 +2457,7 @@
         scriptRecNode.connect(scriptRecSilentGain);
         scriptRecSilentGain.connect(audioCtx.destination);
 
+        state.isRecording = true;
         await startPlayback(state.playheadSec);
         showToast(`「${targetTrack.name}」に録音開始`);
       } catch (err) {
@@ -3691,7 +3643,7 @@
       }
       return {
         format: 'WING_DAW_PROJECT',
-        version: '2.1',
+        version: APP_VERSION,
         id: state.projectId,
         name: targetName,
         bpm: state.bpm,
@@ -4195,10 +4147,6 @@
       document.getElementById('btn-save-mic-choice').addEventListener('click', async () => {
         state.selectedMicId = document.getElementById('mic-device-select').value;
         state.selectedOutputId = document.getElementById('output-device-select').value;
-
-        if (isIOSDevice() && !state.isRecording) {
-          setIOSAudioSessionMode('playback');
-        }
 
         unlockAudioForGestureSync();
         ensureAudioEngine();
