@@ -1097,7 +1097,7 @@
         <button id="close-modal-mic" class="btn-xs" type="button">x</button>
       </div>
       <p style="font-size: 11px; color: var(--text-sub); margin-top: 0;">
-        マイクやオーディオ IF・イヤホンを接続後、「更新」を押して選択してください。
+        マイクやオーディオ IF を接続後、「更新」を押して選択してください。
       </p>
       <div style="margin-bottom: 10px;">
         <label class="mini-label" style="display:block; margin-bottom:4px;">入力デバイス(録音)</label>
@@ -1184,12 +1184,7 @@
     let pendingStopAfterRecordingFinalize = false;
     let introTimers = [];
     let lameScriptPromise = null;
-
-    // iOS出力ルーティング固定用ストリーム & オーディオブリッジ
-    let activeMonitorStream = null;
     let activeRecordingStream = null;
-    let outputAudioEl = null;
-    let mediaStreamDest = null;
 
     function isIOSDevice() {
       return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
@@ -1690,7 +1685,7 @@
       showToast(`「${track.name}」のオートメーションを消去しました`);
     }
 
-    // Web Audio Engine
+    // Web Audio Engine (YouTube同様の直接メディア出力ルートを採用)
     let audioCtx = null;
     let masterInputNode = null;
     let masterEffectControls = null;
@@ -1735,63 +1730,22 @@
     }
 
     async function applySelectedOutputDevice(deviceId) {
-      if (!audioCtx) return false;
-      let applied = false;
-      if (typeof audioCtx.setSinkId === 'function') {
-        try {
-          await audioCtx.setSinkId(deviceId || '');
-          applied = true;
-        } catch (err) {
-          console.warn('AudioContext setSinkId 失敗:', err);
-        }
-      }
-      if (outputAudioEl && typeof outputAudioEl.setSinkId === 'function') {
-        try {
-          await outputAudioEl.setSinkId(deviceId || '');
-          applied = true;
-        } catch (_) {}
-      }
-      return applied;
-    }
-
-    function ensureIOSOutputBridgeElement() {
-      if (!outputAudioEl) {
-        outputAudioEl = document.createElement('audio');
-        outputAudioEl.id = 'wing-ios-output-bridge';
-        outputAudioEl.playsInline = true;
-        outputAudioEl.setAttribute('playsinline', '');
-        outputAudioEl.setAttribute('webkit-playsinline', '');
-        outputAudioEl.autoplay = true;
-        outputAudioEl.muted = false;
-        outputAudioEl.volume = 1.0;
-        outputAudioEl.style.display = 'none';
-        document.body.appendChild(outputAudioEl);
-      }
-      if (mediaStreamDest && outputAudioEl.srcObject !== mediaStreamDest.stream) {
-        outputAudioEl.srcObject = mediaStreamDest.stream;
-      }
-      if (outputAudioEl.srcObject && outputAudioEl.paused) {
-        try { outputAudioEl.play().catch(() => {}); } catch (_) {}
-      }
-    }
-
-    async function kickIOSAudioOutputRoute(preferPlayAndRecord = false) {
-      if (isIOSDevice()) {
-        setIOSAudioSessionMode(preferPlayAndRecord || state.isRecording ? 'play-and-record' : 'playback');
-      }
-      ensureIOSOutputBridgeElement();
-      if (outputAudioEl && outputAudioEl.srcObject) {
-        try {
-          outputAudioEl.muted = false;
-          outputAudioEl.volume = 1.0;
-          await outputAudioEl.play();
-        } catch (_) {}
+      if (!audioCtx || typeof audioCtx.setSinkId !== 'function') return false;
+      try {
+        await audioCtx.setSinkId(deviceId || '');
+        return true;
+      } catch (err) {
+        console.warn('AudioContext setSinkId 失敗:', err);
+        return false;
       }
     }
 
     function unlockAudioForGestureSync() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
+      if (isIOSDevice() && !state.isRecording) {
+        setIOSAudioSessionMode('playback');
+      }
       if (!audioCtx || audioCtx.state === 'closed') {
         audioCtx = new AudioContextClass();
         if (state.selectedOutputId) {
@@ -1800,9 +1754,6 @@
       }
       if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
         try { audioCtx.resume(); } catch (_) {}
-      }
-      if (outputAudioEl && outputAudioEl.paused) {
-        try { outputAudioEl.play().catch(() => {}); } catch (_) {}
       }
       return audioCtx;
     }
@@ -1813,7 +1764,6 @@
       if (audioCtx.state !== 'running') {
         try { await audioCtx.resume(); } catch (_) {}
       }
-      await kickIOSAudioOutputRoute(state.isRecording || Boolean(activeMonitorStream));
       return audioCtx;
     }
 
@@ -2014,16 +1964,8 @@
       unlockAudioForGestureSync();
       if (!audioCtx) return;
       if (!masterEffectControls) {
-        if (isIOSDevice() && typeof audioCtx.createMediaStreamDestination === 'function') {
-          mediaStreamDest = audioCtx.createMediaStreamDestination();
-          ensureIOSOutputBridgeElement();
-          masterEffectControls = buildEffectChain(audioCtx, mediaStreamDest);
-        } else {
-          masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination);
-        }
+        masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination);
         masterInputNode = masterEffectControls.inputNode;
-      } else if (isIOSDevice() && mediaStreamDest) {
-        ensureIOSOutputBridgeElement();
       }
 
       const activeIds = new Set(state.tracks.map((t) => t.id));
@@ -2096,8 +2038,7 @@
       gain.gain.setValueAtTime(0.14, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
       osc.connect(gain);
-      const clickDest = mediaStreamDest || audioCtx.destination;
-      gain.connect(clickDest);
+      gain.connect(audioCtx.destination);
       osc.start(t);
       osc.stop(t + 0.045);
     }
@@ -2115,6 +2056,9 @@
 
     async function startPlayback(fromSec = state.playheadSec) {
       if (isOperationLocked) return;
+      if (isIOSDevice() && !state.isRecording) {
+        setIOSAudioSessionMode('playback');
+      }
       await resumeAudioContextAsync();
       ensureAudioEngine();
       if (!audioCtx) return;
@@ -2171,7 +2115,7 @@
       stopAllSources();
       state.isPlaying = false;
       updateTransportButtons();
-      if (isIOSDevice() && !state.isRecording && !activeMonitorStream) {
+      if (isIOSDevice() && !state.isRecording) {
         setIOSAudioSessionMode('playback');
       }
     }
@@ -2192,9 +2136,8 @@
       recChunks = [];
       mediaRecorder = null;
       recTargetTrackId = null;
-      if (isIOSDevice() && !activeMonitorStream) {
+      if (isIOSDevice()) {
         setIOSAudioSessionMode('playback');
-        kickIOSAudioOutputRoute(false);
       }
     }
 
@@ -2213,6 +2156,7 @@
           if (isIOSDevice()) setIOSAudioSessionMode('play-and-record');
           const probeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           stopStreamTracks(probeStream);
+          if (isIOSDevice() && !state.isRecording) setIOSAudioSessionMode('playback');
         } catch (_) {
           // 権限拒否時でも取得可能な範囲で一覧を取得
         }
@@ -2255,7 +2199,7 @@
         if (outputs.length === 0) {
           const opt = document.createElement('option');
           opt.value = '';
-          opt.textContent = '既定の出力デバイス (端末設定に従う)';
+          opt.textContent = '既定の出力デバイス (iOS標準ルート)';
           outSel.appendChild(opt);
         } else {
           outputs.forEach((dev, idx) => {
@@ -2269,7 +2213,7 @@
 
         if (isIOSDevice() || !canSwitchSink) {
           noteEl.textContent =
-            '※iOSではコントロールセンターにUSBオーディオIFが出ない仕様です。外部IFの「USBループバック(Loopback)」をONにするか、IF側のヘッドホン/モニター端子へ接続してください。';
+            '※iOSでは標準メディア出力ルートで外部オーディオIFへ出力します（マイクは録音開始時のみ有効化されます）。';
         } else {
           noteEl.textContent = outputs.length > 1 ? `${outputs.length} 件の出力デバイスを検出しました。` : '';
         }
@@ -2320,13 +2264,17 @@
 
       try {
         releaseRecordingBuffers();
-        await kickIOSAudioOutputRoute(true);
+        if (isIOSDevice()) {
+          setIOSAudioSessionMode('play-and-record');
+        }
         await resumeAudioContextAsync();
         ensureAudioEngine();
 
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             deviceId: state.selectedMicId ? { exact: state.selectedMicId } : undefined,
+            channelCount: { ideal: 2 },
+            sampleRate: { ideal: 48000 },
             echoCancellation: false,
             noiseSuppression: false,
             autoGainControl: false
@@ -2393,7 +2341,6 @@
 
         mediaRecorder.start();
         state.isRecording = true;
-        await kickIOSAudioOutputRoute(true);
         await startPlayback(state.playheadSec);
         showToast(`「${targetTrack.name}」に録音開始`);
       } catch (_) {
@@ -4085,30 +4032,12 @@
         state.selectedMicId = document.getElementById('mic-device-select').value;
         state.selectedOutputId = document.getElementById('output-device-select').value;
 
-        if (isIOSDevice()) {
-          setIOSAudioSessionMode(state.selectedMicId ? 'play-and-record' : 'playback');
+        if (isIOSDevice() && !state.isRecording) {
+          setIOSAudioSessionMode('playback');
         }
 
         unlockAudioForGestureSync();
         ensureAudioEngine();
-
-        stopStreamTracks(activeMonitorStream);
-        activeMonitorStream = null;
-
-        try {
-          if (state.selectedMicId) {
-            activeMonitorStream = await navigator.mediaDevices.getUserMedia({
-              audio: {
-                deviceId: { exact: state.selectedMicId },
-                echoCancellation: false,
-                noiseSuppression: false,
-                autoGainControl: false
-              }
-            });
-          }
-        } catch (err) {
-          console.warn('入力デバイスの固定に失敗:', err);
-        }
 
         const switched = await applySelectedOutputDevice(state.selectedOutputId);
 
@@ -4119,8 +4048,6 @@
           } catch (_) {}
         }
 
-        await kickIOSAudioOutputRoute(Boolean(activeMonitorStream));
-
         if (state.isPlaying) {
           await startPlayback(state.playheadSec);
         }
@@ -4128,8 +4055,6 @@
         document.getElementById('modal-mic').classList.remove('open');
         if (switched) {
           showToast('入力・出力デバイスを反映しました');
-        } else if (isIOSDevice()) {
-          showToast('iOSルートを再適用しました（出力はIFの端子またはIFのLoopbackをご確認ください）');
         } else {
           showToast('入力デバイスを設定しました');
         }
