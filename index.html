@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>【WING】 Digital Audio Workstation Ver2.2</title>
+  <title>【WING】 Digital Audio Workstation Ver2.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -1685,7 +1685,7 @@
       showToast(`「${track.name}」のオートメーションを消去しました`);
     }
 
-    // Web Audio Engine (YouTube同様の直接メディア出力ルートを採用)
+    // Web Audio Engine (iOS直接出力・直接PCM録音対応)
     let audioCtx = null;
     let masterInputNode = null;
     let masterEffectControls = null;
@@ -1694,10 +1694,14 @@
     let playStartCtxTime = 0;
     let playStartOffsetSec = 0;
     let lastClickBeatIndex = -1;
-    let mediaRecorder = null;
-    let recChunks = [];
     let recStartTimeSec = 0;
     let recTargetTrackId = null;
+    let scriptRecNode = null;
+    let scriptRecSource = null;
+    let scriptRecSilentGain = null;
+    let pcmLeftChunks = [];
+    let pcmRightChunks = [];
+    let pcmTotalSamples = 0;
 
     const SATURATION_CURVE_TABLE = Array.from({ length: 33 }, (_, idx) => {
       const driveAmount = idx / 32;
@@ -1734,8 +1738,7 @@
       try {
         await audioCtx.setSinkId(deviceId || '');
         return true;
-      } catch (err) {
-        console.warn('AudioContext setSinkId 失敗:', err);
+      } catch (_) {
         return false;
       }
     }
@@ -2131,10 +2134,24 @@
     }
 
     function releaseRecordingBuffers() {
+      if (scriptRecNode) {
+        scriptRecNode.onaudioprocess = null;
+        try { scriptRecNode.disconnect(); } catch (_) {}
+        scriptRecNode = null;
+      }
+      if (scriptRecSource) {
+        try { scriptRecSource.disconnect(); } catch (_) {}
+        scriptRecSource = null;
+      }
+      if (scriptRecSilentGain) {
+        try { scriptRecSilentGain.disconnect(); } catch (_) {}
+        scriptRecSilentGain = null;
+      }
       stopStreamTracks(activeRecordingStream);
       activeRecordingStream = null;
-      recChunks = [];
-      mediaRecorder = null;
+      pcmLeftChunks = [];
+      pcmRightChunks = [];
+      pcmTotalSamples = 0;
       recTargetTrackId = null;
       if (isIOSDevice()) {
         setIOSAudioSessionMode('playback');
@@ -2157,14 +2174,12 @@
           const probeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           stopStreamTracks(probeStream);
           if (isIOSDevice() && !state.isRecording) setIOSAudioSessionMode('playback');
-        } catch (_) {
-          // 権限拒否時でも取得可能な範囲で一覧を取得
-        }
+        } catch (_) {}
+
         const devices = await navigator.mediaDevices.enumerateDevices();
         const inputs = devices.filter((d) => d.kind === 'audioinput');
         const outputs = devices.filter((d) => d.kind === 'audiooutput');
 
-        // 入力プルダウン
         const inSel = document.getElementById('mic-device-select');
         inSel.innerHTML = '';
         if (inputs.length === 0) {
@@ -2182,7 +2197,6 @@
           });
         }
 
-        // 出力プルダウン
         const outSel = document.getElementById('output-device-select');
         const noteEl = document.getElementById('output-device-note');
         const extBadgeEl = document.getElementById('detected-ext-if-badge');
@@ -2224,8 +2238,7 @@
 
     function finalizeRecordingAndApply(resetPlayheadToZeroAfter = false) {
       pendingStopAfterRecordingFinalize = Boolean(resetPlayheadToZeroAfter);
-      if (!mediaRecorder || mediaRecorder.state === 'inactive') {
-        state.isRecording = false;
+      if (!state.isRecording) {
         isFinalizingRecording = false;
         stopPlayback();
         releaseRecordingBuffers();
@@ -2243,11 +2256,76 @@
       setOperationLock(true, '録音データを反映中...', 'トラックへ取り込んでいます。');
 
       try {
-        mediaRecorder.stop();
-      } catch (_) {
+        if (scriptRecNode) {
+          scriptRecNode.onaudioprocess = null;
+          try { scriptRecNode.disconnect(); } catch (_) {}
+          scriptRecNode = null;
+        }
+        if (scriptRecSource) {
+          try { scriptRecSource.disconnect(); } catch (_) {}
+          scriptRecSource = null;
+        }
+        if (scriptRecSilentGain) {
+          try { scriptRecSilentGain.disconnect(); } catch (_) {}
+          scriptRecSilentGain = null;
+        }
+        stopStreamTracks(activeRecordingStream);
+        activeRecordingStream = null;
+        stopAllSources();
+        state.isPlaying = false;
+        updateTransportButtons();
+
+        const recordedTrkId = recTargetTrackId;
+        const recordedStartSec = recStartTimeSec;
+        const sr = (audioCtx && audioCtx.sampleRate) || 48000;
+
+        if (pcmTotalSamples > 0 && audioCtx) {
+          const outBuf = audioCtx.createBuffer(2, pcmTotalSamples, sr);
+          const chL = outBuf.getChannelData(0);
+          const chR = outBuf.getChannelData(1);
+          let offset = 0;
+          for (let i = 0; i < pcmLeftChunks.length; i++) {
+            chL.set(pcmLeftChunks[i], offset);
+            chR.set(pcmRightChunks[i], offset);
+            offset += pcmLeftChunks[i].length;
+          }
+          pcmLeftChunks = [];
+          pcmRightChunks = [];
+          pcmTotalSamples = 0;
+
+          const trk = state.tracks.find((t) => t.id === recordedTrkId) || state.tracks[0];
+          if (trk) {
+            captureUndoSnapshot('録音反映');
+            const clip = {
+              id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name: `録音_${trk.name}`,
+              audioBuffer: outBuf,
+              wavePeaks: null,
+              startSec: recordedStartSec,
+              offsetSec: 0,
+              durationSec: outBuf.duration,
+              pitchSemitone: 0
+            };
+            trk.clips.push(clip);
+            state.selectedClipId = clip.id;
+            state.selectedTrackId = trk.id;
+            adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
+            renderTracks(true);
+            showToast(`「${trk.name}」へ録音を反映しました`);
+          }
+        } else {
+          showToast('音声データが記録されませんでした');
+        }
+      } catch (err) {
+        alert('録音反映エラー: ' + (err && err.message ? err.message : String(err)));
+      } finally {
         releaseRecordingBuffers();
         isFinalizingRecording = false;
         setOperationLock(false);
+        if (pendingStopAfterRecordingFinalize) {
+          pendingStopAfterRecordingFinalize = false;
+          setPlayhead(0, true);
+        }
       }
     }
 
@@ -2255,6 +2333,14 @@
       if (isOperationLocked || isFinalizingRecording) return;
       if (state.isRecording) {
         finalizeRecordingAndApply(false);
+        return;
+      }
+
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert(
+          '現在の開き方（' + location.protocol + '）ではiPhoneがマイク機能を無効化しています。\n' +
+          'HTMLファイルを「ファイル」アプリから直接開いている場合は録音できません。Netlify DropやGitHub Pagesなどの「https://」のURLにアップロードしてSafariで開いてください。'
+        );
         return;
       }
 
@@ -2267,88 +2353,62 @@
         if (isIOSDevice()) {
           setIOSAudioSessionMode('play-and-record');
         }
-        await resumeAudioContextAsync();
-        ensureAudioEngine();
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            deviceId: state.selectedMicId ? { exact: state.selectedMicId } : undefined,
-            channelCount: { ideal: 2 },
-            sampleRate: { ideal: 48000 },
+        let stream = null;
+        try {
+          const audioConstraints = {
             echoCancellation: false,
             noiseSuppression: false,
             autoGainControl: false
+          };
+          if (state.selectedMicId) {
+            audioConstraints.deviceId = { ideal: state.selectedMicId };
           }
-        });
+          stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+        } catch (_) {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
+        await resumeAudioContextAsync();
+        ensureAudioEngine();
+
         activeRecordingStream = stream;
-        recChunks = [];
-        mediaRecorder = new MediaRecorder(stream);
         recTargetTrackId = targetTrack.id;
         recStartTimeSec = state.playheadSec;
+        pcmLeftChunks = [];
+        pcmRightChunks = [];
+        pcmTotalSamples = 0;
 
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recChunks.push(e.data);
+        scriptRecSource = audioCtx.createMediaStreamSource(stream);
+        scriptRecNode = audioCtx.createScriptProcessor(4096, 2, 2);
+        scriptRecSilentGain = audioCtx.createGain();
+        scriptRecSilentGain.gain.value = 0;
+
+        scriptRecNode.onaudioprocess = (e) => {
+          if (!state.isRecording) return;
+          const inBuf = e.inputBuffer;
+          const left = new Float32Array(inBuf.getChannelData(0));
+          const right = inBuf.numberOfChannels > 1
+            ? new Float32Array(inBuf.getChannelData(1))
+            : new Float32Array(left);
+          pcmLeftChunks.push(left);
+          pcmRightChunks.push(right);
+          pcmTotalSamples += left.length;
         };
 
-        mediaRecorder.onstop = async () => {
-          stopStreamTracks(stream);
-          if (activeRecordingStream === stream) activeRecordingStream = null;
-          stopAllSources();
-          state.isPlaying = false;
-          updateTransportButtons();
+        scriptRecSource.connect(scriptRecNode);
+        scriptRecNode.connect(scriptRecSilentGain);
+        scriptRecSilentGain.connect(audioCtx.destination);
 
-          const recordedTrkId = recTargetTrackId;
-          const recordedStartSec = recStartTimeSec;
-          const mimeType = (mediaRecorder && mediaRecorder.mimeType) || 'audio/webm';
-
-          try {
-            const blob = new Blob(recChunks, { type: mimeType });
-            recChunks = [];
-            const arrBuf = await blob.arrayBuffer();
-            const decoded = await decodeArrayBufferToAudioBuffer(audioCtx, arrBuf);
-            const trk = state.tracks.find((t) => t.id === recordedTrkId) || state.tracks[0];
-            if (trk && decoded) {
-              captureUndoSnapshot('録音反映');
-              const clip = {
-                id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                name: `録音_${trk.name}`,
-                audioBuffer: decoded,
-                wavePeaks: null,
-                startSec: recordedStartSec,
-                offsetSec: 0,
-                durationSec: decoded.duration,
-                pitchSemitone: 0
-              };
-              trk.clips.push(clip);
-              state.selectedClipId = clip.id;
-              state.selectedTrackId = trk.id;
-              adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
-              renderTracks(true);
-              showToast(`「${trk.name}」へ録音を反映しました`);
-            }
-          } catch (_) {
-            showToast('録音データの反映に失敗しました');
-          } finally {
-            releaseRecordingBuffers();
-            isFinalizingRecording = false;
-            setOperationLock(false);
-            if (pendingStopAfterRecordingFinalize) {
-              pendingStopAfterRecordingFinalize = false;
-              setPlayhead(0, true);
-            }
-          }
-        };
-
-        mediaRecorder.start();
         state.isRecording = true;
         await startPlayback(state.playheadSec);
         showToast(`「${targetTrack.name}」に録音開始`);
-      } catch (_) {
+      } catch (err) {
         releaseRecordingBuffers();
         state.isRecording = false;
         isFinalizingRecording = false;
         setOperationLock(false);
-        showToast('マイクまたは録音の許可を確認してください');
+        alert('録音エラー詳細:\n' + (err && err.name ? err.name + ': ' + err.message : String(err)));
       }
     }
 
@@ -3931,7 +3991,6 @@
     function bindEvents() {
       document.addEventListener('pointerdown', unlockAudioForGestureSync, { capture: true, passive: true });
 
-      // PC マウス押下時の視覚フィードバックを即座に付与
       document.addEventListener('pointerdown', (e) => {
         const btn = e.target.closest('button');
         if (btn) btn.classList.add('is-pressed');
