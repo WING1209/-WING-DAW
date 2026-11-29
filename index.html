@@ -912,6 +912,9 @@
   </style>
 </head>
 <body>
+  <!-- iOS Safari メディア出力ルーティング維持用オーディオ要素 -->
+  <audio id="ios-route-audio" playsinline webkit-playsinline style="display:none;"></audio>
+
   <!-- 全スライダー共通: 拡大目盛りポップアップ -->
   <div id="slider-zoom-popup">
     <div class="slider-zoom-header">
@@ -1685,10 +1688,11 @@
       showToast(`「${track.name}」のオートメーションを消去しました`);
     }
 
-    // Web Audio Engine (iOS録音中の他トラック同時再生対応)
+    // Web Audio Engine (iOS録音中の他トラック同時再生・メディア出力ルーティング維持対応)
     let audioCtx = null;
     let masterInputNode = null;
     let masterEffectControls = null;
+    let iosStreamDestNode = null;
     const trackAudioRigs = new Map();
     let activeSourceNodes = [];
     let playStartCtxTime = 0;
@@ -1743,8 +1747,39 @@
       }
     }
 
+    function stopIOSMediaRouteElement() {
+      const el = document.getElementById('ios-route-audio');
+      if (!el) return;
+      try { el.pause(); } catch (_) {}
+      try { el.srcObject = null; } catch (_) {}
+      iosStreamDestNode = null;
+    }
+
+    function startIOSMediaRouteElement(ctx, sourceNode) {
+      if (!isIOSDevice() || !ctx || !sourceNode) return false;
+      const el = document.getElementById('ios-route-audio');
+      if (!el || typeof ctx.createMediaStreamDestination !== 'function') return false;
+      try {
+        if (!iosStreamDestNode) {
+          iosStreamDestNode = ctx.createMediaStreamDestination();
+        }
+        sourceNode.connect(iosStreamDestNode);
+        if (el.srcObject !== iosStreamDestNode.stream) {
+          el.srcObject = iosStreamDestNode.stream;
+        }
+        el.muted = false;
+        el.volume = 1.0;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
     function resetAudioGraph() {
       stopAllSources();
+      stopIOSMediaRouteElement();
       trackAudioRigs.forEach((rig) => {
         try { rig.inputNode.disconnect(); } catch (_) {}
         try { rig.controls.dubLfo.stop(); } catch (_) {}
@@ -1758,15 +1793,25 @@
       masterInputNode = null;
     }
 
-    async function rebuildAudioContextForRecording() {
+    async function rebuildAudioContextForRecording(preferredSampleRate = 48000) {
       resetAudioGraph();
       if (audioCtx && audioCtx.state !== 'closed') {
         try { await audioCtx.close(); } catch (_) {}
       }
       audioCtx = null;
+
+      // iOS SafariのAVAudioSession切替完了を待つ
+      await yieldToMainThread(260);
+
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
-      audioCtx = new AudioContextClass();
+
+      try {
+        audioCtx = new AudioContextClass({ sampleRate: preferredSampleRate });
+      } catch (_) {
+        audioCtx = new AudioContextClass();
+      }
+
       if (state.selectedOutputId) {
         await applySelectedOutputDevice(state.selectedOutputId);
       }
@@ -1928,7 +1973,9 @@
       dlyWet.connect(outGain);
 
       outGain.connect(limiter);
-      limiter.connect(destinationNode);
+      if (destinationNode) {
+        limiter.connect(destinationNode);
+      }
 
       return {
         inputNode, low, mid, high, deEsser, gateGain, comp,
@@ -2001,8 +2048,19 @@
       unlockAudioForGestureSync();
       if (!audioCtx) return;
       if (!masterEffectControls) {
-        masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination);
+        // iOS録音中はHTMLAudioElement経由でメディア出力ルートへ流すことでレシーバー落ちと無音を防ぐ
+        const useIOSMediaRoute = isIOSDevice() && state.isRecording;
+        masterEffectControls = buildEffectChain(
+          audioCtx,
+          useIOSMediaRoute ? null : audioCtx.destination
+        );
         masterInputNode = masterEffectControls.inputNode;
+        if (useIOSMediaRoute) {
+          const routed = startIOSMediaRouteElement(audioCtx, masterEffectControls.limiter);
+          if (!routed) {
+            masterEffectControls.limiter.connect(audioCtx.destination);
+          }
+        }
       }
 
       const activeIds = new Set(state.tracks.map((t) => t.id));
@@ -2075,7 +2133,8 @@
       gain.gain.setValueAtTime(0.14, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      if (iosStreamDestNode) gain.connect(iosStreamDestNode);
+      else gain.connect(audioCtx.destination);
       osc.start(t);
       osc.stop(t + 0.045);
     }
@@ -2102,7 +2161,7 @@
       stopAllSources();
 
       const anySolo = state.tracks.some((t) => t.solo);
-      const startTime = audioCtx.currentTime + 0.03;
+      const startTime = audioCtx.currentTime + 0.04;
       playStartCtxTime = startTime;
       playStartOffsetSec = fromSec;
       lastClickBeatIndex = -1;
@@ -2153,6 +2212,8 @@
       state.isPlaying = false;
       updateTransportButtons();
       if (isIOSDevice() && !state.isRecording) {
+        stopIOSMediaRouteElement();
+        resetAudioGraph();
         setIOSAudioSessionMode('playback');
       }
     }
@@ -2188,6 +2249,8 @@
       pcmTotalSamples = 0;
       recTargetTrackId = null;
       if (isIOSDevice()) {
+        stopIOSMediaRouteElement();
+        resetAudioGraph();
         setIOSAudioSessionMode('playback');
       }
     }
@@ -2406,8 +2469,13 @@
           stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         }
 
-        // マイク確定後のセッション上でAudioContextを再構築し、他トラック再生音の出力ルートを確実に開く
-        await rebuildAudioContextForRecording();
+        const micTrack = stream.getAudioTracks()[0];
+        const micSettings = (micTrack && typeof micTrack.getSettings === 'function') ? micTrack.getSettings() : {};
+        const hwSampleRate = micSettings.sampleRate || 48000;
+
+        // 録音フラグを立てた状態で260ms待機後にAudioContextを再構築し、iOSのメディア出力ルートを確立
+        state.isRecording = true;
+        await rebuildAudioContextForRecording(hwSampleRate);
         if (!audioCtx) throw new Error('AudioContextの初期化に失敗しました');
 
         activeRecordingStream = stream;
@@ -2438,12 +2506,11 @@
         scriptRecNode.connect(scriptRecSilentGain);
         scriptRecSilentGain.connect(audioCtx.destination);
 
-        state.isRecording = true;
         await startPlayback(state.playheadSec);
         showToast(`「${targetTrack.name}」に録音開始`);
       } catch (err) {
-        releaseRecordingBuffers();
         state.isRecording = false;
+        releaseRecordingBuffers();
         isFinalizingRecording = false;
         setOperationLock(false);
         alert('録音エラー詳細:\n' + (err && err.name ? err.name + ': ' + err.message : String(err)));
