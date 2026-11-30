@@ -1154,6 +1154,7 @@ type="button">MAX</button>
         <option value="element">方式1：audio要素経由（既定）</option>
         <option value="session">方式2：再生+録音セッション固定</option>
         <option value="auto">方式3：iOSの自動判定に任せる</option>
+        <option value="playback">方式4：再生セッション固定（録音中も）</option>
       </select>
       <div style="font-size: 10px; color: var(--text-sub); margin-top: 4px;">録音すると再生音が本体から出てしまう場合は、方式を切り替えて試してください（録音中は変更不可）。</div>
     </div>
@@ -1800,7 +1801,8 @@ const IS_IOS_LIKE = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 function setAudioSessionType(type) {
-  if (IS_IOS_LIKE && state.iosRouteMode === 'auto') type = 'auto';   // 方式3: iOS に任せる
+  if (IS_IOS_LIKE && state.iosRouteMode === 'auto') type = 'auto';          // 方式3: iOS に任せる
+  if (IS_IOS_LIKE && state.iosRouteMode === 'playback') type = 'playback';  // 方式4: 録音中も再生セッション固定
   try {
 
       if (navigator.audioSession && navigator.audioSession.type !== type) {
@@ -1875,7 +1877,7 @@ function resetAudioEngineForRouteChange() {
 function loadIosRouteMode() {
   try {
     const v = localStorage.getItem('wing_ios_route_mode');
-    if (v === 'element' || v === 'session' || v === 'auto') state.iosRouteMode = v;
+    if (v === 'element' || v === 'session' || v === 'auto' || v === 'playback') state.iosRouteMode = v;
   } catch (_) {}
 }
 
@@ -1969,6 +1971,26 @@ async function rebuildAudioContextForCurrentRoute() {
   return audioCtx;
 }
 
+const BUILTIN_MIC_RE = /iphone|ipad|ipod|built-?in|内蔵|本体/i;
+
+async function preferExternalInput(baseConstraint) {
+  try {
+    const cur = micStream && micStream.getAudioTracks()[0];
+    if (!cur || !BUILTIN_MIC_RE.test(cur.label || '')) return;
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const ext = devices.find((d) => d.kind === 'audioinput' && d.deviceId && d.label && !BUILTIN_MIC_RE.test(d.label));
+    if (!ext) return;
+    const prev = micStream;
+    try {
+      const next = await navigator.mediaDevices.getUserMedia({ audio: { ...baseConstraint, deviceId: { exact: ext.deviceId } } });
+      prev.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} });
+      micStream = next;
+    } catch (_) {
+      micStream = prev;
+    }
+  } catch (_) {}
+}
+
 async function acquireMicStream() {
   if (micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live')) return micStream;
   // マイク取得前に「再生+録音」セッションへ。これで接続中のオーディオ IF が入出力両方に使われる
@@ -1993,8 +2015,9 @@ async function acquireMicStream() {
   let lastErr = null;
   for (const constraint of attempts) {
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio:
-constraint });
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: constraint });
+      // iOS: 入力が iPhone 内蔵マイクだと出力も本体側になるため、外部入力（オーディオ IF）があればそちらを使う
+      if (IS_IOS_LIKE && !state.selectedMicId) await preferExternalInput(base);
       return micStream;
     } catch (err) {
       lastErr = err;
@@ -2564,7 +2587,15 @@ async function toggleRecording() {
       state.isRecording = true;
       startPlayback(state.playheadSec); // 他トラックを同時再生
       updateTransportButtons();
-      showToast(`「${targetTrack.name}」に録音開始`);
+      let diagText = '';
+      if (IS_IOS_LIKE) {
+        try {
+          const tr = stream.getAudioTracks()[0];
+          const st = (tr && tr.getSettings) ? tr.getSettings() : {};
+          diagText = ` [入力:${(tr && tr.label) || '不明'} / EC:${st.echoCancellation} / 方式:${state.iosRouteMode} / session:${(navigator.audioSession && navigator.audioSession.type) || '非対応'}]`;
+        } catch (_) {}
+      }
+      showToast(`「${targetTrack.name}」に録音開始${diagText}`);
     } catch (_) {
       releaseRecordingBuffers();
       state.isRecording = false;
