@@ -1006,8 +1006,6 @@ style="left:50%;"></div>
       <button id="btn-stop" class="btn-xs" type="button">■ 停止</button>
       <button id="btn-rec" class="pink btn-xs" type="button">● 録音</button>
 
-      <button id="btn-monitor" class="btn-xs" type="button" title="録音中に入力音をヘッドホンで聞く（ON/OFF）">🎧 モニター: OFF</button>
-
       <button id="btn-mic-setup" class="btn-xs" type="button" title="オーディオ入出力設定">🎧 入出力</button>
 
     </div>
@@ -1058,8 +1056,7 @@ accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.caf,.aiff,.aif" multiple style="
       <button id="btn-import-wing" class="btn-xs active-amber" type="button" title="本体から.WING ファイル読込">📂 読込(.WING)</button>
       <input id="file-wing-input" type="file"
 accept=".wing,.WING,application/json" style="display:none;" />
-      <button id="btn-export-mp3" class="primary btn-xs" type="button">🎵
-MP3</button>
+      <button id="btn-export-mp3" class="primary btn-xs" type="button">🎵 MP3</button>
       <button id="btn-back-title" class="btn-xs" type="button">タイトル</button>
     </div>
   </header>
@@ -1146,14 +1143,22 @@ type="button">MAX</button>
        <select id="mic-device-select" style="width: 100%;"></select>
     </div>
     <div style="margin-bottom: 12px;">
-       <label class="mini-label" style="display:block; margin-bottom:4px;">🔊 出力デバイス（再生・モニター）</label>
+       <label class="mini-label" style="display:block; margin-bottom:4px;">🔊 出力デバイス（再生）</label>
 
        <select id="output-device-select" style="width: 100%;"></select>
        <div id="output-device-note" style="font-size: 10px; color: var(--text-sub); margin-top: 4px;"></div>
     </div>
+    <div id="ios-route-box" style="display:none; margin-bottom: 12px;">
+      <label class="mini-label" style="display:block; margin-bottom:4px;">📱 iPhone用 録音時の出力方式</label>
+      <select id="ios-route-select" style="width: 100%;">
+        <option value="element">方式1：audio要素経由（既定）</option>
+        <option value="session">方式2：再生+録音セッション固定</option>
+        <option value="auto">方式3：iOSの自動判定に任せる</option>
+      </select>
+      <div style="font-size: 10px; color: var(--text-sub); margin-top: 4px;">録音すると再生音が本体から出てしまう場合は、方式を切り替えて試してください（録音中は変更不可）。</div>
+    </div>
     <div style="display: flex; justify-content: space-between; align-items: center;">
-       <button id="btn-refresh-mics" class="btn-xs" type="button">🔄 更
-新</button>
+       <button id="btn-refresh-mics" class="btn-xs" type="button">🔄 更新</button>
 
        <button id="btn-save-mic-choice" class="primary btn-xs" type="button">決定(OK)</button>
     </div>
@@ -1190,10 +1195,8 @@ type="button">MAX</button>
        <div id="export-range-hint" class="bar-range-hint"></div>
     </div>
     <div style="margin-bottom: 6px; display: flex; gap:6px;">
-       <button id="btn-export-select-all" class="btn-xs" type="button">全選
-択</button>
-       <button id="btn-export-select-none" class="btn-xs" type="button">全解
-除</button>
+       <button id="btn-export-select-all" class="btn-xs" type="button">全選択</button>
+       <button id="btn-export-select-none" class="btn-xs" type="button">全解除</button>
     </div>
     <div id="export-track-checkboxes" style="margin-bottom: 12px;"></div>
     <div style="display: flex; justify-content: flex-end;">
@@ -1474,7 +1477,7 @@ const state = {
    clipboardClip: null,
    selectedMicId: '',
    selectedOutputId: '',
-   monitorEnabled: false,
+   iosRouteMode: 'element',
    recArmedTrackId: null,
    mixerViewMode: 'track',
    masterMixVolume: 0.9,
@@ -1791,20 +1794,89 @@ async function applySelectedOutputDevice(deviceId) {
 
 // ===== オーディオセッション管理（iOS/Safari 対応：機種非依存・機能検出のみ） =====
 let micStream = null;
-let micSourceNode = null;
-let monitorGainNode = null;
 
 // iPhone / iPad（iPadOS はデスクトップ UA を名乗るためタッチ点数でも判定）
 const IS_IOS_LIKE = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 function setAudioSessionType(type) {
+  if (IS_IOS_LIKE && state.iosRouteMode === 'auto') type = 'auto';   // 方式3: iOS に任せる
   try {
 
       if (navigator.audioSession && navigator.audioSession.type !== type) {
         navigator.audioSession.type = type;
       }
     } catch (_) {}
+}
+
+// ===== 出力ノード（iOS: 方式1 は MediaStreamDestination → <audio> 経由で出力） =====
+// iOS はマイク使用中に Web Audio の出力が本体側へ切り替わることがある。<audio> 要素経由にすると
+// OS の現在の出力ルート（接続中のオーディオ IF）に従って再生される。
+let routeAudioEl = null;
+
+function attachRouteAudioElement(stream) {
+  if (!routeAudioEl) {
+    routeAudioEl = document.createElement('audio');
+    routeAudioEl.setAttribute('playsinline', '');
+    routeAudioEl.setAttribute('webkit-playsinline', '');
+    routeAudioEl.style.cssText = 'position:fixed;width:0;height:0;opacity:0;pointer-events:none;';
+    document.body.appendChild(routeAudioEl);
+  }
+  if (routeAudioEl.srcObject !== stream) routeAudioEl.srcObject = stream;
+  routeAudioEl.volume = 1;
+  try {
+    const p = routeAudioEl.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch (_) {}
+}
+
+function detachRouteAudioElement() {
+  if (!routeAudioEl) return;
+  try { routeAudioEl.pause(); } catch (_) {}
+  routeAudioEl.srcObject = null;
+}
+
+function getAudioOutputNode() {
+  if (!audioCtx) return null;
+  if (IS_IOS_LIKE && state.iosRouteMode === 'element' &&
+      typeof audioCtx.createMediaStreamDestination === 'function') {
+    if (!audioCtx._routeDest) audioCtx._routeDest = audioCtx.createMediaStreamDestination();
+    attachRouteAudioElement(audioCtx._routeDest.stream);
+    return audioCtx._routeDest;
+  }
+  detachRouteAudioElement();
+  return audioCtx.destination;
+}
+
+function teardownAudioEngineNodes() {
+  stopAllSources();
+  trackAudioRigs.forEach((rig) => {
+    try { rig.inputNode.disconnect(); } catch (_) {}
+    try { rig.controls.dubLfo.stop(); } catch (_) {}
+  });
+  trackAudioRigs.clear();
+  if (masterEffectControls) {
+    try { masterEffectControls.inputNode.disconnect(); } catch (_) {}
+    try { masterEffectControls.dubLfo.stop(); } catch (_) {}
+  }
+  masterEffectControls = null;
+  masterInputNode = null;
+}
+
+// 出力方式を切り替えた時にエンジンを組み直す
+function resetAudioEngineForRouteChange() {
+  if (!audioCtx) return;
+  teardownAudioEngineNodes();
+  state.isPlaying = false;
+  updateTransportButtons();
+  ensureAudioEngine();
+}
+
+function loadIosRouteMode() {
+  try {
+    const v = localStorage.getItem('wing_ios_route_mode');
+    if (v === 'element' || v === 'session' || v === 'auto') state.iosRouteMode = v;
+  } catch (_) {}
 }
 
 function handleAudioStateChange() {
@@ -1882,15 +1954,7 @@ async function rebuildAudioContextForCurrentRoute() {
 
   // 旧エンジンを片付けて新しい AudioContext へ差し替え
   const oldCtx = audioCtx;
-  stopAllSources();
-  disconnectMonitor();
-  trackAudioRigs.forEach((rig) => {
-    try { rig.inputNode.disconnect(); } catch (_) {}
-    try { rig.controls.dubLfo.stop(); } catch (_) {}
-  });
-  trackAudioRigs.clear();
-  masterEffectControls = null;
-  masterInputNode = null;
+  teardownAudioEngineNodes();
   if (oldCtx) {
     oldCtx.onstatechange = null;
     try { oldCtx.close(); } catch (_) {}
@@ -1909,12 +1973,23 @@ async function acquireMicStream() {
   if (micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live')) return micStream;
   // マイク取得前に「再生+録音」セッションへ。これで接続中のオーディオ IF が入出力両方に使われる
   setAudioSessionType('play-and-record');
+  // iOS はエコーキャンセル等（ボイスプロセッシング）が有効だと出力が本体側へ切り替わるため、
+  // すべて「必須で OFF」を最優先で要求する
+  const strict = {
+    echoCancellation: { exact: false },
+    noiseSuppression: { exact: false },
+    autoGainControl: { exact: false }
+  };
   const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   const attempts = [];
 
-  if (state.selectedMicId) attempts.push({ ...base, deviceId: { exact: state.selectedMicId } });
+  if (state.selectedMicId) {
+    attempts.push({ ...strict, deviceId: { exact: state.selectedMicId } });
+    attempts.push({ ...base, deviceId: { exact: state.selectedMicId } });
+  }
+  attempts.push(strict);
   attempts.push(base);
-  attempts.push(true);
+  if (!IS_IOS_LIKE) attempts.push(true);   // iOS では音声処理が有効になる指定は使わない
   let lastErr = null;
   for (const constraint of attempts) {
     try {
@@ -1930,51 +2005,12 @@ constraint });
   throw lastErr || new Error('mic unavailable');
 }
 
-function disconnectMonitor() {
-  try { if (micSourceNode) micSourceNode.disconnect(); } catch (_) {}
-  try { if (monitorGainNode) monitorGainNode.disconnect(); } catch (_) {}
-  micSourceNode = null;
-  monitorGainNode = null;
-}
-
 function releaseMicStream() {
-  disconnectMonitor();
   if (micStream) {
     try { micStream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
   }
   micStream = null;
   setAudioSessionType('playback');
-}
-
-// 入力音 → モニターゲイン → 出力（エフェクトを通さない直結で低遅延）
-function connectMonitor(stream) {
-  disconnectMonitor();
-  if (!audioCtx || !stream) return;
-  micSourceNode = audioCtx.createMediaStreamSource(stream);
-  monitorGainNode = audioCtx.createGain();
-  monitorGainNode.gain.value = state.monitorEnabled ? 1 : 0;
-  micSourceNode.connect(monitorGainNode);
-  monitorGainNode.connect(audioCtx.destination);
-}
-
-function syncMonitorButton() {
-  const btn = document.getElementById('btn-monitor');
-  if (!btn) return;
-
-  setBtnState(btn, 'active-lime', state.monitorEnabled);
-  btn.textContent = state.monitorEnabled ? '🎧 モニター: ON' : '🎧 モニター: OFF';
-}
-
-function toggleMonitor() {
-  state.monitorEnabled = !state.monitorEnabled;
-  if (monitorGainNode && audioCtx) {
-    monitorGainNode.gain.setTargetAtTime(state.monitorEnabled ? 1 : 0, audioCtx.currentTime, 0.01);
-  }
-  syncMonitorButton();
-  showToast(state.monitorEnabled
-    ? 'モニター ON（ハウリング防止のためヘッドホン/イヤホン推奨）'
-    : 'モニター OFF');
-
 }
 
 function buildEffectChain(ctx, destinationNode) {
@@ -2174,7 +2210,7 @@ function ensureAudioEngine() {
   unlockAudioForGestureSync();
   if (!audioCtx) return;
   if (!masterEffectControls) {
-    masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination);
+    masterEffectControls = buildEffectChain(audioCtx, getAudioOutputNode());
     masterInputNode = masterEffectControls.inputNode;
   }
   const activeIds = new Set(state.tracks.map((t) => t.id));
@@ -2246,7 +2282,7 @@ function playClickSound(isDownbeat) {
   gain.gain.setValueAtTime(0.14, t);
   gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
   osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  gain.connect(getAudioOutputNode() || audioCtx.destination);
   osc.start(t);
   osc.stop(t + 0.045);
 }
@@ -2455,13 +2491,13 @@ async function toggleRecording() {
       unlockAudioForGestureSync(); // ユーザー操作中に同期で AudioContext を作成/再開
       ensureAudioEngine();
 
-  // 1) セッションを play-and-record にしてマイク取得 → 2) 再生を確実に再開 → 3) モニター接続
+  // 1) セッションを play-and-record にしてマイク取得 → 2) 再生を確実に再開 → 3) 他トラック再生開始
 
       const stream = await acquireMicStream();
       // iOS: 入出力ルート確定後に AudioContext を作り直し、再生音を IF のヘッドホン側へ出す
       if (IS_IOS_LIKE) await rebuildAudioContextForCurrentRoute();
       await ensureAudioRunning(1500);
-      connectMonitor(stream);
+      if (IS_IOS_LIKE) getAudioOutputNode();   // 方式1: 出力用 <audio> を再生状態にする
 
       recChunks = [];
       mediaRecorder = new MediaRecorder(stream);
@@ -4168,7 +4204,6 @@ function updateTransportButtons() {
   setBtnState(playBtn, 'active-cyan', state.isPlaying);
   setBtnState(recBtn, 'active-pink', state.isRecording || isFinalizingRecording);
 
-    syncMonitorButton();
 }
 
 function bindEvents() {
@@ -4264,7 +4299,6 @@ function bindEvents() {
    });
 
     document.getElementById('btn-rec').addEventListener('click', toggleRecording);
-    document.getElementById('btn-monitor').addEventListener('click', toggleMonitor);
 
     // 画面復帰・機器抜き差し時に再生側を復帰 / 機器一覧を更新
     document.addEventListener('visibilitychange', () => {
@@ -4292,6 +4326,27 @@ function bindEvents() {
      });
 
   document.getElementById('btn-refresh-mics').addEventListener('click', refreshAudioDevices);
+
+  // iPhone 用：録音時の出力方式
+  loadIosRouteMode();
+  const iosRouteBox = document.getElementById('ios-route-box');
+  const iosRouteSel = document.getElementById('ios-route-select');
+  if (iosRouteBox && iosRouteSel) {
+    iosRouteBox.style.display = IS_IOS_LIKE ? 'block' : 'none';
+    iosRouteSel.value = state.iosRouteMode;
+    iosRouteSel.addEventListener('change', () => {
+      if (state.isRecording || isFinalizingRecording) {
+        iosRouteSel.value = state.iosRouteMode;
+        showToast('録音中は出力方式を変更できません');
+        return;
+      }
+      state.iosRouteMode = iosRouteSel.value;
+      try { localStorage.setItem('wing_ios_route_mode', state.iosRouteMode); } catch (_) {}
+      setAudioSessionType('playback');
+      resetAudioEngineForRouteChange();
+      showToast('出力方式を変更しました');
+    });
+  }
 
   document.getElementById('btn-save-mic-choice').addEventListener('click', async () => {
     state.selectedMicId = document.getElementById('mic-device-select').value;
@@ -4418,7 +4473,6 @@ document.getElementById('btn-load-audio').addEventListener('click', () => {
 
 initDefaultTracks();
 bindEvents();
-syncMonitorButton();
 syncInspectorUI(true);
 requestAnimationFrame(renderLoop);
 </script>
