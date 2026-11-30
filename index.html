@@ -59,8 +59,9 @@ button:active, button.is-pressed {
 }
 button.primary {
   background: linear-gradient(135deg, var(--accent-cyan), #0284c7);
- color: #041018;
- border: none;
+
+color: #041018;
+border: none;
 }
 button.pink {
   background: linear-gradient(135deg, var(--accent-pink), #be185d);
@@ -123,17 +124,18 @@ input[type="range"] {
   text-align: center;
 }
 .fc-ver-badge {
- position: absolute;
- top: 10px;
- right: 12px;
- font-family: "Press Start 2P", monospace;
- font-size: 9px;
- color: #ffe600;
- background: #291452;
- border: 2px solid #ff47a3;
- box-shadow: 3px 3px 0 #00e5ff;
- padding: 4px 8px;
- border-radius: 2px;
+
+position: absolute;
+top: 10px;
+right: 12px;
+font-family: "Press Start 2P", monospace;
+font-size: 9px;
+color: #ffe600;
+background: #291452;
+border: 2px solid #ff47a3;
+box-shadow: 3px 3px 0 #00e5ff;
+padding: 4px 8px;
+border-radius: 2px;
 }
 .fc-decor-stars {
   font-family: "Press Start 2P", monospace;
@@ -172,8 +174,7 @@ input[type="range"] {
   font-size: clamp(15px, 3.4vw, 30px);
   line-height: 1.45;
   letter-spacing: 0.04em;
-  background: linear-gradient(90deg, #ffe600 0%, #ff5ec4 35%, #00f0ff 72%,
-#a8ff00 100%);
+  background: linear-gradient(90deg, #ffe600 0%, #ff5ec4 35%, #00f0ff 72%, #a8ff00 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -186,16 +187,17 @@ input[type="range"] {
 }
 .fc-lets-go-btn {
   margin-top: 16px;
- font-family: "Press Start 2P", monospace;
- font-size: clamp(14px, 2.8vw, 22px);
- letter-spacing: 0.1em;
- color: #ffe600;
- background: linear-gradient(180deg, #ff2e93 0%, #b5179e 100%);
- border: 3px solid #ffffff;
- box-shadow: 0 5px 0 #3b0764;
- border-radius: 6px;
- padding: 9px 24px;
- animation: fcBlink 1.05s steps(2, start) infinite;
+
+font-family: "Press Start 2P", monospace;
+font-size: clamp(14px, 2.8vw, 22px);
+letter-spacing: 0.1em;
+color: #ffe600;
+background: linear-gradient(180deg, #ff2e93 0%, #b5179e 100%);
+border: 3px solid #ffffff;
+box-shadow: 0 5px 0 #3b0764;
+border-radius: 6px;
+padding: 9px 24px;
+animation: fcBlink 1.05s steps(2, start) infinite;
 }
 @keyframes fcBlink {
   0%, 100% { opacity: 1; }
@@ -250,11 +252,12 @@ input[type="range"] {
   display: none;
   background: rgba(18, 24, 52, 0.96);
   border: 3px solid #00f0ff;
- box-shadow: 0 0 0 3px #ff2e93, 0 12px 30px rgba(0, 0, 0, 0.72);
- border-radius: 12px;
- padding: 18px 22px;
- max-width: 520px;
- width: 100%;
+
+box-shadow: 0 0 0 3px #ff2e93, 0 12px 30px rgba(0, 0, 0, 0.72);
+border-radius: 12px;
+padding: 18px 22px;
+max-width: 520px;
+width: 100%;
 }
 .popup-step-card.active {
   display: block;
@@ -314,6 +317,7 @@ input[type="range"] {
   margin-top: 6px;
 }
 .cheer-word {
+
   font-family: "Press Start 2P", monospace;
   font-size: clamp(16px, 3.4vw, 26px);
   letter-spacing: 0.08em;
@@ -378,14 +382,15 @@ input[type="range"] {
   font-weight: 700;
 }
 .time-readout {
- font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
- font-size: 11px;
- font-weight: 700;
- color: var(--accent-lime);
- background: #060911;
- border: 1px solid rgba(168, 255, 0, 0.35);
- padding: 5px 8px;
- border-radius: 5px;
+
+font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+font-size: 11px;
+font-weight: 700;
+color: var(--accent-lime);
+background: #060911;
+border: 1px solid rgba(168, 255, 0, 0.35);
+padding: 5px 8px;
+border-radius: 5px;
 }
 .workspace {
   flex: 1;
@@ -442,6 +447,7 @@ input[type="range"] {
   background: #0b101b;
   min-width: 0;
   min-height: 0;
+
 }
 #lanes-container {
   position: relative;
@@ -506,6 +512,7 @@ input[type="range"] {
   top: 6px;
   bottom: 6px;
   border-radius: 6px;
+
   background: rgba(0, 240, 255, 0.14);
   border: 1.5px solid var(--accent-cyan);
   overflow: hidden;
@@ -570,6 +577,7 @@ input[type="range"] {
   background: var(--bg-panel);
   border-left: 1px solid var(--border-subtle);
   display: flex;
+
   flex-direction: column;
   overflow-y: auto;
   padding: 6px;
@@ -634,6 +642,7 @@ input[type="range"] {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 3px;
+
   margin-bottom: 6px;
 }
 .fx-active-control-bar {
@@ -698,8 +707,9 @@ input[type="range"] {
   width: 100%;
   max-width: 480px;
   max-height: 88dvh;
- overflow-y: auto;
- padding: 12px;
+
+overflow-y: auto;
+padding: 12px;
 }
 .modal-header {
   display: flex;
@@ -761,9 +771,10 @@ input[type="range"] {
   margin: 0 auto 10px;
   border: 3px solid rgba(0, 240, 255, 0.25);
   border-top-color: var(--accent-cyan);
- border-right-color: var(--accent-pink);
- border-radius: 50%;
- animation: busySpin 0.85s linear infinite;
+
+border-right-color: var(--accent-pink);
+border-radius: 50%;
+animation: busySpin 0.85s linear infinite;
 }
 @keyframes busySpin {
   to { transform: rotate(360deg); }
@@ -825,8 +836,9 @@ input[type="range"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
- gap: 6px;
- margin-bottom: 5px;
+
+gap: 6px;
+margin-bottom: 5px;
 }
 .slider-zoom-title {
   font-size: 10px;
@@ -889,6 +901,7 @@ input[type="range"] {
   position: absolute;
   top: -1px;
   bottom: 1px;
+
     width: 4px;
     background: #ffffff;
     box-shadow: 0 0 6px var(--accent-pink);
@@ -939,7 +952,8 @@ input[type="range"] {
        <div class="slider-zoom-line"></div>
        <div class="slider-zoom-line"></div>
     </div>
-    <div id="slider-zoom-thumb" class="slider-zoom-thumb" style="left:50%;"></div>
+    <div id="slider-zoom-thumb" class="slider-zoom-thumb"
+style="left:50%;"></div>
   </div>
 </div>
 
@@ -950,13 +964,16 @@ input[type="range"] {
   <div class="fc-frame">
     <div class="fc-wing-pill">【WING】</div>
     <h1 class="fc-daw-title">Digital Audio Workstation</h1>
+
     <div class="fc-sub-cute">♪ いつでもどこでもサウンドメイキング ♪</div>
   </div>
   <button id="lets-go-btn" class="fc-lets-go-btn" type="button">Let's go!</button>
   <div id="start-menu" class="fc-start-menu">
     <button id="btn-new-project" class="fc-choice-btn fc-choice-new" type="button">★ 新規で始める</button>
+
     <button id="btn-load-wing-title" class="fc-choice-btn fc-choice-load" type="button">📂 .WING 読込</button>
   </div>
+
 </section>
 
 <!-- ポップアップ演出 -->
@@ -974,7 +991,7 @@ input[type="range"] {
       <div id="cheer-word-display" class="cheer-word"></div>
     </div>
     <div style="margin-top: 8px;">
-      <button id="btn-skip-intro" class="btn-xs" type="button">すぐ開始する &gt;</button>
+      <button id="btn-skip-intro" class="btn-xs" type="button">すぐ開始する&gt;</button>
     </div>
   </div>
 </section>
@@ -985,10 +1002,14 @@ input[type="range"] {
     <span class="brand-mini">【WING】 DAW</span>
     <div class="tool-group">
       <button id="btn-play" class="primary btn-xs" type="button">▶ 再生</button>
+
       <button id="btn-stop" class="btn-xs" type="button">■ 停止</button>
       <button id="btn-rec" class="pink btn-xs" type="button">● 録音</button>
+
       <button id="btn-monitor" class="btn-xs" type="button" title="録音中に入力音をヘッドホンで聞く（ON/OFF）">🎧 モニター: OFF</button>
+
       <button id="btn-mic-setup" class="btn-xs" type="button" title="オーディオ入出力設定">🎧 入出力</button>
+
     </div>
 
     <div class="tool-group">
@@ -1000,6 +1021,7 @@ input[type="range"] {
       <span id="time-display" class="time-readout">001.1.00</span>
     </div>
     <div class="tool-group">
+
       <button id="btn-grid-vis" class="btn-xs active-cyan" type="button">グリッド</button>
       <span class="mini-label">分割</span>
       <select id="select-grid-div" title="グリッド分割数">
@@ -1016,41 +1038,49 @@ input[type="range"] {
     <div class="tool-group">
 
       <button id="btn-load-audio" class="btn-xs active-cyan" type="button">📂 読込</button>
+
       <button id="btn-add-track" class="btn-xs" type="button">+ トラック</button>
-      <input id="file-audio-input" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.caf,.aiff,.aif" multiple style="display:none;" />
+      <input id="file-audio-input" type="file"
+accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.caf,.aiff,.aif" multiple style="display:none;" />
     </div>
     <div class="tool-group">
-      <button id="btn-undo" class="btn-xs active-amber" type="button" title="1つ前の作業に戻す">↩ 戻す</button>
+
+      <button id="btn-undo" class="btn-xs active-amber" type="button" title="1 つ前の作業に戻す">↩ 戻す</button>
       <button id="btn-cut" class="btn-xs" type="button">✂ 分割</button>
       <button id="btn-copy" class="btn-xs" type="button">📋 複写</button>
+
       <button id="btn-paste" class="btn-xs" type="button">📌 貼付</button>
-      <button id="btn-del-clip" class="btn-xs" type="button">🗑 削除</button>
+<button id="btn-del-clip" class="btn-xs" type="button">🗑 削除</button>
     </div>
     <div class="tool-group">
-      <button id="btn-export-wing" class="btn-xs active-lime" type="button" title="本体へ.WINGファイル保存">💾 保存(.WING)</button>
-      <button id="btn-import-wing" class="btn-xs active-amber" type="button" title="本体から.WINGファイル読込">📂 読込(.WING)</button>
-      <input id="file-wing-input" type="file" accept=".wing,.WING,application/json" style="display:none;" />
-      <button id="btn-export-mp3" class="primary btn-xs" type="button">🎵 MP3</button>
+
+      <button id="btn-export-wing" class="btn-xs active-lime" type="button" title="本体へ.WING ファイル保存">💾 保存(.WING)</button>
+      <button id="btn-import-wing" class="btn-xs active-amber" type="button" title="本体から.WING ファイル読込">📂 読込(.WING)</button>
+      <input id="file-wing-input" type="file"
+accept=".wing,.WING,application/json" style="display:none;" />
+      <button id="btn-export-mp3" class="primary btn-xs" type="button">🎵
+MP3</button>
       <button id="btn-back-title" class="btn-xs" type="button">タイトル</button>
     </div>
   </header>
 
- <div class="workspace">
-   <main class="arranger-pane">
-     <div id="fixed-track-headers" class="fixed-track-headers"></div>
-     <div id="arranger-scroll" class="arranger-scroll">
-       <div id="lanes-container"></div>
-       <div id="playhead" class="playhead-line" style="left: 0px;"></div>
-     </div>
-   </main>
+<div class="workspace">
+  <main class="arranger-pane">
+    <div id="fixed-track-headers" class="fixed-track-headers"></div>
+    <div id="arranger-scroll" class="arranger-scroll">
+      <div id="lanes-container"></div>
+      <div id="playhead" class="playhead-line" style="left: 0px;"></div>
+    </div>
+  </main>
 
     <aside class="inspector-pane">
       <div class="panel-card">
          <div class="mixer-mode-bar">
+
            <button id="btn-mixer-track" class="btn-xs active-cyan" type="button">🎚 選択トラック</button>
            <button id="btn-mixer-master" class="btn-xs" type="button">🎛 マスター</button>
-         </div>
-         <div id="mixer-target-badge" class="mixer-target-badge">対象: トラック1</div>
+          </div>
+          <div id="mixer-target-badge" class="mixer-target-badge">対象: トラック1</div>
         <div class="panel-title">
           <span>プリセット</span>
           <span id="active-preset-label" style="font-size: 10px; color: var(--accent-lime);">FLAT</span>
@@ -1063,8 +1093,8 @@ input[type="range"] {
         <div class="preset-grid">
           <button class="btn-xs preset-btn" data-preset="ROCK" type="button">ROCK</button>
           <button class="btn-xs preset-btn" data-preset="POP" type="button">POP</button>
-          <button class="btn-xs preset-btn" data-preset="CONCERT" type="button"> コンサ</button>
-          <button class="btn-xs preset-btn" data-preset="BALLAD" type="button"> バラ</button>
+          <button class="btn-xs preset-btn" data-preset="CONCERT" type="button">コンサ</button>
+          <button class="btn-xs preset-btn" data-preset="BALLAD" type="button">バラ</button>
           <button class="btn-xs preset-btn" data-preset="FLAT" type="button">FLAT</button>
         </div>
       </div>
@@ -1072,23 +1102,29 @@ input[type="range"] {
        <div class="panel-card">
          <div class="panel-title"><span>重ね掛け FX (リアルタイム)</span></div>
          <div class="fx-tabs" id="fx-tabs">
-           <button class="btn-xs fx-tab-btn active-cyan" data-fx="eq" type="button">EQ</button>
-           <button class="btn-xs fx-tab-btn" data-fx="comp" type="button">COMP</button>
-           <button class="btn-xs fx-tab-btn" data-fx="sibil" type="button">Sibil</button>
-           <button class="btn-xs fx-tab-btn" data-fx="sat" type="button">Sat</button>
-           <button class="btn-xs fx-tab-btn" data-fx="dub" type="button">Dub</button>
-           <button class="btn-xs fx-tab-btn" data-fx="gate" type="button">Gate</button>
-           <button class="btn-xs fx-tab-btn" data-fx="duck" type="button">Duck</button>
-           <button class="btn-xs fx-tab-btn" data-fx="rev" type="button">REV</button>
-           <button class="btn-xs fx-tab-btn" data-fx="dly" type="button">DLY</button>
-           <button class="btn-xs fx-tab-btn" data-fx="max" type="button">MAX</button>
+            <button class="btn-xs fx-tab-btn active-cyan" data-fx="eq" type="button">EQ</button>
+            <button class="btn-xs fx-tab-btn" data-fx="comp" type="button">COMP</button>
+            <button class="btn-xs fx-tab-btn" data-fx="sibil" type="button">Sibil</button>
+            <button class="btn-xs fx-tab-btn" data-fx="sat"
+type="button">Sat</button>
+            <button class="btn-xs fx-tab-btn" data-fx="dub"
+type="button">Dub</button>
+            <button class="btn-xs fx-tab-btn" data-fx="gate" type="button">Gate</button>
+            <button class="btn-xs fx-tab-btn" data-fx="duck" type="button">Duck</button>
+            <button class="btn-xs fx-tab-btn" data-fx="rev"
+type="button">REV</button>
+            <button class="btn-xs fx-tab-btn" data-fx="dly"
+type="button">DLY</button>
+            <button class="btn-xs fx-tab-btn" data-fx="max"
+type="button">MAX</button>
          </div>
          <div class="fx-active-control-bar">
-           <span id="fx-current-name" style="font-weight: 800; color:var(--accent-cyan);">EQ</span>
-           <button id="btn-fx-power" class="btn-xs" type="button">OFF</button>
+            <span id="fx-current-name" style="font-weight: 800; color:var(--accent-cyan);">EQ</span>
+            <button id="btn-fx-power" class="btn-xs" type="button">OFF</button>
          </div>
-         <div id="fx-chain-summary" class="fx-chain-summary">有効 FX: なし(OFF)</div>
+         <div id="fx-chain-summary" class="fx-chain-summary">有効 FX: なし (OFF)</div>
          <div id="fx-params-container"></div>
+
        </div>
     </aside>
   </div>
@@ -1096,24 +1132,29 @@ input[type="range"] {
 <!-- モーダル: オーディオ入出力設定 -->
 <div id="modal-mic" class="modal-backdrop">
   <div class="modal-box">
+
     <div class="modal-header">
-       <span>🎧 オーディオ入出力設定</span>
+                <span>🎧 オーディオ入出力設定</span>
        <button id="close-modal-mic" class="btn-xs" type="button">✕</button>
     </div>
     <p style="font-size: 11px; color: var(--text-sub); margin-top: 0;">
-     マイクやオーディオ IF・イヤホンを接続後、「更新」を押して選択してください。
+    マイクやオーディオ IF・イヤホンを接続後、「更新」を押して選択してください。
     </p>
     <div style="margin-bottom: 10px;">
        <label class="mini-label" style="display:block; margin-bottom:4px;">🎤 入力デバイス（録音）</label>
+
        <select id="mic-device-select" style="width: 100%;"></select>
     </div>
     <div style="margin-bottom: 12px;">
        <label class="mini-label" style="display:block; margin-bottom:4px;">🔊 出力デバイス（再生・モニター）</label>
+
        <select id="output-device-select" style="width: 100%;"></select>
        <div id="output-device-note" style="font-size: 10px; color: var(--text-sub); margin-top: 4px;"></div>
     </div>
     <div style="display: flex; justify-content: space-between; align-items: center;">
-       <button id="btn-refresh-mics" class="btn-xs" type="button">🔄 更新</button>
+       <button id="btn-refresh-mics" class="btn-xs" type="button">🔄 更
+新</button>
+
        <button id="btn-save-mic-choice" class="primary btn-xs" type="button">決定(OK)</button>
     </div>
   </div>
@@ -1122,8 +1163,9 @@ input[type="range"] {
 <!-- モーダル: MP3 書き出し -->
 <div id="modal-export" class="modal-backdrop">
   <div class="modal-box">
+
     <div class="modal-header">
-      <span>🎵 MIX MP3 書き出し設定</span>
+<span>🎵 MIX MP3 書き出し設定</span>
       <button id="close-modal-export" class="btn-xs" type="button">✕</button>
     </div>
     <div style="margin-bottom: 8px;">
@@ -1141,14 +1183,17 @@ input[type="range"] {
         <div class="bar-range-item">
            <span>終了小節:</span>
            <input id="export-end-bar" type="number" min="1" max="512" value="150" style="width: 64px;" />
-        </div>
-        <button id="btn-export-auto-range" class="btn-xs active-cyan" type="button">自動判別</button>
+
+         </div>
+         <button id="btn-export-auto-range" class="btn-xs active-cyan" type="button">自動判別</button>
        </div>
        <div id="export-range-hint" class="bar-range-hint"></div>
     </div>
     <div style="margin-bottom: 6px; display: flex; gap:6px;">
-       <button id="btn-export-select-all" class="btn-xs" type="button">全選択</button>
-       <button id="btn-export-select-none" class="btn-xs" type="button">全解除</button>
+       <button id="btn-export-select-all" class="btn-xs" type="button">全選
+択</button>
+       <button id="btn-export-select-none" class="btn-xs" type="button">全解
+除</button>
     </div>
     <div id="export-track-checkboxes" style="margin-bottom: 12px;"></div>
     <div style="display: flex; justify-content: flex-end;">
@@ -1197,9 +1242,10 @@ function flushButtonPaint(el) {
 }
 
 function setBtnState(el, activeClass, isActive) {
-  if (!el) return;
-  el.classList.toggle(activeClass, Boolean(isActive));
-  flushButtonPaint(el);
+
+    if (!el) return;
+    el.classList.toggle(activeClass, Boolean(isActive));
+    flushButtonPaint(el);
 }
 
 function showToast(msg) {
@@ -1227,8 +1273,7 @@ function loadLameJsOnce() {
     const s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
     s.async = true;
-    s.onload = () => resolve(Boolean(window.lamejs &&
-window.lamejs.Mp3Encoder));
+    s.onload = () => resolve(Boolean(window.lamejs && window.lamejs.Mp3Encoder));
     s.onerror = () => resolve(false);
     document.head.appendChild(s);
   });
@@ -1251,19 +1296,20 @@ function detectDeviceAndFiveMinTracks() {
   const cores = navigator.hardwareConcurrency || 4;
   let predictedTracks = isMobile ? 4 : 10;
 
-    if (isMobile) {
-      if (memGB !== null && memGB <= 4) predictedTracks = 2;
-      else if (memGB !== null && memGB >= 8) predictedTracks = 6;
-      else if (cores <= 4) predictedTracks = 3;
-    } else {
-      if (memGB !== null && memGB >= 16 && cores >= 8) predictedTracks = 16;
+     if (isMobile) {
+       if (memGB !== null && memGB <= 4) predictedTracks = 2;
+       else if (memGB !== null && memGB >= 8) predictedTracks = 6;
+       else if (cores <= 4) predictedTracks = 3;
+     } else {
+       if (memGB !== null && memGB >= 16 && cores >= 8) predictedTracks = 16;
+
       else if (cores >= 8) predictedTracks = 12;
       else if (cores <= 4) predictedTracks = 6;
-    }
+     }
   return {
-     deviceLabel,
-     predictedTracks,
-     specSummary: `5 分基準 / CPU 目安: ${cores}${memGB ? ` / メモリ目安: 約${memGB} GB` : ''}`
+       deviceLabel,
+       predictedTracks,
+       specSummary: `5 分基準 / CPU 目安: ${cores}${memGB ? ` / メモリ目安: 約${memGB} GB` : ''}`
   };
 }
 
@@ -1317,12 +1363,13 @@ function proceedToSecondPopup() {
 }
 
 function finishIntroAndEnterDaw() {
-  clearIntroTimers();
-  document.getElementById('intro-sequence-overlay').classList.remove('active');
-    document.getElementById('popup-step-1').classList.remove('active');
-    document.getElementById('popup-step-2').classList.remove('active');
-    enterDawScreen();
-    showToast('MUSIC LIFE!');
+
+    clearIntroTimers();
+    document.getElementById('intro-sequence-overlay').classList.remove('active');
+      document.getElementById('popup-step-1').classList.remove('active');
+      document.getElementById('popup-step-2').classList.remove('active');
+      enterDawScreen();
+      showToast('MUSIC LIFE!');
 }
 
 function makeDefaultFxSet() {
@@ -1345,35 +1392,36 @@ const PRESETS = {
   ROCK: {
      label: 'ROCK',
      fx: {
-       ...makeDefaultFxSet(),
-       eq: { enabled: true, lowGain: 3.5, midGain: 1.5, highGain: 3.0, midFreq: 2000 },
-       comp: { enabled: true, threshold: -22, ratio: 3.5, attack: 0.008, release: 0.18 },
-       sat: { enabled: true, drive: 0.36 },
-       rev: { enabled: true, wet: 0.18, decay: 1.3 },
-       max: { enabled: true, gain: 1.08, ceiling: -1.2 }
+        ...makeDefaultFxSet(),
+        eq: { enabled: true, lowGain: 3.5, midGain: 1.5, highGain: 3.0, midFreq: 2000 },
+        comp: { enabled: true, threshold: -22, ratio: 3.5, attack: 0.008, release: 0.18 },
+        sat: { enabled: true, drive: 0.36 },
+        rev: { enabled: true, wet: 0.18, decay: 1.3 },
+        max: { enabled: true, gain: 1.08, ceiling: -1.2 }
      }
   },
   POP: {
      label: 'POP',
      fx: {
-       ...makeDefaultFxSet(),
-       eq: { enabled: true, lowGain: 2.2, midGain: 1.8, highGain: 2.8, midFreq: 1800 },
-       comp: { enabled: true, threshold: -22, ratio: 3.0, attack: 0.01, release: 0.2 },
-       sibil: { enabled: true, freq: 6400, amount: 0.45 },
-       dub: { enabled: true, width: 0.65, mix: 0.26 },
-       duck: { enabled: true, time: 0.28, feedback: 0.3, duckAmount: 0.42 },
-       rev: { enabled: true, wet: 0.22, decay: 1.5 },
-       max: { enabled: true, gain: 1.06, ceiling: -1.2 }
+        ...makeDefaultFxSet(),
+        eq: { enabled: true, lowGain: 2.2, midGain: 1.8, highGain: 2.8, midFreq: 1800 },
+        comp: { enabled: true, threshold: -22, ratio: 3.0, attack: 0.01, release: 0.2 },
+        sibil: { enabled: true, freq: 6400, amount: 0.45 },
+        dub: { enabled: true, width: 0.65, mix: 0.26 },
+        duck: { enabled: true, time: 0.28, feedback: 0.3, duckAmount: 0.42 },
+        rev: { enabled: true, wet: 0.22, decay: 1.5 },
+        max: { enabled: true, gain: 1.06, ceiling: -1.2 }
      }
   },
   CONCERT: {
      label: 'コンサート',
      fx: {
-       ...makeDefaultFxSet(),
-       eq: { enabled: true, lowGain: 2.2, midGain: 1.0, highGain: 2.0, midFreq: 1500 },
-       comp: { enabled: true, threshold: -22, ratio: 2.6, attack: 0.015, release: 0.28 },
-       dub: { enabled: true, width: 0.75, mix: 0.32 },
-       rev: { enabled: true, wet: 0.38, decay: 2.3 },
+        ...makeDefaultFxSet(),
+        eq: { enabled: true, lowGain: 2.2, midGain: 1.0, highGain: 2.0, midFreq: 1500 },
+        comp: { enabled: true, threshold: -22, ratio: 2.6, attack: 0.015, release: 0.28 },
+        dub: { enabled: true, width: 0.75, mix: 0.32 },
+        rev: { enabled: true, wet: 0.38, decay: 2.3 },
+
        dly: { enabled: true, wet: 0.2, time: 0.34, feedback: 0.3 },
        max: { enabled: true, gain: 1.05, ceiling: -1.5 }
       }
@@ -1434,6 +1482,7 @@ const state = {
    activeFxTab: 'eq',
    masterFx: makeDefaultFxSet(),
    tracks: []
+
 };
 
 const undoStack = [];
@@ -1498,6 +1547,7 @@ function undoLastAction() {
     gridDivision: snap.gridDivision,
     selectedTrackId: snap.selectedTrackId,
     selectedClipId: snap.selectedClipId,
+
     recArmedTrackId: snap.recArmedTrackId,
     mixerViewMode: snap.mixerViewMode,
       masterMixVolume: snap.masterMixVolume,
@@ -1529,8 +1579,7 @@ function getNextTrackNumber() {
 }
 
 function getSelectedTrack() {
-  return state.tracks.find((t) => t.id === state.selectedTrackId) ||
-state.tracks[0] || null;
+  return state.tracks.find((t) => t.id === state.selectedTrackId) || state.tracks[0] || null;
 }
 
 function getCurrentMixerTarget() {
@@ -1559,8 +1608,9 @@ function getCurrentMixerTarget() {
      label: `選択中: ${trk.name}`,
      preset: trk.activePreset || 'FLAT',
      fx: trk.fx,
-     volume: trk.volume
-  };
+
+      volume: trk.volume
+ };
 }
 function syncHeaderSelectionHighlights() {
   const fixedHeaders = document.getElementById('fixed-track-headers');
@@ -1568,8 +1618,7 @@ function syncHeaderSelectionHighlights() {
   state.tracks.forEach((track, idx) => {
     const hCell = fixedHeaders.children[idx];
     if (!hCell) return;
-    const isSelectedRow = state.mixerViewMode === 'track' &&
-state.selectedTrackId === track.id;
+    const isSelectedRow = state.mixerViewMode === 'track' && state.selectedTrackId === track.id;
     hCell.classList.toggle('selected-header', isSelectedRow);
   });
   flushButtonPaint(fixedHeaders);
@@ -1622,9 +1671,10 @@ function adjustBarsToFitEndSec(endSec) {
   const neededBars = Math.ceil((endSec + 0.05) / getSecondsPerBar());
   if (neededBars > state.bars) {
     state.bars = Math.min(512, Math.max(4, neededBars));
-    const barsInput = document.getElementById('input-bars');
-    if (barsInput) barsInput.value = state.bars;
-  }
+
+        const barsInput = document.getElementById('input-bars');
+        if (barsInput) barsInput.value = state.bars;
+    }
 }
 
 function syncBarsWithAllClips() {
@@ -1682,6 +1732,7 @@ function clearTrackAutomation(track) {
 
 // Web Audio Engine
 let audioCtx = null;
+
 let masterInputNode = null;
 let masterEffectControls = null;
 const trackAudioRigs = new Map();
@@ -1743,12 +1794,17 @@ let micStream = null;
 let micSourceNode = null;
 let monitorGainNode = null;
 
+// iPhone / iPad（iPadOS はデスクトップ UA を名乗るためタッチ点数でも判定）
+const IS_IOS_LIKE = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 function setAudioSessionType(type) {
   try {
-    if (navigator.audioSession && navigator.audioSession.type !== type) {
-      navigator.audioSession.type = type;
-    }
-  } catch (_) {}
+
+      if (navigator.audioSession && navigator.audioSession.type !== type) {
+        navigator.audioSession.type = type;
+      }
+    } catch (_) {}
 }
 
 function handleAudioStateChange() {
@@ -1780,7 +1836,7 @@ async function resumeAudioContextAsync() {
   return ensureAudioRunning(1500);
 }
 
-// 入出力ルート切替直後は AudioContext が停止/interrupted になることがあるため、running になるまで再開を試みる
+// 入出力ルート切替直後は AudioContext が停止/interrupted になることがあるため、runningになるまで再開を試みる
 async function ensureAudioRunning(timeoutMs = 1500) {
   const ctx = audioCtx;
   if (!ctx) return null;
@@ -1795,19 +1851,75 @@ async function ensureAudioRunning(timeoutMs = 1500) {
   return ctx;
 }
 
+// 【iOS 対策】他トラックの再生音が本体スピーカーに出てしまう問題への対応。
+// iOS は AudioContext を作った時点の出力ルートに縛られやすく、再生用セッションで作成した
+// AudioContext を後から「再生+録音」に切り替えても、出力が USB オーディオ IF に移らないことが
+// ある。そこで「マイク取得後（= 入出力ルートが IF に確定した後）」に AudioContext を新しく
+// 作り直し、エフェクトチェーンも組み直す。作り直しに失敗した場合は元の AudioContext を使い続ける。
+async function rebuildAudioContextForCurrentRoute() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return audioCtx;
+
+  let fresh = null;
+  try {
+    fresh = new AudioContextClass({ latencyHint: 'interactive' });
+  } catch (_) {
+    try { fresh = new AudioContextClass(); } catch (__) { return audioCtx; }
+  }
+
+  // マイクが動作中はユーザー操作外でも再生を開始できるが、念のため running になるまで再開を試みる
+  const t0 = performance.now();
+  while (fresh.state !== 'running' && fresh.state !== 'closed' && performance.now() - t0 < 1500) {
+    try { await Promise.race([fresh.resume(), new Promise((r) => setTimeout(r, 300))]); } catch (_) {}
+    if (fresh.state === 'running') break;
+    await new Promise((r) => setTimeout(r, 60));
+  }
+  if (fresh.state !== 'running') {
+    // 新しい AudioContext が動かない場合は従来の AudioContext のまま継続する
+    try { fresh.close(); } catch (_) {}
+    return audioCtx;
+  }
+
+  // 旧エンジンを片付けて新しい AudioContext へ差し替え
+  const oldCtx = audioCtx;
+  stopAllSources();
+  disconnectMonitor();
+  trackAudioRigs.forEach((rig) => {
+    try { rig.inputNode.disconnect(); } catch (_) {}
+    try { rig.controls.dubLfo.stop(); } catch (_) {}
+  });
+  trackAudioRigs.clear();
+  masterEffectControls = null;
+  masterInputNode = null;
+  if (oldCtx) {
+    oldCtx.onstatechange = null;
+    try { oldCtx.close(); } catch (_) {}
+  }
+
+  audioCtx = fresh;
+  audioCtx.onstatechange = handleAudioStateChange;
+  if (state.selectedOutputId) {
+    applySelectedOutputDevice(state.selectedOutputId);
+  }
+  ensureAudioEngine();   // マスター/トラックのエフェクトチェーンを新しい AudioContext 上に再構築
+  return audioCtx;
+}
+
 async function acquireMicStream() {
   if (micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live')) return micStream;
-  // マイク取得前に「再生+録音」セッションへ。これで接続中のオーディオIFが入出力両方に使われる
+  // マイク取得前に「再生+録音」セッションへ。これで接続中のオーディオ IF が入出力両方に使われる
   setAudioSessionType('play-and-record');
   const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   const attempts = [];
+
   if (state.selectedMicId) attempts.push({ ...base, deviceId: { exact: state.selectedMicId } });
   attempts.push(base);
   attempts.push(true);
   let lastErr = null;
   for (const constraint of attempts) {
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: constraint });
+      micStream = await navigator.mediaDevices.getUserMedia({ audio:
+constraint });
       return micStream;
     } catch (err) {
       lastErr = err;
@@ -1848,6 +1960,7 @@ function connectMonitor(stream) {
 function syncMonitorButton() {
   const btn = document.getElementById('btn-monitor');
   if (!btn) return;
+
   setBtnState(btn, 'active-lime', state.monitorEnabled);
   btn.textContent = state.monitorEnabled ? '🎧 モニター: ON' : '🎧 モニター: OFF';
 }
@@ -1861,6 +1974,7 @@ function toggleMonitor() {
   showToast(state.monitorEnabled
     ? 'モニター ON（ハウリング防止のためヘッドホン/イヤホン推奨）'
     : 'モニター OFF');
+
 }
 
 function buildEffectChain(ctx, destinationNode) {
@@ -1925,6 +2039,7 @@ const duckEnv = ctx.createGain();
 const duckWet = ctx.createGain();
 
 const rev = ctx.createConvolver();
+
 rev.buffer = createImpulseResponse(ctx, 2.0, 2.0);
 const revWet = ctx.createGain();
 const revDry = ctx.createGain();
@@ -1989,10 +2104,11 @@ revWet.connect(outGain);
 
     return {
        inputNode, low, mid, high, deEsser, gateGain, comp,
-       satShaper, satWet, satDry, dubPanL: pL, dubPanR: pR, dubWet,
-       dubLfo: lfo, dubLfoGainL: lfoGainL, dubLfoGainR: lfoGainR,
-       duckDelay, duckFb, duckEnv, duckWet, rev, revWet, revDry,
-       dly, dlyFb, dlyWet, outGain, limiter, currentDecay: 2.0
+
+         satShaper, satWet, satDry, dubPanL: pL, dubPanR: pR, dubWet,
+         dubLfo: lfo, dubLfoGainL: lfoGainL, dubLfoGainR: lfoGainR,
+         duckDelay, duckFb, duckEnv, duckWet, rev, revWet, revDry,
+         dly, dlyFb, dlyWet, outGain, limiter, currentDecay: 2.0
     };
 }
 
@@ -2011,11 +2127,9 @@ function applyFxSetToControls(ctx, ctrl, fxObj, extraGainMult = 1.0, smoothTime 
   ctrl.deEsser.gain.setTargetAtTime(sibOn ? -fxObj.sibil.amount * 11 : 0, now, smoothTime);
 
   const satOn = Boolean(fxObj.sat && fxObj.sat.enabled);
-  const targetCurve = getPrebuiltSaturationCurve(Math.max(0.05,
-fxObj.sat.drive));
+  const targetCurve = getPrebuiltSaturationCurve(Math.max(0.05, fxObj.sat.drive));
   if (ctrl.satShaper.curve !== targetCurve) ctrl.satShaper.curve = targetCurve;
-  ctrl.satWet.gain.setTargetAtTime(satOn ? Math.min(0.75, 0.22 + fxObj.sat.drive
-* 0.55) : 0, now, smoothTime);
+  ctrl.satWet.gain.setTargetAtTime(satOn ? Math.min(0.75, 0.22 + fxObj.sat.drive * 0.55) : 0, now, smoothTime);
   ctrl.satDry.gain.setTargetAtTime(satOn ? 0.72 : 1.0, now, smoothTime);
 
   const dubOn = Boolean(fxObj.dub && fxObj.dub.enabled);
@@ -2028,8 +2142,7 @@ fxObj.sat.drive));
 
   const duckOn = Boolean(fxObj.duck && fxObj.duck.enabled);
   ctrl.duckDelay.delayTime.setTargetAtTime(Math.min(1.5, Math.max(0.04, fxObj.duck.time)), now, smoothTime);
-  ctrl.duckFb.gain.setTargetAtTime(Math.min(0.75, Math.max(0,
-fxObj.duck.feedback)), now, smoothTime);
+  ctrl.duckFb.gain.setTargetAtTime(Math.min(0.75, Math.max(0, fxObj.duck.feedback)), now, smoothTime);
   ctrl.duckWet.gain.setTargetAtTime(duckOn && fxObj.duck.duckAmount > 0.01 ? Math.min(0.75, fxObj.duck.duckAmount * 0.65) : 0, now, smoothTime);
 
   const compOn = Boolean(fxObj.comp && fxObj.comp.enabled);
@@ -2047,10 +2160,8 @@ fxObj.duck.feedback)), now, smoothTime);
   ctrl.revDry.gain.setTargetAtTime(revOn ? 0.9 : 1.0, now, smoothTime);
 
   const dlyOn = Boolean(fxObj.dly && fxObj.dly.enabled);
-  ctrl.dly.delayTime.setTargetAtTime(Math.min(1.8, Math.max(0.02,
-fxObj.dly.time)), now, smoothTime);
-  ctrl.dlyFb.gain.setTargetAtTime(Math.min(0.75, Math.max(0,
-fxObj.dly.feedback)), now, smoothTime);
+  ctrl.dly.delayTime.setTargetAtTime(Math.min(1.8, Math.max(0.02, fxObj.dly.time)), now, smoothTime);
+  ctrl.dlyFb.gain.setTargetAtTime(Math.min(0.75, Math.max(0, fxObj.dly.feedback)), now, smoothTime);
   ctrl.dlyWet.gain.setTargetAtTime(dlyOn ? Math.min(0.75, fxObj.dly.wet * 0.8) : 0, now, smoothTime);
 
   const maxOn = Boolean(fxObj.max && fxObj.max.enabled);
@@ -2083,12 +2194,10 @@ function ensureAudioEngine() {
   applyAllEffectsToLiveAudio(0.03);
 }
 
-function applyAllEffectsToLiveAudio(smoothTime = 0.045, currentSec =
-state.playheadSec) {
+function applyAllEffectsToLiveAudio(smoothTime = 0.045, currentSec = state.playheadSec) {
   if (!audioCtx) return;
   if (masterEffectControls) {
-    applyFxSetToControls(audioCtx, masterEffectControls, state.masterFx,
-state.masterMixVolume, smoothTime);
+    applyFxSetToControls(audioCtx, masterEffectControls, state.masterFx, state.masterMixVolume, smoothTime);
   }
   const anySolo = state.tracks.some((t) => t.solo);
   const now = audioCtx.currentTime;
@@ -2103,6 +2212,7 @@ state.masterMixVolume, smoothTime);
     if (entry.trkGain) {
       const targetVol = audible ? Math.max(0, Math.min(1.5, autoVal.vol)) : 0;
       entry.trkGain.gain.setTargetAtTime(targetVol, now, smoothTime);
+
     }
     if (entry.trkPan) {
       entry.trkPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, autoVal.pan)), now, smoothTime);
@@ -2112,8 +2222,7 @@ state.masterMixVolume, smoothTime);
 
 function getEffectiveBuffer(ctx, audioBuffer, forceMono) {
   if (!forceMono || audioBuffer.numberOfChannels === 1) return audioBuffer;
-  const monoBuf = ctx.createBuffer(1, audioBuffer.length,
-audioBuffer.sampleRate);
+  const monoBuf = ctx.createBuffer(1, audioBuffer.length, audioBuffer.sampleRate);
   const dst = monoBuf.getChannelData(0);
   const chCount = audioBuffer.numberOfChannels;
   for (let c = 0; c < chCount; c++) {
@@ -2160,30 +2269,30 @@ function startPlayback(fromSec = state.playheadSec) {
     if (!audioCtx) return;
     stopAllSources();
 
-    const anySolo = state.tracks.some((t) => t.solo);
-    const startTime = audioCtx.currentTime + 0.02;
-    playStartCtxTime = startTime;
-    playStartOffsetSec = fromSec;
-    lastClickBeatIndex = -1;
+   const anySolo = state.tracks.some((t) => t.solo);
+   const startTime = audioCtx.currentTime + 0.02;
+   playStartCtxTime = startTime;
+   playStartOffsetSec = fromSec;
+   lastClickBeatIndex = -1;
 
-    state.tracks.forEach((track) => {
-      const audible = !track.muted && (!anySolo || track.solo);
-      const rig = trackAudioRigs.get(track.id);
-      const destNode = rig ? rig.inputNode : masterInputNode;
-      const trkGain = audioCtx.createGain();
-      const trkPan = audioCtx.createStereoPanner();
-      const autoVal = getAutomationAtTime(track, fromSec);
+     state.tracks.forEach((track) => {
+       const audible = !track.muted && (!anySolo || track.solo);
+       const rig = trackAudioRigs.get(track.id);
+       const destNode = rig ? rig.inputNode : masterInputNode;
+       const trkGain = audioCtx.createGain();
+       const trkPan = audioCtx.createStereoPanner();
+       const autoVal = getAutomationAtTime(track, fromSec);
 
-      trkGain.gain.value = audible ? Math.max(0, Math.min(1.5, autoVal.vol)) : 0;
-      trkPan.pan.value = Math.max(-1, Math.min(1, autoVal.pan));
-      trkGain.connect(trkPan);
-      trkPan.connect(destNode);
+       trkGain.gain.value = audible ? Math.max(0, Math.min(1.5, autoVal.vol)) : 0;
+       trkPan.pan.value = Math.max(-1, Math.min(1, autoVal.pan));
+       trkGain.connect(trkPan);
+       trkPan.connect(destNode);
 
-      track.clips.forEach((clip) => {
-        if (!clip.audioBuffer) return;
-        const clipStart = clip.startSec;
-        const clipEnd = clip.startSec + clip.durationSec;
-        if (clipEnd <= fromSec) return;
+       track.clips.forEach((clip) => {
+         if (!clip.audioBuffer) return;
+         const clipStart = clip.startSec;
+         const clipEnd = clip.startSec + clip.durationSec;
+         if (clipEnd <= fromSec) return;
 
         const src = audioCtx.createBufferSource();
         src.buffer = getEffectiveBuffer(audioCtx, clip.audioBuffer, track.isMono);
@@ -2194,17 +2303,17 @@ function startPlayback(fromSec = state.playheadSec) {
       const whenToPlay = startTime + Math.max(0, clipStart - fromSec);
       const playDuration = Math.min(clip.durationSec - offsetWithinClip, clipEnd - Math.max(fromSec, clipStart));
 
-        if (playDuration > 0.01) {
-          src.connect(trkGain);
-          src.start(whenToPlay, Math.max(0, bufferOffset), playDuration);
-          activeSourceNodes.push({ src, clip, track, trkGain, trkPan });
-        }
-      });
-    });
+         if (playDuration > 0.01) {
+           src.connect(trkGain);
+           src.start(whenToPlay, Math.max(0, bufferOffset), playDuration);
+           activeSourceNodes.push({ src, clip, track, trkGain, trkPan });
+         }
+       });
+     });
 
-    state.isPlaying = true;
-    updateTransportButtons();
-    requestAnimationFrame(renderLoop);
+     state.isPlaying = true;
+     updateTransportButtons();
+     requestAnimationFrame(renderLoop);
 }
 
 function stopPlayback() {
@@ -2225,48 +2334,49 @@ async function refreshAudioDevices(askPermission = true) {
   if (isOperationLocked) return;
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
-      showToast('このブラウザは入出力一覧に未対応です');
-      return;
-    }
 
-    // 権限取得（ラベル表示用）。録音中は再取得せず、終了後はセッションと再生状態を元に戻す
-    if (askPermission !== false && !micStream && !state.isRecording) {
-      try {
-        await acquireMicStream();
-        releaseMicStream();
-        if (audioCtx) await ensureAudioRunning(800);
-      } catch (_) {
-        releaseMicStream();
-        // 権限拒否時でも取得可能な範囲で一覧を取得
-      }
-    }
-    try {
-      // 一覧取得は下で実施
-    } catch (_) {
-      // 権限拒否時でも取得可能な範囲で一覧を取得
-    }
+       showToast('このブラウザは入出力一覧に未対応です');
+       return;
+   }
 
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const inputs = devices.filter((d) => d.kind === 'audioinput');
-    const outputs = devices.filter((d) => d.kind === 'audiooutput');
+   // 権限取得（ラベル表示用）。録音中は再取得せず、終了後はセッションと再生状態を元に戻す
+   if (askPermission !== false && !micStream && !state.isRecording) {
+     try {
+       await acquireMicStream();
+       releaseMicStream();
+       if (audioCtx) await ensureAudioRunning(800);
+     } catch (_) {
+       releaseMicStream();
+       // 権限拒否時でも取得可能な範囲で一覧を取得
+     }
+   }
+   try {
+     // 一覧取得は下で実施
+   } catch (_) {
+     // 権限拒否時でも取得可能な範囲で一覧を取得
+   }
 
-    // 入力プルダウン
-    const inSel = document.getElementById('mic-device-select');
-    inSel.innerHTML = '';
-    if (inputs.length === 0) {
-      const opt = document.createElement('option');
-      opt.value = '';
-      opt.textContent = '既定の入力デバイス';
-      inSel.appendChild(opt);
-    } else {
-      inputs.forEach((dev, idx) => {
-        const opt = document.createElement('option');
-        opt.value = dev.deviceId;
-        opt.textContent = dev.label || `入力デバイス ${idx + 1}`;
-        if (dev.deviceId === state.selectedMicId) opt.selected = true;
-        inSel.appendChild(opt);
-      });
-    }
+   const devices = await navigator.mediaDevices.enumerateDevices();
+   const inputs = devices.filter((d) => d.kind === 'audioinput');
+   const outputs = devices.filter((d) => d.kind === 'audiooutput');
+
+   // 入力プルダウン
+   const inSel = document.getElementById('mic-device-select');
+   inSel.innerHTML = '';
+   if (inputs.length === 0) {
+     const opt = document.createElement('option');
+     opt.value = '';
+     opt.textContent = '既定の入力デバイス';
+     inSel.appendChild(opt);
+   } else {
+     inputs.forEach((dev, idx) => {
+       const opt = document.createElement('option');
+       opt.value = dev.deviceId;
+       opt.textContent = dev.label || `入力デバイス ${idx + 1}`;
+       if (dev.deviceId === state.selectedMicId) opt.selected = true;
+       inSel.appendChild(opt);
+     });
+   }
 
     // 出力プルダウン
     const outSel = document.getElementById('output-device-select');
@@ -2274,23 +2384,24 @@ async function refreshAudioDevices(askPermission = true) {
     outSel.innerHTML = '';
     const canSwitchSink = typeof AudioContext !== 'undefined' && typeof AudioContext.prototype.setSinkId === 'function';
 
-    if (outputs.length === 0) {
-      const opt = document.createElement('option');
-      opt.value = '';
-      opt.textContent = '既定の出力デバイス（端末設定に従う）';
-      outSel.appendChild(opt);
-    } else {
-      outputs.forEach((dev, idx) => {
-        const opt = document.createElement('option');
-        opt.value = dev.deviceId;
-        opt.textContent = dev.label || `出力デバイス ${idx + 1}`;
-        if (dev.deviceId === state.selectedOutputId) opt.selected = true;
-        outSel.appendChild(opt);
-      });
-    }
+   if (outputs.length === 0) {
+     const opt = document.createElement('option');
+     opt.value = '';
+     opt.textContent = '既定の出力デバイス（端末設定に従う）';
+     outSel.appendChild(opt);
+   } else {
+     outputs.forEach((dev, idx) => {
+       const opt = document.createElement('option');
+       opt.value = dev.deviceId;
+       opt.textContent = dev.label || `出力デバイス ${idx + 1}`;
+       if (dev.deviceId === state.selectedOutputId) opt.selected = true;
+       outSel.appendChild(opt);
+
+          });
+      }
 
     if (!canSwitchSink) {
-      noteEl.textContent = '※このブラウザ（iOS 等）では出力先は OS が自動選択します。オーディオIF接続中は入出力ともIFが使われます。接続後に「更新」を押してください。';
+      noteEl.textContent = '※このブラウザ（iOS 等）では出力先は OS が自動選択します。オーディオ IF 接続中は入出力とも IF が使われます。接続後に「更新」を押してください。';
     } else {
       noteEl.textContent = outputs.length > 1 ? `※${outputs.length}件の出力デバイスを検出しました。` : '';
     }
@@ -2314,18 +2425,18 @@ function finalizeRecordingAndApply(resetPlayheadToZeroAfter = false) {
     return;
   }
 
-    isFinalizingRecording = true;
-    state.isRecording = false;
-    updateTransportButtons();
-    setOperationLock(true, '録音データを反映中...', 'トラックへ取り込んでいます。');
+      isFinalizingRecording = true;
+      state.isRecording = false;
+      updateTransportButtons();
+      setOperationLock(true, '録音データを反映中...', 'トラックへ取り込んでいます。');
 
-    try {
-      mediaRecorder.stop();
-    } catch (_) {
-      releaseRecordingBuffers();
-      isFinalizingRecording = false;
-      setOperationLock(false);
-    }
+      try {
+        mediaRecorder.stop();
+      } catch (_) {
+        releaseRecordingBuffers();
+        isFinalizingRecording = false;
+        setOperationLock(false);
+      }
 }
 
 async function toggleRecording() {
@@ -2339,36 +2450,39 @@ async function toggleRecording() {
   if (!targetTrack) return;
   state.recArmedTrackId = targetTrack.id;
 
-  try {
-    releaseRecordingBuffers();
-    unlockAudioForGestureSync();   // ユーザー操作中に同期で AudioContext を作成/再開
-    ensureAudioEngine();
+    try {
+      releaseRecordingBuffers();
+      unlockAudioForGestureSync(); // ユーザー操作中に同期で AudioContext を作成/再開
+      ensureAudioEngine();
 
-    // 1) セッションを play-and-record にしてマイク取得 → 2) 再生を確実に再開 → 3) モニター接続
-    const stream = await acquireMicStream();
-    await ensureAudioRunning(1500);
-    connectMonitor(stream);
+  // 1) セッションを play-and-record にしてマイク取得 → 2) 再生を確実に再開 → 3) モニター接続
 
-    recChunks = [];
-    mediaRecorder = new MediaRecorder(stream);
-    recTargetTrackId = targetTrack.id;
-    recStartTimeSec = state.playheadSec;
+      const stream = await acquireMicStream();
+      // iOS: 入出力ルート確定後に AudioContext を作り直し、再生音を IF のヘッドホン側へ出す
+      if (IS_IOS_LIKE) await rebuildAudioContextForCurrentRoute();
+      await ensureAudioRunning(1500);
+      connectMonitor(stream);
 
-    mediaRecorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) recChunks.push(e.data);
-    };
+      recChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      recTargetTrackId = targetTrack.id;
+      recStartTimeSec = state.playheadSec;
 
-    mediaRecorder.onstop = async () => {
-      const recorder = mediaRecorder;
-      releaseMicStream();           // マイク停止 + セッションを playback へ戻す
-      stopAllSources();
-      state.isPlaying = false;
-      updateTransportButtons();
-      ensureAudioRunning(1500);     // ルート切替後に再生側を復帰
+      mediaRecorder.ondataavailable = (e) => {
+         if (e.data && e.data.size > 0) recChunks.push(e.data);
+      };
 
-      const recordedTrkId = recTargetTrackId;
-      const recordedStartSec = recStartTimeSec;
-      const mimeType = (recorder && recorder.mimeType) || 'audio/webm';
+      mediaRecorder.onstop = async () => {
+        const recorder = mediaRecorder;
+        releaseMicStream(); // マイク停止 + セッションを playback へ戻す
+        stopAllSources();
+        state.isPlaying = false;
+        updateTransportButtons();
+        ensureAudioRunning(1500); // ルート切替後に再生側を復帰
+
+        const recordedTrkId = recTargetTrackId;
+        const recordedStartSec = recStartTimeSec;
+        const mimeType = (recorder && recorder.mimeType) || 'audio/webm';
 
       try {
         const blob = new Blob(recChunks, { type: mimeType });
@@ -2377,51 +2491,52 @@ async function toggleRecording() {
         const decoded = await decodeArrayBufferToAudioBuffer(audioCtx, arrBuf);
         const trk = state.tracks.find((t) => t.id === recordedTrkId) || state.tracks[0];
 
-        if (trk && decoded) {
-          captureUndoSnapshot('録音反映');
-          const clip = {
-            id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            name: `録音_${trk.name}`,
-            audioBuffer: decoded,
-            wavePeaks: null,
-            startSec: recordedStartSec,
-            offsetSec: 0,
-            durationSec: decoded.duration,
-            pitchSemitone: 0
-          };
-          trk.clips.push(clip);
-          state.selectedClipId = clip.id;
-          state.selectedTrackId = trk.id;
-          adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
-          renderTracks(true);
-          showToast(`「${trk.name}」へ録音を反映しました`);
-        }
-      } catch (_) {
-        showToast('録音データの反映に失敗しました');
-      } finally {
-        releaseRecordingBuffers();
-        isFinalizingRecording = false;
-        setOperationLock(false);
-        if (pendingStopAfterRecordingFinalize) {
-          pendingStopAfterRecordingFinalize = false;
-          setPlayhead(0, true);
-        }
-      }
-    };
+          if (trk && decoded) {
+            captureUndoSnapshot('録音反映');
+            const clip = {
+              id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name: `録音_${trk.name}`,
+              audioBuffer: decoded,
+              wavePeaks: null,
+              startSec: recordedStartSec,
+              offsetSec: 0,
+              durationSec: decoded.duration,
+              pitchSemitone: 0
+            };
+            trk.clips.push(clip);
+            state.selectedClipId = clip.id;
+            state.selectedTrackId = trk.id;
+            adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
+            renderTracks(true);
+            showToast(`「${trk.name}」へ録音を反映しました`);
+          }
+        } catch (_) {
+          showToast('録音データの反映に失敗しました');
+        } finally {
+          releaseRecordingBuffers();
+          isFinalizingRecording = false;
+          setOperationLock(false);
+          if (pendingStopAfterRecordingFinalize) {
+            pendingStopAfterRecordingFinalize = false;
+            setPlayhead(0, true);
+          }
 
-    mediaRecorder.start();
-    state.isRecording = true;
-    startPlayback(state.playheadSec);   // 他トラックを同時再生
-    updateTransportButtons();
-    showToast(`「${targetTrack.name}」に録音開始`);
-  } catch (_) {
-    releaseRecordingBuffers();
-    state.isRecording = false;
-    isFinalizingRecording = false;
-    setOperationLock(false);
-    updateTransportButtons();
-    showToast('マイクまたは録音の許可を確認してください');
-  }
+       }
+     };
+
+      mediaRecorder.start();
+      state.isRecording = true;
+      startPlayback(state.playheadSec); // 他トラックを同時再生
+      updateTransportButtons();
+      showToast(`「${targetTrack.name}」に録音開始`);
+    } catch (_) {
+      releaseRecordingBuffers();
+      state.isRecording = false;
+      isFinalizingRecording = false;
+      setOperationLock(false);
+      updateTransportButtons();
+      showToast('マイクまたは録音の許可を確認してください');
+    }
 }
 
 // グリッド・アレンジメント処理
@@ -2436,8 +2551,7 @@ function getGridStepSeconds() {
 function nudgePlayhead(direction) {
   if (isOperationLocked) return;
   unlockAudioForGestureSync();
-  const step = state.snapEnabled ? getGridStepSeconds() : (60 / Math.max(40,
-state.bpm));
+  const step = state.snapEnabled ? getGridStepSeconds() : (60 / Math.max(40, state.bpm));
   const targetSec = Math.max(0, Math.min(getTotalSeconds(), state.playheadSec + direction * step));
   setPlayhead(targetSec, true);
   if (state.isPlaying) startPlayback(targetSec);
@@ -2467,13 +2581,14 @@ function addTrack(name = null, isMono = false) {
   }
   captureUndoSnapshot('トラック追加');
   const trk = createDefaultTrack(name, isMono);
-  state.tracks.push(trk);
-  state.selectedTrackId = trk.id;
-  if (!state.recArmedTrackId) state.recArmedTrackId = trk.id;
-  if (audioCtx) ensureAudioEngine();
-    syncInspectorUI(true);
-    renderTracks(true);
-    return trk;
+
+    state.tracks.push(trk);
+    state.selectedTrackId = trk.id;
+    if (!state.recArmedTrackId) state.recArmedTrackId = trk.id;
+    if (audioCtx) ensureAudioEngine();
+      syncInspectorUI(true);
+      renderTracks(true);
+      return trk;
 }
 
 function deleteTrackById(trackId) {
@@ -2495,10 +2610,8 @@ function deleteTrackById(trackId) {
     trackAudioRigs.delete(removed.id);
   }
   state.tracks.splice(idx, 1);
-  if (state.selectedTrackId === removed.id) state.selectedTrackId =
-state.tracks[Math.max(0, idx - 1)].id;
-  if (state.recArmedTrackId === removed.id) state.recArmedTrackId =
-state.tracks[0].id;
+  if (state.selectedTrackId === removed.id) state.selectedTrackId = state.tracks[Math.max(0, idx - 1)].id;
+  if (state.recArmedTrackId === removed.id) state.recArmedTrackId = state.tracks[0].id;
   syncInspectorUI(true);
   renderTracks(true);
   showToast(`「${removed.name}」を削除しました`);
@@ -2530,17 +2643,18 @@ function duplicateTrack(sourceTrackId) {
        wavePeaks: c.wavePeaks || null,
        startSec: c.startSec,
        offsetSec: c.offsetSec,
-       durationSec: c.durationSec,
-       pitchSemitone: c.pitchSemitone || 0
-     }))
-  };
-    state.tracks.splice(idx + 1, 0, copyTrk);
-    state.selectedTrackId = copyTrk.id;
-    state.recArmedTrackId = copyTrk.id;
-    if (audioCtx) ensureAudioEngine();
-    syncInspectorUI(true);
-    renderTracks(true);
-    showToast(`「${src.name}」をコピーしました`);
+
+           durationSec: c.durationSec,
+           pitchSemitone: c.pitchSemitone || 0
+         }))
+    };
+      state.tracks.splice(idx + 1, 0, copyTrk);
+      state.selectedTrackId = copyTrk.id;
+      state.recArmedTrackId = copyTrk.id;
+      if (audioCtx) ensureAudioEngine();
+      syncInspectorUI(true);
+      renderTracks(true);
+      showToast(`「${src.name}」をコピーしました`);
 }
 
 function decodeArrayBufferToAudioBuffer(ctx, arrBuf) {
@@ -2549,20 +2663,19 @@ function decodeArrayBufferToAudioBuffer(ctx, arrBuf) {
     let settled = false;
     const doneResolve = (buf) => {
        if (!settled && buf && buf.duration > 0) {
-         settled = true;
-         resolve(buf);
+          settled = true;
+          resolve(buf);
        }
     };
     const doneReject = (err) => {
        if (!settled) {
-         settled = true;
-         reject(err || new Error('decodeAudioData failed'));
+          settled = true;
+          reject(err || new Error('decodeAudioData failed'));
        }
     };
     try {
        const p = ctx.decodeAudioData(copyBuf, doneResolve, doneReject);
-       if (p && typeof p.then === 'function')
-p.then(doneResolve).catch(doneReject);
+       if (p && typeof p.then === 'function') p.then(doneResolve).catch(doneReject);
     } catch (err) {
        doneReject(err);
     }
@@ -2575,24 +2688,25 @@ async function handleAudioFilesSelected(fileList) {
   const ctx = await resumeAudioContextAsync();
   if (!ctx) return;
 
-    captureUndoSnapshot('音声ファイル読込');
-    let loadedCount = 0;
+      captureUndoSnapshot('音声ファイル読込');
+      let loadedCount = 0;
 
-    for (const file of files) {
-      try {
-        const arrBuf = await file.arrayBuffer();
-        const decoded = await decodeArrayBufferToAudioBuffer(ctx, arrBuf);
-        const detectedMono = decoded.numberOfChannels === 1;
-        const cleanName = file.name.replace(/\.[^/.]+$/, '') || 'AudioClip';
+      for (const file of files) {
+        try {
+          const arrBuf = await file.arrayBuffer();
+          const decoded = await decodeArrayBufferToAudioBuffer(ctx, arrBuf);
+          const detectedMono = decoded.numberOfChannels === 1;
+          const cleanName = file.name.replace(/\.[^/.]+$/, '') || 'AudioClip';
 
-       const onlyEmptyDefaultTrack =
-         state.tracks.length === 1 &&
-         state.tracks[0].clips.length === 0 &&
-         state.tracks[0].name === 'トラック 1';
+           const onlyEmptyDefaultTrack =
+             state.tracks.length === 1 &&
+             state.tracks[0].clips.length === 0 &&
+             state.tracks[0].name === 'トラック 1';
 
-       let trk;
-       if (onlyEmptyDefaultTrack) {
-         trk = state.tracks[0];
+           let trk;
+           if (onlyEmptyDefaultTrack) {
+             trk = state.tracks[0];
+
          trk.name = cleanName;
          trk.isMono = detectedMono;
        } else {
@@ -2653,24 +2767,25 @@ function cutSelectedClip() {
   }
   captureUndoSnapshot('クリップ分割');
   const clip = targetTrack.clips[targetIdx];
-  const firstDuration = cutSec - clip.startSec;
-  const secondDuration = clip.durationSec - firstDuration;
-  const rightClip = {
-     id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-     name: clip.name + '_2',
-     audioBuffer: clip.audioBuffer,
-     wavePeaks: null,
-     startSec: cutSec,
-     offsetSec: clip.offsetSec + firstDuration,
-     durationSec: secondDuration,
-     pitchSemitone: clip.pitchSemitone || 0
-    };
-    clip.durationSec = firstDuration;
-    clip.wavePeaks = null;
-    targetTrack.clips.splice(targetIdx + 1, 0, rightClip);
-    state.selectedClipId = rightClip.id;
-    renderTracks(true);
-    showToast(`${formatBeatPosition(cutSec)} で分割しました`);
+
+    const firstDuration = cutSec - clip.startSec;
+    const secondDuration = clip.durationSec - firstDuration;
+    const rightClip = {
+       id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+       name: clip.name + '_2',
+       audioBuffer: clip.audioBuffer,
+       wavePeaks: null,
+       startSec: cutSec,
+       offsetSec: clip.offsetSec + firstDuration,
+       durationSec: secondDuration,
+       pitchSemitone: clip.pitchSemitone || 0
+      };
+      clip.durationSec = firstDuration;
+      clip.wavePeaks = null;
+      targetTrack.clips.splice(targetIdx + 1, 0, rightClip);
+      state.selectedClipId = rightClip.id;
+      renderTracks(true);
+      showToast(`${formatBeatPosition(cutSec)} で分割しました`);
 }
 
 function findSelectedClipInfo() {
@@ -2716,6 +2831,7 @@ function pasteClipboardClip() {
   };
   targetTrack.clips.push(newClip);
   state.selectedClipId = newClip.id;
+
   state.selectedTrackId = targetTrack.id;
   adjustBarsToFitEndSec(newClip.startSec + newClip.durationSec);
   renderTracks(true);
@@ -2760,10 +2876,8 @@ function getClipHighResPeaks(clip, bucketCount) {
   const channels = [];
   for (let c = 0; c < chCount; c++) channels.push(buf.getChannelData(c));
   const totalBufLen = channels[0].length;
-  const startSample = Math.max(0, Math.min(totalBufLen,
-Math.floor((clip.offsetSec || 0) * sampleRate)));
-  const endSample = Math.max(startSample, Math.min(totalBufLen,
-Math.floor(((clip.offsetSec || 0) + (clip.durationSec || 0)) * sampleRate)));
+  const startSample = Math.max(0, Math.min(totalBufLen, Math.floor((clip.offsetSec || 0) * sampleRate)));
+  const endSample = Math.max(startSample, Math.min(totalBufLen, Math.floor(((clip.offsetSec || 0) + (clip.durationSec || 0)) * sampleRate)));
   const spanSamples = Math.max(1, endSample - startSample);
 
   const mins = new Float32Array(bucketCount);
@@ -2772,9 +2886,9 @@ Math.floor(((clip.offsetSec || 0) + (clip.durationSec || 0)) * sampleRate)));
 
   for (let b = 0; b < bucketCount; b++) {
     const s0 = startSample + Math.floor((b / bucketCount) * spanSamples);
-    const s1 = Math.max(s0 + 1, startSample + Math.floor(((b + 1) / bucketCount)
-* spanSamples));
+    const s1 = Math.max(s0 + 1, startSample + Math.floor(((b + 1) / bucketCount) * spanSamples));
     let minVal = 0;
+
     let maxVal = 0;
     let sumSq = 0;
     let count = 0;
@@ -2797,73 +2911,72 @@ Math.floor(((clip.offsetSec || 0) + (clip.durationSec || 0)) * sampleRate)));
 
 function renderClipHighResWaveform(waveWrap, clip, isSelected) {
   const totalWidthPx = Math.max(24, Math.round(clip.durationSec * PX_PER_SEC));
-  const drawH = Math.max(28, (waveWrap.parentElement ?
-waveWrap.parentElement.clientHeight - 16 : 54));
+  const drawH = Math.max(28, (waveWrap.parentElement ? waveWrap.parentElement.clientHeight - 16 : 54));
   const renderKey = `${totalWidthPx}x${drawH}:${isSelected ? 1 : 0}`;
-  if (waveWrap.dataset.waveKey === renderKey && waveWrap.childElementCount > 0)
-{
+  if (waveWrap.dataset.waveKey === renderKey && waveWrap.childElementCount > 0) {
     return;
   }
   waveWrap.dataset.waveKey = renderKey;
   waveWrap.innerHTML = '';
   if (!clip.audioBuffer) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const peaks = getClipHighResPeaks(clip, totalWidthPx);
-    if (!peaks) return;
+   const dpr = Math.min(window.devicePixelRatio || 1, 2);
+   const peaks = getClipHighResPeaks(clip, totalWidthPx);
+   if (!peaks) return;
 
-    const { mins, maxs, rms } = peaks;
-    const midY = drawH * 0.5;
-    const halfH = drawH * 0.47;
+   const { mins, maxs, rms } = peaks;
+   const midY = drawH * 0.5;
+   const halfH = drawH * 0.47;
 
   const outerFill = isSelected ? 'rgba(168, 255, 0, 0.34)' : 'rgba(0, 240, 255, 0.30)';
   const outerStroke = isSelected ? 'rgba(190, 255, 50, 0.96)' : 'rgba(0, 245, 255, 0.95)';
   const innerRmsFill = isSelected ? 'rgba(215, 255, 110, 0.55)' : 'rgba(120, 250, 255, 0.50)';
 
-    for (let tileX = 0; tileX < totalWidthPx; tileX += WAVE_TILE_MAX_W) {
-      const tileW = Math.min(WAVE_TILE_MAX_W, totalWidthPx - tileX);
-      const canvas = document.createElement('canvas');
-      canvas.className = 'clip-wave-canvas';
-      canvas.style.left = tileX + 'px';
-      canvas.style.width = tileW + 'px';
-      canvas.width = Math.max(1, Math.floor(tileW * dpr));
-      canvas.height = Math.max(1, Math.floor(drawH * dpr));
+   for (let tileX = 0; tileX < totalWidthPx; tileX += WAVE_TILE_MAX_W) {
+     const tileW = Math.min(WAVE_TILE_MAX_W, totalWidthPx - tileX);
+     const canvas = document.createElement('canvas');
+     canvas.className = 'clip-wave-canvas';
+     canvas.style.left = tileX + 'px';
+     canvas.style.width = tileW + 'px';
+     canvas.width = Math.max(1, Math.floor(tileW * dpr));
+     canvas.height = Math.max(1, Math.floor(drawH * dpr));
 
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
+     const ctx = canvas.getContext('2d');
+     ctx.scale(dpr, dpr);
 
-      ctx.beginPath();
-      for (let lx = 0; lx < tileW; lx++) {
-        const yTop = midY - Math.max(0.5, maxs[tileX + lx] * halfH);
-        if (lx === 0) ctx.moveTo(lx, yTop);
-        else ctx.lineTo(lx, yTop);
-      }
-      for (let lx = tileW - 1; lx >= 0; lx--) {
-          const yBot = midY - Math.min(-0.5, mins[tileX + lx] * halfH);
-          ctx.lineTo(lx, yBot);
-        }
-        ctx.closePath();
-        ctx.fillStyle = outerFill;
-        ctx.fill();
-        ctx.strokeStyle = outerStroke;
-        ctx.lineWidth = 1.0;
-        ctx.stroke();
+     ctx.beginPath();
+     for (let lx = 0; lx < tileW; lx++) {
+       const yTop = midY - Math.max(0.5, maxs[tileX + lx] * halfH);
 
-        ctx.beginPath();
-        for (let lx = 0; lx < tileW; lx++) {
-          const rH = Math.max(0.3, rms[tileX + lx] * halfH);
-          if (lx === 0) ctx.moveTo(lx, midY - rH);
-          else ctx.lineTo(lx, midY - rH);
+         if (lx === 0) ctx.moveTo(lx, yTop);
+         else ctx.lineTo(lx, yTop);
         }
         for (let lx = tileW - 1; lx >= 0; lx--) {
-          const rH = Math.max(0.3, rms[tileX + lx] * halfH);
-          ctx.lineTo(lx, midY + rH);
-        }
-        ctx.closePath();
-        ctx.fillStyle = innerRmsFill;
-        ctx.fill();
+            const yBot = midY - Math.min(-0.5, mins[tileX + lx] * halfH);
+            ctx.lineTo(lx, yBot);
+          }
+          ctx.closePath();
+          ctx.fillStyle = outerFill;
+          ctx.fill();
+          ctx.strokeStyle = outerStroke;
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
 
-        waveWrap.appendChild(canvas);
+         ctx.beginPath();
+         for (let lx = 0; lx < tileW; lx++) {
+           const rH = Math.max(0.3, rms[tileX + lx] * halfH);
+           if (lx === 0) ctx.moveTo(lx, midY - rH);
+           else ctx.lineTo(lx, midY - rH);
+         }
+         for (let lx = tileW - 1; lx >= 0; lx--) {
+           const rH = Math.max(0.3, rms[tileX + lx] * halfH);
+           ctx.lineTo(lx, midY + rH);
+         }
+         ctx.closePath();
+         ctx.fillStyle = innerRmsFill;
+         ctx.fill();
+
+         waveWrap.appendChild(canvas);
     }
 }
 
@@ -2899,6 +3012,7 @@ function showSliderZoomPopup(sliderEl, cfg) {
     valEl.textContent = formatSliderDisplayValue(curV, cfg);
 
     if (cfg.kind === 'pan') {
+
       minEl.textContent = 'L100%';
       midEl.textContent = 'C';
       maxEl.textContent = 'R100%';
@@ -2959,6 +3073,7 @@ function syncTrackButtonStates(track, refs) {
     refs.recArmBtn.textContent = isArmed ? '●REC' : '○REC';
     flushButtonPaint(refs.recArmBtn);
   }
+
   if (refs.muteBtn) {
     refs.muteBtn.className = `btn-xs ${track.muted ? 'active-pink' : ''}`;
     flushButtonPaint(refs.muteBtn);
@@ -2989,8 +3104,7 @@ function refreshAllTrackButtonStates() {
   state.tracks.forEach((track, idx) => {
     const hCell = fixedHeaders.children[idx];
     if (!hCell || !hCell._trackRefs) return;
-    const isSelectedRow = state.mixerViewMode === 'track' &&
-state.selectedTrackId === track.id;
+    const isSelectedRow = state.mixerViewMode === 'track' && state.selectedTrackId === track.id;
     hCell.classList.toggle('selected-header', isSelectedRow);
     syncTrackButtonStates(track, hCell._trackRefs);
   });
@@ -3007,8 +3121,7 @@ function renderTracks(forceRebuildWaveforms = true) {
   const laneWidthPx = Math.max(520, Math.ceil(totalSec * PX_PER_SEC));
   const barPx = Math.max(24, getSecondsPerBar() * PX_PER_SEC);
   const laneHeightPx = window.innerHeight <= 440 ? 68 : 86;
-  const gridBgUrl = state.gridVisible ? buildBarGridDataUrl(barPx,
-state.gridDivision) : 'none';
+  const gridBgUrl = state.gridVisible ? buildBarGridDataUrl(barPx, state.gridDivision) : 'none';
   const layoutSig = `${state.tracks.map((t) => t.id).join(',')}|${laneWidthPx}|${laneHeightPx}|${gridBgUrl}|${state.gridVisible}`;
 
     if (!forceRebuildWaveforms && lanesContainer.dataset.layoutSig === layoutSig)
@@ -3019,67 +3132,67 @@ state.gridDivision) : 'none';
        if (!lane) return;
        Array.from(lane.children).forEach((child) => {
          if (!child.classList.contains('clip-box')) return;
-         const clip = track.clips.find((c) => c.id === child.dataset.clipId);
-         if (!clip) return;
-         const isSelectedClip = state.selectedClipId === clip.id;
-         child.classList.toggle('selected', isSelectedClip);
-         const wWrap = child.querySelector('.clip-wave-wrap');
-         if (wWrap) renderClipHighResWaveform(wWrap, clip, isSelectedClip);
-       });
-     });
-     updatePlayheadVisual(false);
-     return;
- }
 
- lanesContainer.dataset.layoutSig = layoutSig;
- fixedHeaders.innerHTML = '';
- lanesContainer.innerHTML = '';
+        const clip = track.clips.find((c) => c.id === child.dataset.clipId);
+        if (!clip) return;
+        const isSelectedClip = state.selectedClipId === clip.id;
+        child.classList.toggle('selected', isSelectedClip);
+        const wWrap = child.querySelector('.clip-wave-wrap');
+        if (wWrap) renderClipHighResWaveform(wWrap, clip, isSelectedClip);
+      });
+    });
+    updatePlayheadVisual(false);
+    return;
+}
+
+lanesContainer.dataset.layoutSig = layoutSig;
+fixedHeaders.innerHTML = '';
+lanesContainer.innerHTML = '';
 
   state.tracks.forEach((track) => {
-    const isSelectedRow = state.mixerViewMode === 'track' &&
-state.selectedTrackId === track.id;
+    const isSelectedRow = state.mixerViewMode === 'track' && state.selectedTrackId === track.id;
     const header = document.createElement('div');
     header.className = `fixed-header-cell ${isSelectedRow ? 'selected-header' : ''}`;
     header.style.height = laneHeightPx + 'px';
     header.style.minHeight = laneHeightPx + 'px';
 
-     header.addEventListener('click', (e) => {
-       if (e.target.closest('button, input')) return;
-       selectTrackForInspector(track.id, true);
-     });
+    header.addEventListener('click', (e) => {
+      if (e.target.closest('button, input')) return;
+      selectTrackForInspector(track.id, true);
+    });
 
-     const topDiv = document.createElement('div');
-     topDiv.className = 'track-header-top';
+    const topDiv = document.createElement('div');
+    topDiv.className = 'track-header-top';
 
-     const nameInput = document.createElement('input');
-     nameInput.type = 'text';
-     nameInput.className = 'track-name-input';
-     nameInput.value = track.name;
-     nameInput.addEventListener('focus', () => {
-       captureUndoSnapshot('トラック名変更');
-       selectTrackForInspector(track.id, true);
-     });
-     nameInput.addEventListener('change', (e) => {
-       track.name = e.target.value.trim() || 'Track';
-       syncInspectorUI(false);
-     });
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'track-name-input';
+    nameInput.value = track.name;
+    nameInput.addEventListener('focus', () => {
+      captureUndoSnapshot('トラック名変更');
+      selectTrackForInspector(track.id, true);
+    });
+    nameInput.addEventListener('change', (e) => {
+      track.name = e.target.value.trim() || 'Track';
+      syncInspectorUI(false);
+    });
 
-     const monoBtn = document.createElement('button');
-     monoBtn.type = 'button';
-     monoBtn.addEventListener('click', (e) => {
-       e.stopPropagation();
-       captureUndoSnapshot('モノラル/ステレオ切替');
-       track.isMono = !track.isMono;
-       syncTrackButtonStates(track, header._trackRefs);
-       selectTrackForInspector(track.id, true);
-       showToast(`${track.name}: ${track.isMono ? 'MONO' : 'STEREO'}`);
-     });
+    const monoBtn = document.createElement('button');
+    monoBtn.type = 'button';
+    monoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      captureUndoSnapshot('モノラル/ステレオ切替');
+      track.isMono = !track.isMono;
+      syncTrackButtonStates(track, header._trackRefs);
+      selectTrackForInspector(track.id, true);
+      showToast(`${track.name}: ${track.isMono ? 'MONO' : 'STEREO'}`);
+    });
 
-     topDiv.appendChild(nameInput);
-     topDiv.appendChild(monoBtn);
+    topDiv.appendChild(nameInput);
+    topDiv.appendChild(monoBtn);
 
-     const btnRow = document.createElement('div');
-     btnRow.className = 'track-btn-row';
+    const btnRow = document.createElement('div');
+    btnRow.className = 'track-btn-row';
 
      const recArmBtn = document.createElement('button');
      recArmBtn.type = 'button';
@@ -3119,8 +3232,7 @@ const autoRBtn = document.createElement('button');
 autoRBtn.type = 'button';
 autoRBtn.className = 'btn-xs';
 autoRBtn.textContent = 'R';
-autoRBtn.title = 'オートメーション読込 (ダブルクリックで消去)';
-autoRBtn.addEventListener('click', (e) => {
+autoRBtn.title = 'オートメーション読込 (ダブルクリックで消去)'; autoRBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   captureUndoSnapshot('Auto Read 切替');
   track.autoRead = !track.autoRead;
@@ -3144,6 +3256,7 @@ autoWBtn.addEventListener('click', (e) => {
   track.autoWrite = !track.autoWrite;
   syncTrackButtonStates(track, header._trackRefs);
   showToast(`${track.name} Auto Write: ${track.autoWrite ? 'ON' : 'OFF'}`);
+
 });
 
 const dupBtn = document.createElement('button');
@@ -3199,10 +3312,11 @@ dupBtn.className = 'btn-xs';
    const panLabel = document.createElement('span');
    panLabel.textContent = 'PAN';
 
-    const panSlider = document.createElement('input');
-    panSlider.type = 'range';
-    panSlider.min = -1;
-    panSlider.max = 1;
+      const panSlider = document.createElement('input');
+      panSlider.type = 'range';
+      panSlider.min = -1;
+      panSlider.max = 1;
+
     panSlider.step = 0.01;
     panSlider.value = track.pan;
     panSlider.addEventListener('pointerdown', () => captureUndoSnapshot('トラックPAN 変更'));
@@ -3216,54 +3330,54 @@ dupBtn.className = 'btn-xs';
        }
     );
 
-    mixRow.appendChild(volLabel);
-    mixRow.appendChild(volSlider);
-    mixRow.appendChild(panLabel);
-    mixRow.appendChild(panSlider);
+   mixRow.appendChild(volLabel);
+   mixRow.appendChild(volSlider);
+   mixRow.appendChild(panLabel);
+   mixRow.appendChild(panSlider);
 
-    header._trackRefs = {
-       monoBtn,
-       recArmBtn,
-       muteBtn,
-       soloBtn,
-       autoRBtn,
-       autoWBtn,
-       volSlider,
-       panSlider
-    };
-    syncTrackButtonStates(track, header._trackRefs);
+   header._trackRefs = {
+      monoBtn,
+      recArmBtn,
+      muteBtn,
+      soloBtn,
+      autoRBtn,
+      autoWBtn,
+      volSlider,
+      panSlider
+   };
+   syncTrackButtonStates(track, header._trackRefs);
 
-    header.appendChild(topDiv);
-    header.appendChild(btnRow);
-    header.appendChild(mixRow);
-    fixedHeaders.appendChild(header);
+   header.appendChild(topDiv);
+   header.appendChild(btnRow);
+   header.appendChild(mixRow);
+   fixedHeaders.appendChild(header);
 
-    const lane = document.createElement('div');
-    lane.className = `lane-area ${state.gridVisible ? '' : 'grid-off'}`;
-    lane.style.width = laneWidthPx + 'px';
-    lane.style.height = laneHeightPx + 'px';
-    lane.style.minHeight = laneHeightPx + 'px';
-    lane.style.backgroundImage = gridBgUrl;
-    lane.style.backgroundSize = `${barPx}px ${laneHeightPx}px`;
+   const lane = document.createElement('div');
+   lane.className = `lane-area ${state.gridVisible ? '' : 'grid-off'}`;
+   lane.style.width = laneWidthPx + 'px';
+   lane.style.height = laneHeightPx + 'px';
+   lane.style.minHeight = laneHeightPx + 'px';
+   lane.style.backgroundImage = gridBgUrl;
+   lane.style.backgroundSize = `${barPx}px ${laneHeightPx}px`;
 
-    lane.addEventListener('pointerdown', (e) => {
-      if (isOperationLocked) return;
-      unlockAudioForGestureSync();
-      selectTrackForInspector(track.id, true);
-      if (e.target.closest('.clip-box')) return;
-      const rect = lane.getBoundingClientRect();
-      const sec = applySnap(Math.max(0, e.clientX - rect.left) / PX_PER_SEC);
-      setPlayhead(sec, false);
-      if (state.isPlaying) startPlayback(sec);
-    });
+   lane.addEventListener('pointerdown', (e) => {
+     if (isOperationLocked) return;
+     unlockAudioForGestureSync();
+     selectTrackForInspector(track.id, true);
+     if (e.target.closest('.clip-box')) return;
+     const rect = lane.getBoundingClientRect();
+     const sec = applySnap(Math.max(0, e.clientX - rect.left) / PX_PER_SEC);
+     setPlayhead(sec, false);
+     if (state.isPlaying) startPlayback(sec);
+   });
 
-    track.clips.forEach((clip) => {
-      const isSelectedClip = state.selectedClipId === clip.id;
-      const clipEl = document.createElement('div');
-      clipEl.className = `clip-box ${isSelectedClip ? 'selected' : ''}`;
-      clipEl.dataset.clipId = clip.id;
-      clipEl.style.left = (clip.startSec * PX_PER_SEC) + 'px';
-      clipEl.style.width = Math.max(24, Math.round(clip.durationSec * PX_PER_SEC)) + 'px';
+   track.clips.forEach((clip) => {
+     const isSelectedClip = state.selectedClipId === clip.id;
+     const clipEl = document.createElement('div');
+     clipEl.className = `clip-box ${isSelectedClip ? 'selected' : ''}`;
+     clipEl.dataset.clipId = clip.id;
+     clipEl.style.left = (clip.startSec * PX_PER_SEC) + 'px';
+     clipEl.style.width = Math.max(24, Math.round(clip.durationSec * PX_PER_SEC)) + 'px';
 
       const labelEl = document.createElement('div');
       labelEl.className = 'clip-label';
@@ -3271,64 +3385,66 @@ dupBtn.className = 'btn-xs';
         const waveWrap = document.createElement('div');
         waveWrap.className = 'clip-wave-wrap';
 
-        clipEl.appendChild(labelEl);
-        clipEl.appendChild(waveWrap);
+       clipEl.appendChild(labelEl);
+       clipEl.appendChild(waveWrap);
 
-        clipEl.addEventListener('pointerdown', (e) => {
-          if (isOperationLocked) return;
-          unlockAudioForGestureSync();
-          e.stopPropagation();
-          state.selectedClipId = clip.id;
-          state.selectedTrackId = track.id;
-          state.mixerViewMode = 'track';
+       clipEl.addEventListener('pointerdown', (e) => {
+         if (isOperationLocked) return;
+         unlockAudioForGestureSync();
+         e.stopPropagation();
+         state.selectedClipId = clip.id;
+         state.selectedTrackId = track.id;
+         state.mixerViewMode = 'track';
 
         const clipRect = clipEl.getBoundingClientRect();
-        const tapSec = applySnap(clip.startSec + Math.max(0, e.clientX -clipRect.left) / PX_PER_SEC);
+        const tapSec = applySnap(clip.startSec + Math.max(0, e.clientX
+-clipRect.left) / PX_PER_SEC);
         setPlayhead(tapSec, false);
         if (state.isPlaying) startPlayback(tapSec);
 
-          const startX = e.clientX;
-          const origStartSec = clip.startSec;
-          let moved = false;
-          let snapCaptured = false;
+         const startX = e.clientX;
+         const origStartSec = clip.startSec;
+         let moved = false;
+         let snapCaptured = false;
 
-          const onMove = (ev) => {
-             const dx = ev.clientX - startX;
-             if (Math.abs(dx) > 4) moved = true;
-             if (!moved) return;
-             if (!snapCaptured) {
-               captureUndoSnapshot('クリップ移動');
-               snapCaptured = true;
-             }
-             clip.startSec = applySnap(origStartSec + dx / PX_PER_SEC);
-             clipEl.style.left = (clip.startSec * PX_PER_SEC) + 'px';
-             adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
-          };
+         const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            if (Math.abs(dx) > 4) moved = true;
+            if (!moved) return;
+            if (!snapCaptured) {
+              captureUndoSnapshot('クリップ移動');
+              snapCaptured = true;
+            }
+            clip.startSec = applySnap(origStartSec + dx / PX_PER_SEC);
+            clipEl.style.left = (clip.startSec * PX_PER_SEC) + 'px';
+            adjustBarsToFitEndSec(clip.startSec + clip.durationSec);
+         };
 
-          const onUp = () => {
-             window.removeEventListener('pointermove', onMove);
-             window.removeEventListener('pointerup', onUp);
-             syncInspectorUI(true);
-             renderTracks(false);
-             if (state.isPlaying) startPlayback(state.playheadSec);
-          };
+         const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            syncInspectorUI(true);
+            renderTracks(false);
+            if (state.isPlaying) startPlayback(state.playheadSec);
+         };
 
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
-        });
+         window.addEventListener('pointermove', onMove);
+         window.addEventListener('pointerup', onUp);
+       });
 
         lane.appendChild(clipEl);
         renderClipHighResWaveform(waveWrap, clip, isSelectedClip);
       });
 
-      lanesContainer.appendChild(lane);
-    });
+     lanesContainer.appendChild(lane);
+   });
 
-    if (arrangerScroll) {
-      arrangerScroll.scrollTop = prevScrollTop;
-      fixedHeaders.scrollTop = prevScrollTop;
-    }
-    updatePlayheadVisual(false);
+   if (arrangerScroll) {
+     arrangerScroll.scrollTop = prevScrollTop;
+
+     fixedHeaders.scrollTop = prevScrollTop;
+   }
+   updatePlayheadVisual(false);
 }
 function setPlayhead(sec, followScroll = false) {
   state.playheadSec = Math.max(0, Math.min(getTotalSeconds(), sec));
@@ -3355,7 +3471,8 @@ function updatePlayheadVisual(followScroll = false) {
 
 function renderLoop() {
   if (state.isPlaying && audioCtx && !isOperationLocked) {
-    const nextSec = playStartOffsetSec + (audioCtx.currentTime -playStartCtxTime);
+    const nextSec = playStartOffsetSec + (audioCtx.currentTime
+-playStartCtxTime);
     const secPerBeat = 60 / Math.max(40, state.bpm);
     const currentBeatIndex = Math.floor(nextSec / secPerBeat);
     if (currentBeatIndex > lastClickBeatIndex) {
@@ -3404,14 +3521,12 @@ function syncInspectorUI(rebuildSliders = true) {
   document.querySelectorAll('#fx-tabs .fx-tab-btn').forEach((btn) => {
     const fxKey = btn.dataset.fx;
     btn.classList.toggle('active-cyan', state.activeFxTab === fxKey);
-    btn.classList.toggle('active-lime', Boolean(target.fx[fxKey] &&
-target.fx[fxKey].enabled));
+    btn.classList.toggle('active-lime', Boolean(target.fx[fxKey] && target.fx[fxKey].enabled));
     flushButtonPaint(btn);
   });
 
   const currentFxKey = state.activeFxTab;
-  const isCurrentOn = Boolean(target.fx[currentFxKey] &&
-target.fx[currentFxKey].enabled);
+  const isCurrentOn = Boolean(target.fx[currentFxKey] && target.fx[currentFxKey].enabled);
   document.getElementById('fx-current-name').textContent =
     `${FX_LABELS[currentFxKey]} (${target.isMaster ? 'MASTER' : target.track.name})`;
 
@@ -3420,9 +3535,9 @@ target.fx[currentFxKey].enabled);
     powerBtn.className = `btn-xs ${isCurrentOn ? 'active-lime' : ''}`;
     flushButtonPaint(powerBtn);
 
-  const enabledList = getEnabledFxNames(target.fx);
-  document.getElementById('fx-chain-summary').textContent =
-    enabledList.length > 0 ? `有効 FX: ${enabledList.join(' + ')}` : '有効 FX: なし(OFF)';
+ const enabledList = getEnabledFxNames(target.fx);
+ document.getElementById('fx-chain-summary').textContent =
+   enabledList.length > 0 ? `有効 FX: ${enabledList.join(' + ')}` : '有効 FX: なし(OFF)';
 
     if (rebuildSliders) renderFxParamsUI();
 }
@@ -3447,6 +3562,7 @@ function applyPresetToCurrentTarget(presetKey) {
 
 function toggleCurrentFxPower() {
   if (isOperationLocked) return;
+
   const target = getCurrentMixerTarget();
   const fxObj = target.fx[state.activeFxTab];
     if (!fxObj) return;
@@ -3455,7 +3571,7 @@ function toggleCurrentFxPower() {
     syncInspectorUI(false);
     ensureAudioEngine();
     applyAllEffectsToLiveAudio(0.02, state.playheadSec);
-    showToast(`${FX_LABELS[state.activeFxTab]}: ${fxObj.enabled ? 'ON' : 'OFF'}`);
+    showToast(`${FX_LABELS[state.activeFxTab]}: ${fxObj.enabled ? 'ON' : 'OFF'} `);
 }
 
 function renderFxParamsUI() {
@@ -3465,24 +3581,24 @@ function renderFxParamsUI() {
   const tab = state.activeFxTab;
   const fx = target.fx;
 
-    const addSlider = (label, min, max, step, value, unit, onChange) => {
-      const decimals = step < 0.05 ? 2 : 1;
-      const row = document.createElement('div');
-      row.className = 'param-row';
+   const addSlider = (label, min, max, step, value, unit, onChange) => {
+     const decimals = step < 0.05 ? 2 : 1;
+     const row = document.createElement('div');
+     row.className = 'param-row';
 
-      const lbl = document.createElement('label');
-      lbl.textContent = label;
+     const lbl = document.createElement('label');
+     lbl.textContent = label;
 
-      const slider = document.createElement('input');
-      slider.type = 'range';
-      slider.min = min;
-      slider.max = max;
-      slider.step = step;
-      slider.value = value;
+     const slider = document.createElement('input');
+     slider.type = 'range';
+     slider.min = min;
+     slider.max = max;
+     slider.step = step;
+     slider.value = value;
 
-      const valEl = document.createElement('span');
-      valEl.className = 'param-val';
-      valEl.textContent = `${Number(value).toFixed(decimals)}${unit}`;
+     const valEl = document.createElement('span');
+     valEl.className = 'param-val';
+     valEl.textContent = `${Number(value).toFixed(decimals)}${unit}`;
 
     slider.addEventListener('pointerdown', () => captureUndoSnapshot(`${FX_LABELS[tab]}調整`));
     attachUnifiedSliderZoom(
@@ -3501,14 +3617,16 @@ function renderFxParamsUI() {
        }
     );
 
-      row.appendChild(lbl);
-      row.appendChild(slider);
-      row.appendChild(valEl);
-      box.appendChild(row);
-    };
+     row.appendChild(lbl);
+     row.appendChild(slider);
+     row.appendChild(valEl);
+     box.appendChild(row);
+   };
 
-  if (tab === 'eq') {
-    addSlider('LOW', -12, 12, 0.25, fx.eq.lowGain, 'dB', (v) => { fx.eq.lowGain = v; });
+ if (tab === 'eq') {
+   addSlider('LOW', -12, 12, 0.25, fx.eq.lowGain, 'dB', (v) => { fx.eq.lowGain
+
+= v; });
     addSlider('MID Freq', 300, 4500, 25, fx.eq.midFreq, 'Hz', (v) =>
 { fx.eq.midFreq = v; });
     addSlider('MID Gain', -12, 12, 0.25, fx.eq.midGain, 'dB', (v) =>
@@ -3532,7 +3650,8 @@ function renderFxParamsUI() {
     addSlider('Sat Drive', 0, 1, 0.01, fx.sat.drive, '', (v) => { fx.sat.drive = v; });
   } else if (tab === 'dub') {
     addSlider('Dub Width', 0.1, 1, 0.01, fx.dub.width, '', (v) => { fx.dub.width = v; });
-    addSlider('Dub Mix', 0, 1, 0.01, fx.dub.mix, '', (v) => { fx.dub.mix = v; });
+    addSlider('Dub Mix', 0, 1, 0.01, fx.dub.mix, '', (v) => { fx.dub.mix =
+v; });
   } else if (tab === 'gate') {
     addSlider('Gate Thresh', -80, -15, 0.5, fx.gate.threshold, 'dB', (v) =>
 { fx.gate.threshold = v; });
@@ -3564,14 +3683,14 @@ function renderFxParamsUI() {
 function float32ChannelToBase64Pcm16(float32Arr) {
   const pcm16 = new Int16Array(float32Arr.length);
   for (let i = 0; i < float32Arr.length; i++) {
-    const s = Math.max(-1, Math.min(1, float32Arr[i]));
-    pcm16[i] = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7FFF);
+
+   const s = Math.max(-1, Math.min(1, float32Arr[i]));
+   pcm16[i] = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7FFF);
   }
   const bytes = new Uint8Array(pcm16.buffer);
   const parts = [];
   for (let i = 0; i < bytes.length; i += 0x4000) {
-    parts.push(String.fromCharCode.apply(null, bytes.subarray(i,
-Math.min(bytes.length, i + 0x4000))));
+    parts.push(String.fromCharCode.apply(null, bytes.subarray(i, Math.min(bytes.length, i + 0x4000))));
   }
   return btoa(parts.join(''));
 }
@@ -3598,9 +3717,7 @@ async function buildProjectRecordMemorySafe(customName = null) {
       let sampleRate = 44100;
       if (c.audioBuffer) {
         sampleRate = c.audioBuffer.sampleRate || 44100;
-        for (let ch = 0; ch < (c.audioBuffer.numberOfChannels || 1); ch++) {
-
-channelsB64.push(float32ChannelToBase64Pcm16(c.audioBuffer.getChannelData(ch)));
+        for (let ch = 0; ch < (c.audioBuffer.numberOfChannels || 1); ch++) { channelsB64.push(float32ChannelToBase64Pcm16(c.audioBuffer.getChannelData(ch)));
         }
       }
       await yieldToMainThread(10);
@@ -3626,12 +3743,13 @@ channelsB64.push(float32ChannelToBase64Pcm16(c.audioBuffer.getChannelData(ch)));
       pan: t.pan,
       activePreset: t.activePreset || 'FLAT',
       fx: mergeFxWithDefaults(t.fx),
-      autoRead: t.autoRead,
-      autoWrite: t.autoWrite,
-      automation: t.automation || [],
-        clips: clipsOut
-      });
-      await yieldToMainThread(15);
+
+     autoRead: t.autoRead,
+     autoWrite: t.autoWrite,
+     automation: t.automation || [],
+       clips: clipsOut
+     });
+     await yieldToMainThread(15);
     }
     return {
        format: 'WING_DAW_PROJECT',
@@ -3676,8 +3794,7 @@ async function applyProjectRecord(found) {
       let buf = null;
       if (sc.encoding === 'pcm16_b64' && Array.isArray(sc.channelsB64) && sc.channelsB64.length > 0 && audioCtx) {
         const sr = sc.sampleRate || ctxSampleRate;
-        const chFloats = sc.channelsB64.map((b64) =>
-base64Pcm16ToFloat32Channel(b64));
+        const chFloats = sc.channelsB64.map((b64) => base64Pcm16ToFloat32Channel(b64));
         const len = chFloats[0] ? chFloats[0].length : 0;
         if (len > 0) {
           buf = audioCtx.createBuffer(chFloats.length, len, sr);
@@ -3686,31 +3803,31 @@ base64Pcm16ToFloat32Channel(b64));
         }
       }
       nextClips.push({
-        id: sc.id || ('clip_' + Date.now() + '_' +
-Math.random().toString(36).slice(2, 6)),
+        id: sc.id || ('clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+
         name: sc.name || 'Clip',
         audioBuffer: buf,
         wavePeaks: null,
         startSec: sc.startSec || 0,
-           offsetSec: sc.offsetSec || 0,
-           durationSec: sc.durationSec || (buf ? buf.duration : 1),
-           pitchSemitone: sc.pitchSemitone || 0
-         });
+            offsetSec: sc.offsetSec || 0,
+            durationSec: sc.durationSec || (buf ? buf.duration : 1),
+            pitchSemitone: sc.pitchSemitone || 0
+          });
         }
         nextTracks.push({
-          id: st.id || ('trk_' + Math.random().toString(36).slice(2, 7)),
-          name: st.name || 'Track',
-          isMono: Boolean(st.isMono),
-          muted: Boolean(st.muted),
-          solo: Boolean(st.solo),
-          volume: st.volume ?? 0.85,
-          pan: st.pan ?? 0,
-          activePreset: st.activePreset || 'FLAT',
-          fx: mergeFxWithDefaults(st.fx),
-          autoRead: st.autoRead ?? true,
-          autoWrite: Boolean(st.autoWrite),
-          automation: st.automation || [],
-          clips: nextClips
+           id: st.id || ('trk_' + Math.random().toString(36).slice(2, 7)),
+           name: st.name || 'Track',
+           isMono: Boolean(st.isMono),
+           muted: Boolean(st.muted),
+           solo: Boolean(st.solo),
+           volume: st.volume ?? 0.85,
+           pan: st.pan ?? 0,
+           activePreset: st.activePreset || 'FLAT',
+           fx: mergeFxWithDefaults(st.fx),
+           autoRead: st.autoRead ?? true,
+           autoWrite: Boolean(st.autoWrite),
+           automation: st.automation || [],
+           clips: nextClips
         });
     }
 
@@ -3729,8 +3846,7 @@ Math.random().toString(36).slice(2, 6)),
 
 async function exportProjectToDeviceWingFile() {
   if (isOperationLocked) return;
-  const baseDefault = formatWingName(state.projectName ||
-'WING_Project').replace(/\.WING$/i, '');
+  const baseDefault = formatWingName(state.projectName || 'WING_Project').replace(/\.WING$/i, '');
   const nameInput = prompt('本体に保存するファイル名 (.WING)', baseDefault);
   if (nameInput === null) return;
   const fileName = formatWingName(nameInput);
@@ -3749,6 +3865,7 @@ async function exportProjectToDeviceWingFile() {
       let jsonStr = JSON.stringify(record);
       record = null;
       let blob = new Blob([jsonStr], { type: 'application/octet-stream' });
+
       jsonStr = null;
       url = URL.createObjectURL(blob);
       blob = null;
@@ -3811,6 +3928,7 @@ function detectAudioBarRange(targetTrackIds = null) {
       if (targetTrackIds && !targetTrackIds.includes(t.id)) return;
       t.clips.forEach((c) => {
         if (!c.audioBuffer && !(c.durationSec > 0)) return;
+
         const s = Math.max(0, c.startSec || 0);
         const e = Math.max(s, s + (c.durationSec || 0));
         minStartSec = Math.min(minStartSec, s);
@@ -3851,12 +3969,12 @@ async function openExportModal() {
     lbl.style.padding = '4px 0';
     lbl.style.fontSize = '12px';
 
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.className = 'export-trk-cb';
-      cb.dataset.trackId = t.id;
-      cb.checked = !t.muted;
-      cb.addEventListener('change', applyDetectedBarRangeToExportModal);
+     const cb = document.createElement('input');
+     cb.type = 'checkbox';
+     cb.className = 'export-trk-cb';
+     cb.dataset.trackId = t.id;
+     cb.checked = !t.muted;
+     cb.addEventListener('change', applyDetectedBarRangeToExportModal);
 
     lbl.appendChild(cb);
     lbl.appendChild(document.createTextNode(`${idx + 1}. ${t.name} (${t.isMono ? 'MONO' : 'STEREO'})`));
@@ -3872,9 +3990,10 @@ function floatTo16BitPCM(float32Arr) {
   const out = new Int16Array(float32Arr.length);
   for (let i = 0; i < float32Arr.length; i++) {
     const s = Math.max(-1, Math.min(1, float32Arr[i]));
-    out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-  }
-  return out;
+
+   out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+ }
+ return out;
 }
 function encodeMp3FromStereoBuffers(leftFloat, rightFloat, sampleRate) {
   if (!window.lamejs || !window.lamejs.Mp3Encoder) return null;
@@ -3912,45 +4031,43 @@ async function exportSelectedTracksAsMp3() {
  releaseRecordingBuffers();
  setOperationLock(true, 'MP3 を書き出し中...', `${startBar}~${endBar} 小節をエンコードしています。`);
 
- let url = null;
- try {
-   await loadLameJsOnce();
-   await yieldToMainThread(20);
+let url = null;
+try {
+  await loadLameJsOnce();
+  await yieldToMainThread(20);
 
     const secPerBar = getSecondsPerBar();
     const rangeStartSec = (startBar - 1) * secPerBar;
     const rangeEndSec = endBar * secPerBar;
     const exportDurationSec = Math.max(0.2, rangeEndSec - rangeStartSec);
     const sampleRate = 44100;
-    const OfflineCtx = window.OfflineAudioContext ||
-window.webkitOfflineAudioContext;
+    const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     let offCtx = new OfflineCtx(2, Math.ceil(sampleRate * exportDurationSec), sampleRate);
 
     const offMasterCtrl = buildEffectChain(offCtx, offCtx.destination);
-    applyFxSetToControls(offCtx, offMasterCtrl, state.masterFx,
-state.masterMixVolume, 0.005);
+    applyFxSetToControls(offCtx, offMasterCtrl, state.masterFx, state.masterMixVolume, 0.005);
 
-   state.tracks.filter((t) => checkedIds.includes(t.id)).forEach((track) => {
-     const offTrkCtrl = buildEffectChain(offCtx, offMasterCtrl.inputNode);
-       applyFxSetToControls(offCtx, offTrkCtrl, track.fx, 1.0, 0.005);
+  state.tracks.filter((t) => checkedIds.includes(t.id)).forEach((track) => {
+    const offTrkCtrl = buildEffectChain(offCtx, offMasterCtrl.inputNode);
+      applyFxSetToControls(offCtx, offTrkCtrl, track.fx, 1.0, 0.005);
 
-       const g = offCtx.createGain();
-       g.gain.value = track.volume;
-       const p = offCtx.createStereoPanner();
-       p.pan.value = track.pan;
-       g.connect(p);
-       p.connect(offTrkCtrl.inputNode);
+      const g = offCtx.createGain();
+      g.gain.value = track.volume;
+      const p = offCtx.createStereoPanner();
+      p.pan.value = track.pan;
+      g.connect(p);
+      p.connect(offTrkCtrl.inputNode);
 
-       track.clips.forEach((clip) => {
-         if (!clip.audioBuffer) return;
-         const clipStart = clip.startSec || 0;
-         const clipEnd = clipStart + (clip.durationSec || 0);
-         if (clipEnd <= rangeStartSec || clipStart >= rangeEndSec) return;
+      track.clips.forEach((clip) => {
+        if (!clip.audioBuffer) return;
+        const clipStart = clip.startSec || 0;
+        const clipEnd = clipStart + (clip.durationSec || 0);
+        if (clipEnd <= rangeStartSec || clipStart >= rangeEndSec) return;
 
-         const overlapStart = Math.max(clipStart, rangeStartSec);
-         const overlapEnd = Math.min(clipEnd, rangeEndSec);
-         const playDur = overlapEnd - overlapStart;
-         if (playDur <= 0.01) return;
+        const overlapStart = Math.max(clipStart, rangeStartSec);
+        const overlapEnd = Math.min(clipEnd, rangeEndSec);
+        const playDur = overlapEnd - overlapStart;
+        if (playDur <= 0.01) return;
 
          const src = offCtx.createBufferSource();
          src.buffer = getEffectiveBuffer(offCtx, clip.audioBuffer, track.isMono);
@@ -3970,34 +4087,34 @@ state.masterMixVolume, 0.005);
     const baseName = (document.getElementById('export-filename').value || 'WING_DAW_Mix').trim().replace(/\.mp3$/i, '');
     const mp3Blob = encodeMp3FromStereoBuffers(left, right, sampleRate);
 
-     rendered = null;
-     offCtx = null;
-     if (!mp3Blob) {
-       showToast('MP3 エンコーダを読み込めませんでした');
-       return;
-     }
+    rendered = null;
+    offCtx = null;
+    if (!mp3Blob) {
+      showToast('MP3 エンコーダを読み込めませんでした');
+      return;
+    }
 
-      url = URL.createObjectURL(mp3Blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${baseName}_${startBar}-${endBar}小節.mp3`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      showToast(`「${baseName}_${startBar}-${endBar}小節.mp3」を書き出しました`);
-    } catch (_) {
-      showToast('MP3 の書き出しに失敗しました');
-    } finally {
-      if (url) setTimeout(() => URL.revokeObjectURL(url), 3000);
-      releaseRecordingBuffers();
-      setOperationLock(false);
+     url = URL.createObjectURL(mp3Blob);
+     const a = document.createElement('a');
+     a.href = url;
+     a.download = `${baseName}_${startBar}-${endBar}小節.mp3`;
+     document.body.appendChild(a);
+     a.click();
+     a.remove();
+     showToast(`「${baseName}_${startBar}-${endBar}小節.mp3」を書き出しました`);
+   } catch (_) {
+     showToast('MP3 の書き出しに失敗しました');
+   } finally {
+     if (url) setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+     releaseRecordingBuffers();
+     setOperationLock(false);
     }
 }
 // 画面 & ボタン即時反映バインド
 function syncToolbarToggleButtons() {
   const clickBtn = document.getElementById('btn-click');
-  if (clickBtn) setBtnState(clickBtn, 'active-amber',
-Boolean(state.clickEnabled));
+  if (clickBtn) setBtnState(clickBtn, 'active-amber', Boolean(state.clickEnabled));
   const gridBtn = document.getElementById('btn-grid-vis');
   if (gridBtn) setBtnState(gridBtn, 'active-cyan', Boolean(state.gridVisible));
   const snapBtn = document.getElementById('btn-snap');
@@ -4013,8 +4130,7 @@ function applyGridVisibilityImmediate() {
   if (!lanesContainer) return;
   const barPx = Math.max(24, getSecondsPerBar() * PX_PER_SEC);
   const laneHeightPx = window.innerHeight <= 440 ? 68 : 86;
-  const gridBgUrl = state.gridVisible ? buildBarGridDataUrl(barPx,
-state.gridDivision) : 'none';
+  const gridBgUrl = state.gridVisible ? buildBarGridDataUrl(barPx, state.gridDivision) : 'none';
   Array.from(lanesContainer.children).forEach((lane) => {
     lane.classList.toggle('grid-off', !state.gridVisible);
     lane.style.backgroundImage = gridBgUrl;
@@ -4051,7 +4167,8 @@ function updateTransportButtons() {
   const recBtn = document.getElementById('btn-rec');
   setBtnState(playBtn, 'active-cyan', state.isPlaying);
   setBtnState(recBtn, 'active-pink', state.isRecording || isFinalizingRecording);
-  syncMonitorButton();
+
+    syncMonitorButton();
 }
 
 function bindEvents() {
@@ -4065,8 +4182,7 @@ function bindEvents() {
 
   ['pointerup', 'pointercancel', 'blur'].forEach((evName) => {
     window.addEventListener(evName, () => {
-      document.querySelectorAll('button.is-pressed').forEach((b) =>
-b.classList.remove('is-pressed'));
+      document.querySelectorAll('button.is-pressed').forEach((b) => b.classList.remove('is-pressed'));
     }, { passive: true });
   });
 
@@ -4083,8 +4199,7 @@ b.classList.remove('is-pressed'));
   });
 
   document.getElementById('btn-new-project').addEventListener('click', launchNewProjectWithSequence);
-  document.getElementById('btn-load-wing-title').addEventListener('click', () =>
-{
+  document.getElementById('btn-load-wing-title').addEventListener('click', () => {
     if (!isOperationLocked) document.getElementById('file-wing-input').click();
   });
 
@@ -4098,8 +4213,7 @@ b.classList.remove('is-pressed'));
   document.getElementById('btn-mixer-track').addEventListener('click', () => {
     if (isOperationLocked) return;
     state.mixerViewMode = 'track';
-    if (!state.selectedTrackId && state.tracks[0]) state.selectedTrackId =
-state.tracks[0].id;
+    if (!state.selectedTrackId && state.tracks[0]) state.selectedTrackId = state.tracks[0].id;
     syncInspectorUI(true);
     syncHeaderSelectionHighlights();
   });
@@ -4107,6 +4221,7 @@ state.tracks[0].id;
  document.getElementById('btn-mixer-master').addEventListener('click', () => {
    if (isOperationLocked) return;
    state.mixerViewMode = 'master';
+
    syncInspectorUI(true);
    syncHeaderSelectionHighlights();
  });
@@ -4122,8 +4237,7 @@ state.tracks[0].id;
          state.masterMixVolume = v;
        } else if (curTarget.track) {
          curTarget.track.volume = v;
-         recordAutomationPoint(curTarget.track, state.playheadSec,
-curTarget.track.volume, curTarget.track.pan);
+         recordAutomationPoint(curTarget.track, state.playheadSec, curTarget.track.volume, curTarget.track.pan);
          refreshAllTrackButtonStates();
        }
        document.getElementById('mixer-vol-val').textContent = `${Math.round(v * 100)}%`;
@@ -4131,24 +4245,23 @@ curTarget.track.volume, curTarget.track.pan);
      }
   );
 
-  document.getElementById('btn-fx-power').addEventListener('click',
-toggleCurrentFxPower);
+  document.getElementById('btn-fx-power').addEventListener('click', toggleCurrentFxPower);
 
-    document.getElementById('btn-play').addEventListener('click', () => {
-      if (isOperationLocked) return;
-      if (state.isPlaying) stopPlayback();
-      else startPlayback(state.playheadSec);
-    });
+   document.getElementById('btn-play').addEventListener('click', () => {
+     if (isOperationLocked) return;
+     if (state.isPlaying) stopPlayback();
+     else startPlayback(state.playheadSec);
+   });
 
-    document.getElementById('btn-stop').addEventListener('click', () => {
-      if (isOperationLocked) return;
-      if (state.isRecording) {
-        finalizeRecordingAndApply(true);
-        return;
-      }
-      stopPlayback();
-      setPlayhead(0, true);
-    });
+   document.getElementById('btn-stop').addEventListener('click', () => {
+     if (isOperationLocked) return;
+     if (state.isRecording) {
+       finalizeRecordingAndApply(true);
+       return;
+     }
+     stopPlayback();
+     setPlayhead(0, true);
+   });
 
     document.getElementById('btn-rec').addEventListener('click', toggleRecording);
     document.getElementById('btn-monitor').addEventListener('click', toggleMonitor);
@@ -4162,20 +4275,21 @@ toggleCurrentFxPower);
         const modal = document.getElementById('modal-mic');
         if (modal && modal.classList.contains('open') && !state.isRecording) refreshAudioDevices(false);
         if (audioCtx && (state.isPlaying || state.isRecording)) ensureAudioRunning(1500);
-      });
-    }
 
-    // オーディオ入出力設定モーダル
-    document.getElementById('btn-mic-setup').addEventListener('click', async () =>
+         });
+     }
+
+     // オーディオ入出力設定モーダル
+     document.getElementById('btn-mic-setup').addEventListener('click', async () =>
 {
-      if (isOperationLocked) return;
-      document.getElementById('modal-mic').classList.add('open');
-      await refreshAudioDevices();
-    });
+       if (isOperationLocked) return;
+       document.getElementById('modal-mic').classList.add('open');
+       await refreshAudioDevices();
+     });
 
-    document.getElementById('close-modal-mic').addEventListener('click', () => {
-      document.getElementById('modal-mic').classList.remove('open');
-    });
+     document.getElementById('close-modal-mic').addEventListener('click', () => {
+       document.getElementById('modal-mic').classList.remove('open');
+     });
 
   document.getElementById('btn-refresh-mics').addEventListener('click', refreshAudioDevices);
 
@@ -4183,8 +4297,8 @@ toggleCurrentFxPower);
     state.selectedMicId = document.getElementById('mic-device-select').value;
     state.selectedOutputId = document.getElementById('output-device-select').value;
 
-   unlockAudioForGestureSync();
-   const switched = await applySelectedOutputDevice(state.selectedOutputId);
+     unlockAudioForGestureSync();
+     const switched = await applySelectedOutputDevice(state.selectedOutputId);
 
    document.getElementById('modal-mic').classList.remove('open');
    if (switched) {
@@ -4219,16 +4333,17 @@ toggleCurrentFxPower);
 
  document.getElementById('select-grid-div').addEventListener('change', (e) => {
    if (isOperationLocked) return;
-   state.gridDivision = parseInt(e.target.value, 10) || 4;
-   applyGridVisibilityImmediate();
-   showToast(`グリッド分割: ${state.gridDivision}分割`);
- });
 
- document.getElementById('btn-snap').addEventListener('click', () => {
-   if (isOperationLocked) return;
-   state.snapEnabled = !state.snapEnabled;
-   syncToolbarToggleButtons();
- });
+  state.gridDivision = parseInt(e.target.value, 10) || 4;
+  applyGridVisibilityImmediate();
+  showToast(`グリッド分割: ${state.gridDivision}分割`);
+});
+
+document.getElementById('btn-snap').addEventListener('click', () => {
+  if (isOperationLocked) return;
+  state.snapEnabled = !state.snapEnabled;
+  syncToolbarToggleButtons();
+});
 
   document.getElementById('input-bars').addEventListener('focus', () => captureUndoSnapshot('小節数変更'));
   document.getElementById('input-bars').addEventListener('change', (e) => {
@@ -4240,27 +4355,23 @@ toggleCurrentFxPower);
 
  document.getElementById('btn-add-track').addEventListener('click', () => addTrack());
 
- document.getElementById('btn-load-audio').addEventListener('click', () => {
-   if (isOperationLocked) return;
-   const input = document.getElementById('file-audio-input');
-   input.value = '';
-   input.click();
- });
+document.getElementById('btn-load-audio').addEventListener('click', () => {
+  if (isOperationLocked) return;
+  const input = document.getElementById('file-audio-input');
+  input.value = '';
+  input.click();
+});
 
   document.getElementById('file-audio-input').addEventListener('change', async (e) => {
-    if (e.target.files && e.target.files.length > 0) await
-handleAudioFilesSelected(e.target.files);
+    if (e.target.files && e.target.files.length > 0) await handleAudioFilesSelected(e.target.files);
     e.target.value = '';
   });
 
   document.getElementById('btn-undo').addEventListener('click', undoLastAction);
   document.getElementById('btn-cut').addEventListener('click', cutSelectedClip);
-  document.getElementById('btn-copy').addEventListener('click',
-copySelectedClip);
-  document.getElementById('btn-paste').addEventListener('click',
-pasteClipboardClip);
-  document.getElementById('btn-del-clip').addEventListener('click',
-deleteSelectedClip);
+  document.getElementById('btn-copy').addEventListener('click', copySelectedClip);
+  document.getElementById('btn-paste').addEventListener('click', pasteClipboardClip);
+  document.getElementById('btn-del-clip').addEventListener('click', deleteSelectedClip);
 
   document.getElementById('btn-export-wing').addEventListener('click', exportProjectToDeviceWingFile);
   document.getElementById('btn-import-wing').addEventListener('click', () => {
@@ -4273,23 +4384,22 @@ deleteSelectedClip);
   });
 
   document.getElementById('btn-export-mp3').addEventListener('click', openExportModal);
-  document.getElementById('close-modal-export').addEventListener('click', () =>
-{
-     document.getElementById('modal-export').classList.remove('open');
+  document.getElementById('close-modal-export').addEventListener('click', () => {
+
+      document.getElementById('modal-export').classList.remove('open');
   });
   document.getElementById('btn-export-auto-range').addEventListener('click', applyDetectedBarRangeToExportModal);
   document.getElementById('btn-export-select-all').addEventListener('click', () => {
-     document.querySelectorAll('.export-trk-cb').forEach((cb) => { cb.checked = true; });
-     applyDetectedBarRangeToExportModal();
+      document.querySelectorAll('.export-trk-cb').forEach((cb) => { cb.checked = true; });
+      applyDetectedBarRangeToExportModal();
   });
   document.getElementById('btn-export-select-none').addEventListener('click', () => {
-     document.querySelectorAll('.export-trk-cb').forEach((cb) => { cb.checked = false; });
+      document.querySelectorAll('.export-trk-cb').forEach((cb) => { cb.checked = false; });
   });
   document.getElementById('btn-run-export').addEventListener('click', exportSelectedTracksAsMp3);
 
   document.querySelectorAll('.preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () =>
-applyPresetToCurrentTarget(btn.dataset.preset));
+    btn.addEventListener('click', () => applyPresetToCurrentTarget(btn.dataset.preset));
   });
   document.querySelectorAll('#fx-tabs .fx-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
