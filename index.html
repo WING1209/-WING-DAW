@@ -1154,9 +1154,11 @@ type="button">MAX</button>
         <option value="element">方式1：audio要素経由（既定）</option>
         <option value="session">方式2：再生+録音セッション固定</option>
         <option value="auto">方式3：iOSの自動判定に任せる</option>
-        <option value="playback">方式4：再生セッション固定（録音中も）</option>
+        <option value="keepopen">方式4：マイクを先に開いたままにする</option>
       </select>
-      <div style="font-size: 10px; color: var(--text-sub); margin-top: 4px;">録音すると再生音が本体から出てしまう場合は、方式を切り替えて試してください（録音中は変更不可）。</div>
+      <div style="font-size: 10px; color: var(--text-sub); margin-top: 4px;">録音すると再生音が本体から出てしまう場合は、方式を切り替えて試してください（録音中は変更不可）。方式4は再生前にマイクを開くため、画面上部にマイク使用の表示が出続けます。</div>
+      <button id="btn-route-diag" class="btn-xs" type="button" style="margin-top:6px;">🔍 音声ルート診断</button>
+      <pre id="route-diag" style="white-space:pre-wrap; font-size:10px; color:var(--text-sub); margin:6px 0 0;"></pre>
     </div>
     <div style="display: flex; justify-content: space-between; align-items: center;">
        <button id="btn-refresh-mics" class="btn-xs" type="button">🔄 更新</button>
@@ -1802,7 +1804,6 @@ const IS_IOS_LIKE = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
 
 function setAudioSessionType(type) {
   if (IS_IOS_LIKE && state.iosRouteMode === 'auto') type = 'auto';          // 方式3: iOS に任せる
-  if (IS_IOS_LIKE && state.iosRouteMode === 'playback') type = 'playback';  // 方式4: 録音中も再生セッション固定
   try {
 
       if (navigator.audioSession && navigator.audioSession.type !== type) {
@@ -1877,7 +1878,7 @@ function resetAudioEngineForRouteChange() {
 function loadIosRouteMode() {
   try {
     const v = localStorage.getItem('wing_ios_route_mode');
-    if (v === 'element' || v === 'session' || v === 'auto' || v === 'playback') state.iosRouteMode = v;
+    if (v === 'element' || v === 'session' || v === 'auto' || v === 'keepopen') state.iosRouteMode = v;
   } catch (_) {}
 }
 
@@ -1963,6 +1964,7 @@ async function rebuildAudioContextForCurrentRoute() {
   }
 
   audioCtx = fresh;
+  audioCtx._builtWithMic = true;
   audioCtx.onstatechange = handleAudioStateChange;
   if (state.selectedOutputId) {
     applySelectedOutputDevice(state.selectedOutputId);
@@ -2028,7 +2030,30 @@ async function acquireMicStream() {
   throw lastErr || new Error('mic unavailable');
 }
 
+function forceReleaseMicStream() {
+  if (micStream) {
+    try { micStream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
+  }
+  micStream = null;
+}
+
+// 方式4: 再生前にマイクを開いておく（録音時以外はトラックを無効化して無音にする）
+async function prepareKeepOpenMic() {
+  if (!(IS_IOS_LIKE && state.iosRouteMode === 'keepopen')) return;
+  if (micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live')) return;
+  try {
+    const s = await acquireMicStream();
+    s.getAudioTracks().forEach((t) => { t.enabled = false; });
+    await rebuildAudioContextForCurrentRoute();
+  } catch (_) {}
+}
+
 function releaseMicStream() {
+  if (IS_IOS_LIKE && state.iosRouteMode === 'keepopen' && micStream &&
+      micStream.getAudioTracks().some((t) => t.readyState === 'live')) {
+    micStream.getAudioTracks().forEach((t) => { t.enabled = false; });
+    return;
+  }
   if (micStream) {
     try { micStream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
   }
@@ -2518,7 +2543,10 @@ async function toggleRecording() {
 
       const stream = await acquireMicStream();
       // iOS: 入出力ルート確定後に AudioContext を作り直し、再生音を IF のヘッドホン側へ出す
-      if (IS_IOS_LIKE) await rebuildAudioContextForCurrentRoute();
+      stream.getAudioTracks().forEach((t) => { t.enabled = true; });
+      if (IS_IOS_LIKE && !(state.iosRouteMode === 'keepopen' && audioCtx && audioCtx._builtWithMic)) {
+        await rebuildAudioContextForCurrentRoute();
+      }
       await ensureAudioRunning(1500);
       if (IS_IOS_LIKE) getAudioOutputNode();   // 方式1: 出力用 <audio> を再生状態にする
 
@@ -4313,10 +4341,13 @@ function bindEvents() {
 
   document.getElementById('btn-fx-power').addEventListener('click', toggleCurrentFxPower);
 
-   document.getElementById('btn-play').addEventListener('click', () => {
+   document.getElementById('btn-play').addEventListener('click', async () => {
      if (isOperationLocked) return;
      if (state.isPlaying) stopPlayback();
-     else startPlayback(state.playheadSec);
+     else {
+       await prepareKeepOpenMic();
+       if (!state.isPlaying) startPlayback(state.playheadSec);
+     }
    });
 
    document.getElementById('btn-stop').addEventListener('click', () => {
@@ -4358,6 +4389,30 @@ function bindEvents() {
 
   document.getElementById('btn-refresh-mics').addEventListener('click', refreshAudioDevices);
 
+  document.getElementById('btn-route-diag').addEventListener('click', async () => {
+    const out = [];
+    try {
+      out.push('方式: ' + state.iosRouteMode);
+      out.push('audioSession.type: ' + ((navigator.audioSession && navigator.audioSession.type) || '非対応'));
+      out.push('AudioContext: ' + (audioCtx ? `${audioCtx.state} / ${audioCtx.sampleRate}Hz` : '未作成'));
+      let opened = false;
+      if (!micStream && !state.isRecording) { await acquireMicStream(); opened = true; }
+      const tr = micStream && micStream.getAudioTracks()[0];
+      if (tr) {
+        const st = tr.getSettings ? tr.getSettings() : {};
+        out.push('使用中の入力: ' + (tr.label || '不明'));
+        out.push(`EC:${st.echoCancellation} NS:${st.noiseSuppression} AGC:${st.autoGainControl} rate:${st.sampleRate} ch:${st.channelCount}`);
+      }
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      out.push('入力一覧: ' + devs.filter((d) => d.kind === 'audioinput').map((d) => d.label || '(名称なし)').join(' | '));
+      out.push('出力一覧: ' + (devs.filter((d) => d.kind === 'audiooutput').map((d) => d.label || '(名称なし)').join(' | ') || '(取得不可)'));
+      if (opened) releaseMicStream();
+    } catch (e) {
+      out.push('エラー: ' + (e && e.name ? e.name : e));
+    }
+    document.getElementById('route-diag').textContent = out.join('\n');
+  });
+
   // iPhone 用：録音時の出力方式
   loadIosRouteMode();
   const iosRouteBox = document.getElementById('ios-route-box');
@@ -4371,7 +4426,9 @@ function bindEvents() {
         showToast('録音中は出力方式を変更できません');
         return;
       }
+      const prevMode = state.iosRouteMode;
       state.iosRouteMode = iosRouteSel.value;
+      if (prevMode === 'keepopen' && state.iosRouteMode !== 'keepopen') forceReleaseMicStream();
       try { localStorage.setItem('wing_ios_route_mode', state.iosRouteMode); } catch (_) {}
       setAudioSessionType('playback');
       resetAudioEngineForRouteChange();
