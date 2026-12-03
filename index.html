@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>【WING】 Digital Audio Workstation Ver2.1</title>
+<title>【WING】 Digital Audio Workstation Ver2.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -671,11 +671,48 @@ input[type="range"] {
   min-width: 40px;
 }
 .param-val {
-  min-width: 42px;
+  min-width: 46px;
   text-align: right;
   font-family: ui-monospace, monospace;
   color: var(--text-main);
   font-size: 9px;
+}
+.monitor-safety-box {
+  background: rgba(9, 12, 20, 0.72);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+}
+.monitor-warn-text {
+  font-size: 10px;
+  color: var(--accent-amber);
+  line-height: 1.45;
+  margin-top: 6px;
+}
+.fade-curve-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.fade-curve-btn {
+  padding: 7px 8px;
+  font-size: 11px;
+  text-align: center;
+}
+.fade-preview-box {
+  background: #080d18;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 12px;
+}
+.fade-preview-canvas {
+  width: 100%;
+  height: 68px;
+  display: block;
+  border-radius: 4px;
 }
 .modal-backdrop {
   position: fixed;
@@ -944,7 +981,7 @@ input[type="range"] {
 
 <!-- タイトル画面 -->
 <section id="title-screen" aria-label="タイトル画面">
-  <div class="fc-ver-badge">Ver2.0</div>
+  <div class="fc-ver-badge">Ver2.4</div>
   <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
   <div class="fc-frame">
     <div class="fc-wing-pill">【WING】</div>
@@ -986,7 +1023,8 @@ input[type="range"] {
       <button id="btn-play" class="primary btn-xs" type="button">▶ 再生</button>
       <button id="btn-stop" class="btn-xs" type="button">■ 停止</button>
       <button id="btn-rec" class="pink btn-xs" type="button">● 録音</button>
-      <button id="btn-mic-setup" class="btn-xs" type="button" title="オーディオ入出力設定">🎧 入出力</button>
+      <button id="btn-monitor" class="btn-xs" type="button" title="録音トラックの返し音(ヘッドホン推奨)">🎧 返し音: OFF</button>
+      <button id="btn-mic-setup" class="btn-xs" type="button" title="オーディオ入出力・モニター・遅延補正設定">⚙ 入出力</button>
     </div>
     <div class="tool-group">
       <span class="mini-label">BPM</span>
@@ -1020,6 +1058,7 @@ input[type="range"] {
       <button id="btn-cut" class="btn-xs" type="button">✂ 分割</button>
       <button id="btn-copy" class="btn-xs" type="button">📋 複写</button>
       <button id="btn-paste" class="btn-xs" type="button">📌 貼付</button>
+      <button id="btn-fade" class="btn-xs active-cyan" type="button" title="選択クリップのフェードイン・フェードアウト設定">📈 フェード</button>
       <button id="btn-del-clip" class="btn-xs" type="button">🗑 削除</button>
     </div>
     <div class="tool-group">
@@ -1090,11 +1129,55 @@ input[type="range"] {
   </div>
 </div>
 
-<!-- モーダル: オーディオ入出力設定 -->
+<!-- モーダル: クリップ フェードイン／フェードアウト設定 -->
+<div id="modal-fade" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>📈 クリップ フェード設定</span>
+      <button id="close-modal-fade" class="btn-xs" type="button">✕</button>
+    </div>
+    <div id="fade-target-clip-info" class="mixer-target-badge" style="margin-bottom: 10px;">対象クリップ: 未選択</div>
+
+    <div class="param-row" style="margin: 8px 0;">
+      <label style="min-width: 96px;">フェードイン (秒)</label>
+      <input id="fade-in-slider" type="range" min="0" max="10" step="0.05" value="0" />
+      <span id="fade-in-val" class="param-val">0.00s</span>
+    </div>
+
+    <div class="param-row" style="margin: 8px 0;">
+      <label style="min-width: 96px;">フェードアウト (秒)</label>
+      <input id="fade-out-slider" type="range" min="0" max="10" step="0.05" value="0" />
+      <span id="fade-out-val" class="param-val">0.00s</span>
+    </div>
+
+    <div class="mini-label" style="margin-top: 10px;">フェードカーブ形状</div>
+    <div class="fade-curve-grid" id="fade-curve-grid">
+      <button type="button" class="btn-xs fade-curve-btn active-cyan" data-curve="linear">リニア（直線）</button>
+      <button type="button" class="btn-xs fade-curve-btn" data-curve="scurve">S字（滑らか）</button>
+      <button type="button" class="btn-xs fade-curve-btn" data-curve="easeout">イーズアウト（自然減衰）</button>
+      <button type="button" class="btn-xs fade-curve-btn" data-curve="easein">イーズイン（後半減衰）</button>
+    </div>
+
+    <div class="fade-preview-box">
+      <div style="font-size: 10px; color: var(--text-sub); margin-bottom: 4px; display:flex; justify-content:space-between;">
+        <span>カーブプレビュー（左: フェードイン / 右: フェードアウト）</span>
+        <span id="fade-dur-hint" style="color: var(--accent-lime);">クリップ長: --</span>
+      </div>
+      <canvas id="fade-preview-canvas" class="fade-preview-canvas"></canvas>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+      <button id="btn-reset-fade" class="btn-xs" type="button">リセット (0.00s)</button>
+      <button id="btn-apply-fade-done" class="primary btn-xs" type="button">完了</button>
+    </div>
+  </div>
+</div>
+
+<!-- モーダル: オーディオ入出力・モニター・遅延補正設定 -->
 <div id="modal-mic" class="modal-backdrop">
   <div class="modal-box">
     <div class="modal-header">
-      <span>🎧 オーディオ入出力設定</span>
+      <span>⚙ オーディオ入出力・モニター・遅延補正設定</span>
       <button id="close-modal-mic" class="btn-xs" type="button">✕</button>
     </div>
     <p style="font-size: 11px; color: var(--text-sub); margin-top: 0;">
@@ -1104,11 +1187,37 @@ input[type="range"] {
       <label class="mini-label" style="display:block; margin-bottom:4px;">🎤 入力デバイス（録音）</label>
       <select id="mic-device-select" style="width: 100%;"></select>
     </div>
-    <div style="margin-bottom: 12px;">
+    <div style="margin-bottom: 10px;">
       <label class="mini-label" style="display:block; margin-bottom:4px;">🔊 出力デバイス（再生・モニター）</label>
       <select id="output-device-select" style="width: 100%;"></select>
       <div id="output-device-note" style="font-size: 10px; color: var(--text-sub); margin-top: 4px;"></div>
     </div>
+
+    <div class="monitor-safety-box">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+        <span style="font-size:11px; font-weight:800; color:var(--accent-cyan);">🎧 録音トラック返し音（モニター）</span>
+        <button id="btn-modal-monitor-toggle" class="btn-xs" type="button">OFF</button>
+      </div>
+      <div class="param-row" style="margin:6px 0;">
+        <label style="min-width:86px;">返し音ボリューム</label>
+        <input id="monitor-vol-slider" type="range" min="0" max="1.2" step="0.01" value="0.7" />
+        <span id="monitor-vol-val" class="param-val">70%</span>
+      </div>
+      <div class="param-row" style="margin:6px 0;">
+        <label style="min-width:86px;">録音遅延補正</label>
+        <input id="rec-latency-slider" type="range" min="-250" max="150" step="5" value="-70" />
+        <span id="rec-latency-val" class="param-val">-70ms</span>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px;">
+        <span style="font-size:10px; color:var(--text-main);">ハウリング抑制フィルター（高域・超低域カット）</span>
+        <button id="btn-monitor-anti-fb" class="btn-xs active-lime" type="button">ON</button>
+      </div>
+      <div class="monitor-warn-text">
+        ※録音波形が遅れて配置される場合は「録音遅延補正」をマイナス側（例: -50ms〜-120ms）へ調整してください。<br />
+        ※ハウリング防止のため、返し音を使う際は必ずヘッドホン・イヤホンをご使用ください。
+      </div>
+    </div>
+
     <div style="display: flex; justify-content: space-between; align-items: center;">
       <button id="btn-refresh-mics" class="btn-xs" type="button">🔄 更新</button>
       <button id="btn-save-mic-choice" class="primary btn-xs" type="button">決定 (OK)</button>
@@ -1187,7 +1296,6 @@ let pendingStopAfterRecordingFinalize = false;
 let introTimers = [];
 let lameScriptPromise = null;
 
-// PC・スマホ共通でボタン描画を即座に確定させるヘルパー
 function flushButtonPaint(el) {
   if (!el) return;
   void el.offsetWidth;
@@ -1205,7 +1313,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => el.classList.remove('show'), 2200);
+  showToast._timer = setTimeout(() => el.classList.remove('show'), 2500);
 }
 
 function formatWingName(rawName) {
@@ -1405,6 +1513,81 @@ function getEnabledFxNames(fxObj) {
   return FX_KEYS.filter((k) => fxObj[k] && fxObj[k].enabled).map((k) => FX_LABELS[k]);
 }
 
+// ==========================================
+// クリップフェード計算 & バッファ適用
+// ==========================================
+function normalizeFadeCurveType(curve) {
+  if (curve === 'scurve' || curve === 'easeout' || curve === 'easein') return curve;
+  return 'linear';
+}
+
+function evalFadeGain(progress01, curveType) {
+  const t = Math.max(0, Math.min(1, progress01));
+  switch (normalizeFadeCurveType(curveType)) {
+    case 'scurve':
+      return t * t * (3 - 2 * t);
+    case 'easeout':
+      return Math.sin(t * Math.PI * 0.5);
+    case 'easein':
+      return t * t;
+    case 'linear':
+    default:
+      return t;
+  }
+}
+
+function getClipFadeMultiplierAtLocalTime(clip, localSec) {
+  if (!clip) return 1;
+  const dur = Math.max(0.001, clip.durationSec || 0);
+  const fadeInSec = Math.max(0, Math.min(dur, clip.fadeInSec || 0));
+  const fadeOutSec = Math.max(0, Math.min(dur, clip.fadeOutSec || 0));
+  const curve = normalizeFadeCurveType(clip.fadeCurve);
+
+  let gain = 1;
+  if (fadeInSec > 0 && localSec < fadeInSec) {
+    gain *= evalFadeGain(localSec / fadeInSec, curve);
+  }
+  if (fadeOutSec > 0 && localSec > dur - fadeOutSec) {
+    const remainRatio = Math.max(0, Math.min(1, (dur - localSec) / fadeOutSec));
+    gain *= evalFadeGain(remainRatio, curve);
+  }
+  return Math.max(0, Math.min(1, gain));
+}
+
+function buildFadedAudioBuffer(ctx, clip, forceMono = false) {
+  const srcBuf = getEffectiveBuffer(ctx, clip.audioBuffer, forceMono);
+  if (!srcBuf) return null;
+
+  const dur = Math.max(0.01, clip.durationSec || srcBuf.duration || 0.01);
+  const fadeInSec = Math.max(0, Math.min(dur, clip.fadeInSec || 0));
+  const fadeOutSec = Math.max(0, Math.min(dur, clip.fadeOutSec || 0));
+  if (fadeInSec <= 0.0001 && fadeOutSec <= 0.0001) {
+    return srcBuf;
+  }
+
+  const sampleRate = srcBuf.sampleRate || 44100;
+  const chCount = srcBuf.numberOfChannels || 1;
+  const totalFrames = Math.max(1, srcBuf.length);
+  const outBuf = ctx.createBuffer(chCount, totalFrames, sampleRate);
+  const clipOffsetSec = Math.max(0, clip.offsetSec || 0);
+  const curve = normalizeFadeCurveType(clip.fadeCurve);
+
+  for (let c = 0; c < chCount; c++) {
+    const srcData = srcBuf.getChannelData(c);
+    const dstData = outBuf.getChannelData(c);
+    for (let i = 0; i < totalFrames; i++) {
+      const sampleTimeSec = i / sampleRate;
+      const localClipSec = sampleTimeSec - clipOffsetSec;
+      let mult = 1;
+      if (localClipSec >= 0 && localClipSec <= dur) {
+        mult = getClipFadeMultiplierAtLocalTime({ ...clip, fadeCurve: curve }, localClipSec);
+      }
+      dstData[i] = srcData[i] * mult;
+    }
+  }
+  return outBuf;
+}
+
 const state = {
   projectId: 'proj_' + Date.now(),
   projectName: '新規プロジェクト.WING',
@@ -1424,6 +1607,10 @@ const state = {
   selectedMicId: '',
   selectedOutputId: '',
   recArmedTrackId: null,
+  inputMonitorEnabled: false,
+  monitorVolume: 0.7,
+  monitorAntiFeedback: true,
+  recLatencyOffsetMs: -70,
   mixerViewMode: 'track',
   masterMixVolume: 0.9,
   activePreset: 'FLAT',
@@ -1469,7 +1656,10 @@ function captureUndoSnapshot(label = '') {
         startSec: c.startSec,
         offsetSec: c.offsetSec,
         durationSec: c.durationSec,
-        pitchSemitone: c.pitchSemitone || 0
+        pitchSemitone: c.pitchSemitone || 0,
+        fadeInSec: c.fadeInSec || 0,
+        fadeOutSec: c.fadeOutSec || 0,
+        fadeCurve: normalizeFadeCurveType(c.fadeCurve)
       }))
     }))
   });
@@ -1675,7 +1865,7 @@ function clearTrackAutomation(track) {
   showToast(`「${track.name}」のオートメーションを消去しました`);
 }
 
-// Web Audio Engine
+// Web Audio Engine & ハウリング対策済みインプットモニター
 let audioCtx = null;
 let masterInputNode = null;
 let masterEffectControls = null;
@@ -1688,6 +1878,16 @@ let mediaRecorder = null;
 let recChunks = [];
 let recStartTimeSec = 0;
 let recTargetTrackId = null;
+
+// インプットモニター専用ノード群
+let monitorStream = null;
+let monitorSourceNode = null;
+let monitorHpFilter = null;
+let monitorLpFilter = null;
+let monitorNotchFilter = null;
+let monitorGainNode = null;
+let monitorPanNode = null;
+let monitorConnectedTrackId = null;
 
 const SATURATION_CURVE_TABLE = Array.from({ length: 33 }, (_, idx) => {
   const driveAmount = idx / 32;
@@ -1733,11 +1933,232 @@ async function applySelectedOutputDevice(deviceId) {
   }
 }
 
+// ==========================================
+// iOS対策：通話モード化の回避 / 高音質マイク取得 / PCM録音
+// ==========================================
+// iOSではマイク使用中にオーディオセッションが「通話(VoiceProcessing)」化し、
+// 音質劣化・ノイズ・音量低下が起きる。Audio Session APIで明示的に切り替える。
+function setAudioSessionType(type) {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== type) {
+      navigator.audioSession.type = type;
+    }
+  } catch (_) {}
+}
+
+function restorePlaybackAudioSession() {
+  const micLive = monitorStream && monitorStream.active;
+  if (!micLive && !state.isRecording) setAudioSessionType('playback');
+}
+
+// ボイスレコーダー相当：エコーキャンセル/ノイズ抑制/AGCをすべてOFFでマイク取得
+async function acquireMicStream() {
+  setAudioSessionType('play-and-record');
+  const baseAudio = {
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false
+  };
+  const withDevice = state.selectedMicId
+    ? Object.assign({ deviceId: { exact: state.selectedMicId } }, baseAudio)
+    : baseAudio;
+
+  let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: withDevice });
+  } catch (err) {
+    // 保存済みデバイスIDが無効になっている場合は既定デバイスで再試行
+    if (state.selectedMicId && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: baseAudio });
+    } else {
+      throw err;
+    }
+  }
+
+  // 設定が無視されていた場合は後から再適用
+  try {
+    const track = stream.getAudioTracks()[0];
+    if (track) {
+      const st = track.getSettings ? track.getSettings() : {};
+      if (st.echoCancellation || st.noiseSuppression || st.autoGainControl) {
+        await track.applyConstraints(baseAudio);
+      }
+    }
+  } catch (_) {}
+  return stream;
+}
+
+// ---- PCM録音（AudioWorklet）：圧縮コーデックを通さず無劣化で録る ----
+const PCM_RECORDER_WORKLET_SRC = `
+class PcmRecorderProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.size = 4096;
+    this.l = new Float32Array(this.size);
+    this.r = new Float32Array(this.size);
+    this.pos = 0;
+    this.stereo = false;
+    this.active = true;
+    this.port.onmessage = (e) => {
+      if (e.data === 'flush') {
+        this.flush();
+        this.active = false;
+        this.port.postMessage({ done: true });
+      }
+    };
+  }
+  flush() {
+    if (this.pos <= 0) return;
+    const l = this.l.slice(0, this.pos);
+    const r = this.r.slice(0, this.pos);
+    this.port.postMessage({ l: l, r: r, stereo: this.stereo }, [l.buffer, r.buffer]);
+    this.pos = 0;
+    this.stereo = false;
+  }
+  process(inputs) {
+    if (!this.active) return false;
+    const input = inputs[0];
+    const frames = 128;
+    const c0 = input && input[0];
+    const c1 = input && input.length > 1 ? input[1] : null;
+    if (c1) this.stereo = true;
+    for (let i = 0; i < frames; i++) {
+      const a = c0 ? c0[i] : 0;
+      this.l[this.pos] = a;
+      this.r[this.pos] = c1 ? c1[i] : a;
+      this.pos++;
+      if (this.pos >= this.size) this.flush();
+    }
+    return true;
+  }
+}
+registerProcessor('pcm-recorder', PcmRecorderProcessor);
+`;
+let pcmWorkletLoadedCtx = null;
+
+async function createPcmRecorder(ctx, stream) {
+  if (!ctx || !ctx.audioWorklet || typeof AudioWorkletNode === 'undefined') return null;
+  try {
+    if (pcmWorkletLoadedCtx !== ctx) {
+      const url = URL.createObjectURL(new Blob([PCM_RECORDER_WORKLET_SRC], { type: 'application/javascript' }));
+      try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+      pcmWorkletLoadedCtx = ctx;
+    }
+    const src = ctx.createMediaStreamSource(stream);
+    const node = new AudioWorkletNode(ctx, 'pcm-recorder', {
+      numberOfInputs: 1,
+      numberOfOutputs: 1,
+      outputChannelCount: [1]
+    });
+    const sink = ctx.createGain();
+    sink.gain.value = 0;
+
+    const chunksL = [];
+    const chunksR = [];
+    let total = 0;
+    let anyStereo = false;
+    let doneResolver = null;
+
+    node.port.onmessage = (e) => {
+      const d = e.data || {};
+      if (d.done) {
+        if (doneResolver) doneResolver();
+        return;
+      }
+      if (d.l) {
+        chunksL.push(d.l);
+        chunksR.push(d.r);
+        total += d.l.length;
+        if (d.stereo) anyStereo = true;
+      }
+    };
+
+    src.connect(node);
+    node.connect(sink);
+    sink.connect(ctx.destination);
+
+    return {
+      async finish() {
+        await new Promise((resolve) => {
+          doneResolver = resolve;
+          try { node.port.postMessage('flush'); } catch (_) { resolve(); }
+          setTimeout(resolve, 800);
+        });
+        try { src.disconnect(); } catch (_) {}
+        try { node.disconnect(); } catch (_) {}
+        try { sink.disconnect(); } catch (_) {}
+        node.port.onmessage = null;
+        if (total <= 0) return null;
+        const chCount = anyStereo ? 2 : 1;
+        const buf = ctx.createBuffer(chCount, total, ctx.sampleRate);
+        const dl = buf.getChannelData(0);
+        const dr = chCount === 2 ? buf.getChannelData(1) : null;
+        let off = 0;
+        for (let i = 0; i < chunksL.length; i++) {
+          dl.set(chunksL[i], off);
+          if (dr) dr.set(chunksR[i], off);
+          off += chunksL[i].length;
+        }
+        chunksL.length = 0;
+        chunksR.length = 0;
+        return buf;
+      }
+    };
+  } catch (err) {
+    console.warn('PCM録音の初期化に失敗。MediaRecorderへフォールバック:', err);
+    return null;
+  }
+}
+
+// PCM録音が使えれば優先、不可ならMediaRecorder（高ビットレート）
+async function createRecorderForStream(stream) {
+  const pcm = await createPcmRecorder(audioCtx, stream);
+  if (pcm) {
+    const rec = {
+      state: 'recording',
+      mimeType: 'audio/pcm',
+      isPcm: true,
+      pcmBuffer: null,
+      ondataavailable: null,
+      onstop: null,
+      start() {},
+      stop() {
+        if (rec.state === 'inactive') return;
+        rec.state = 'inactive';
+        pcm.finish().then((buf) => {
+          rec.pcmBuffer = buf;
+          if (rec.onstop) rec.onstop();
+        });
+      }
+    };
+    return rec;
+  }
+
+  const candidates = [
+    'audio/mp4;codecs=mp4a.40.2',
+    'audio/mp4',
+    'audio/webm;codecs=opus',
+    'audio/webm'
+  ];
+  let mime = '';
+  if (typeof MediaRecorder.isTypeSupported === 'function') {
+    mime = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+  }
+  const opts = { audioBitsPerSecond: 256000 };
+  if (mime) opts.mimeType = mime;
+  try {
+    return new MediaRecorder(stream, opts);
+  } catch (_) {
+    return new MediaRecorder(stream);
+  }
+}
+
 function unlockAudioForGestureSync() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return null;
   if (!audioCtx || audioCtx.state === 'closed') {
-    audioCtx = new AudioContextClass();
+    audioCtx = new AudioContextClass({ latencyHint: 'interactive' });
+    restorePlaybackAudioSession();
     if (state.selectedOutputId) {
       applySelectedOutputDevice(state.selectedOutputId);
     }
@@ -1973,6 +2394,203 @@ function ensureAudioEngine() {
   applyAllEffectsToLiveAudio(0.03);
 }
 
+// ==========================================
+// 録音トラック返し音（インプットモニター）制御
+// ==========================================
+function teardownInputMonitorGraph(stopStream = false) {
+  if (monitorGainNode && audioCtx) {
+    try {
+      monitorGainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+      monitorGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+    } catch (_) {}
+  }
+  if (monitorSourceNode) {
+    try { monitorSourceNode.disconnect(); } catch (_) {}
+    monitorSourceNode = null;
+  }
+  if (monitorHpFilter) {
+    try { monitorHpFilter.disconnect(); } catch (_) {}
+    monitorHpFilter = null;
+  }
+  if (monitorLpFilter) {
+    try { monitorLpFilter.disconnect(); } catch (_) {}
+    monitorLpFilter = null;
+  }
+  if (monitorNotchFilter) {
+    try { monitorNotchFilter.disconnect(); } catch (_) {}
+    monitorNotchFilter = null;
+  }
+  if (monitorGainNode) {
+    try { monitorGainNode.disconnect(); } catch (_) {}
+    monitorGainNode = null;
+  }
+  if (monitorPanNode) {
+    try { monitorPanNode.disconnect(); } catch (_) {}
+    monitorPanNode = null;
+  }
+  monitorConnectedTrackId = null;
+
+  if (stopStream && monitorStream) {
+    try { monitorStream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
+    monitorStream = null;
+  }
+}
+
+function updateInputMonitorRoutingAndGain(smoothTime = 0.025) {
+  if (!audioCtx || !monitorGainNode || !monitorPanNode) return;
+  const now = audioCtx.currentTime;
+  const targetTrack = state.tracks.find((t) => t.id === state.recArmedTrackId) || state.tracks[0];
+
+  if (!state.inputMonitorEnabled || !targetTrack || isOperationLocked) {
+    monitorGainNode.gain.setTargetAtTime(0, now, smoothTime);
+    return;
+  }
+
+  if (monitorConnectedTrackId !== targetTrack.id) {
+    ensureAudioEngine();
+    const rig = trackAudioRigs.get(targetTrack.id);
+    const destNode = rig ? rig.inputNode : masterInputNode;
+    try { monitorPanNode.disconnect(); } catch (_) {}
+    if (destNode) {
+      monitorPanNode.connect(destNode);
+      monitorConnectedTrackId = targetTrack.id;
+    }
+  }
+
+  if (monitorHpFilter && monitorLpFilter && monitorNotchFilter) {
+    if (state.monitorAntiFeedback) {
+      monitorHpFilter.frequency.setTargetAtTime(115, now, smoothTime);
+      monitorLpFilter.frequency.setTargetAtTime(7400, now, smoothTime);
+      monitorNotchFilter.gain.setTargetAtTime(-4.5, now, smoothTime);
+    } else {
+      monitorHpFilter.frequency.setTargetAtTime(20, now, smoothTime);
+      monitorLpFilter.frequency.setTargetAtTime(20000, now, smoothTime);
+      monitorNotchFilter.gain.setTargetAtTime(0, now, smoothTime);
+    }
+  }
+
+  const anySolo = state.tracks.some((t) => t.solo);
+  const audible = !targetTrack.muted && (!anySolo || targetTrack.solo);
+  const effectiveGain = audible
+    ? Math.max(0, Math.min(1.2, state.monitorVolume)) * Math.max(0, Math.min(1.2, targetTrack.volume))
+    : 0;
+
+  monitorGainNode.gain.setTargetAtTime(effectiveGain, now, smoothTime);
+  monitorPanNode.pan.setTargetAtTime(Math.max(-1, Math.min(1, targetTrack.pan || 0)), now, smoothTime);
+}
+
+async function startInputMonitorWithStream(existingStream = null) {
+  await resumeAudioContextAsync();
+  ensureAudioEngine();
+  if (!audioCtx) return false;
+
+  const targetTrack = state.tracks.find((t) => t.id === state.recArmedTrackId) || state.tracks[0];
+  if (!targetTrack) return false;
+
+  try {
+    teardownInputMonitorGraph(false);
+
+    if (existingStream && existingStream.active) {
+      monitorStream = existingStream;
+    } else if (!monitorStream || !monitorStream.active) {
+      monitorStream = await acquireMicStream();
+    }
+
+    const rig = trackAudioRigs.get(targetTrack.id);
+    const destNode = rig ? rig.inputNode : masterInputNode;
+
+    monitorSourceNode = audioCtx.createMediaStreamSource(monitorStream);
+
+    monitorHpFilter = audioCtx.createBiquadFilter();
+    monitorHpFilter.type = 'highpass';
+    monitorHpFilter.frequency.value = state.monitorAntiFeedback ? 115 : 20;
+
+    monitorNotchFilter = audioCtx.createBiquadFilter();
+    monitorNotchFilter.type = 'peaking';
+    monitorNotchFilter.frequency.value = 3200;
+    monitorNotchFilter.Q.value = 2.2;
+    monitorNotchFilter.gain.value = state.monitorAntiFeedback ? -4.5 : 0;
+
+    monitorLpFilter = audioCtx.createBiquadFilter();
+    monitorLpFilter.type = 'lowpass';
+    monitorLpFilter.frequency.value = state.monitorAntiFeedback ? 7400 : 20000;
+
+    monitorGainNode = audioCtx.createGain();
+    monitorGainNode.gain.value = 0;
+
+    monitorPanNode = audioCtx.createStereoPanner();
+    monitorPanNode.pan.value = Math.max(-1, Math.min(1, targetTrack.pan || 0));
+
+    monitorSourceNode.connect(monitorHpFilter);
+    monitorHpFilter.connect(monitorNotchFilter);
+    monitorNotchFilter.connect(monitorLpFilter);
+    monitorLpFilter.connect(monitorGainNode);
+    monitorGainNode.connect(monitorPanNode);
+    monitorPanNode.connect(destNode);
+    monitorConnectedTrackId = targetTrack.id;
+
+    updateInputMonitorRoutingAndGain(0.02);
+    return true;
+  } catch (err) {
+    console.warn('モニター起動エラー:', err);
+    teardownInputMonitorGraph(true);
+    return false;
+  }
+}
+
+async function setInputMonitorEnabled(enabled, showWarningToast = true) {
+  const nextState = Boolean(enabled);
+  if (!nextState) {
+    state.inputMonitorEnabled = false;
+    teardownInputMonitorGraph(!state.isRecording);
+    if (!state.isRecording) restorePlaybackAudioSession();
+    syncMonitorButtonsUI();
+    return;
+  }
+
+  state.inputMonitorEnabled = true;
+  syncMonitorButtonsUI();
+  const ok = await startInputMonitorWithStream(null);
+  if (!ok) {
+    state.inputMonitorEnabled = false;
+    syncMonitorButtonsUI();
+    showToast('マイク入力を取得できないためモニターをONにできませんでした');
+    return;
+  }
+
+  if (showWarningToast) {
+    showToast('🎧 返し音 ON（ハウリング防止のためヘッドホン推奨）');
+  }
+}
+
+function syncMonitorButtonsUI() {
+  const topBtn = document.getElementById('btn-monitor');
+  if (topBtn) {
+    topBtn.textContent = state.inputMonitorEnabled ? '🎧 返し音: ON' : '🎧 返し音: OFF';
+    setBtnState(topBtn, 'active-cyan', state.inputMonitorEnabled);
+  }
+  const modalBtn = document.getElementById('btn-modal-monitor-toggle');
+  if (modalBtn) {
+    modalBtn.textContent = state.inputMonitorEnabled ? 'ON' : 'OFF';
+    setBtnState(modalBtn, 'active-cyan', state.inputMonitorEnabled);
+  }
+  const antiFbBtn = document.getElementById('btn-monitor-anti-fb');
+  if (antiFbBtn) {
+    antiFbBtn.textContent = state.monitorAntiFeedback ? 'ON' : 'OFF';
+    setBtnState(antiFbBtn, 'active-lime', state.monitorAntiFeedback);
+  }
+  const monSlider = document.getElementById('monitor-vol-slider');
+  const monVal = document.getElementById('monitor-vol-val');
+  if (monSlider) monSlider.value = state.monitorVolume;
+  if (monVal) monVal.textContent = `${Math.round(state.monitorVolume * 100)}%`;
+
+  const latSlider = document.getElementById('rec-latency-slider');
+  const latVal = document.getElementById('rec-latency-val');
+  const ms = Number(state.recLatencyOffsetMs || 0);
+  if (latSlider) latSlider.value = ms;
+  if (latVal) latVal.textContent = `${ms > 0 ? '+' : ''}${ms}ms`;
+}
+
 function applyAllEffectsToLiveAudio(smoothTime = 0.045, currentSec = state.playheadSec) {
   if (!audioCtx) return;
   if (masterEffectControls) {
@@ -1996,6 +2614,7 @@ function applyAllEffectsToLiveAudio(smoothTime = 0.045, currentSec = state.playh
       entry.trkPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, autoVal.pan)), now, smoothTime);
     }
   });
+  updateInputMonitorRoutingAndGain(smoothTime);
 }
 
 function getEffectiveBuffer(ctx, audioBuffer, forceMono) {
@@ -2073,7 +2692,7 @@ function startPlayback(fromSec = state.playheadSec) {
       if (clipEnd <= fromSec) return;
 
       const src = audioCtx.createBufferSource();
-      src.buffer = getEffectiveBuffer(audioCtx, clip.audioBuffer, track.isMono);
+      src.buffer = buildFadedAudioBuffer(audioCtx, clip, track.isMono);
       src.playbackRate.value = getEffectivePlaybackRate(clip);
 
       const offsetWithinClip = Math.max(0, fromSec - clipStart);
@@ -2116,17 +2735,15 @@ async function refreshAudioDevices() {
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await acquireMicStream();
       stream.getTracks().forEach((tr) => tr.stop());
-    } catch (_) {
-      // 権限拒否時でも取得可能な範囲で一覧を取得
-    }
+      restorePlaybackAudioSession();
+    } catch (_) {}
 
     const devices = await navigator.mediaDevices.enumerateDevices();
     const inputs = devices.filter((d) => d.kind === 'audioinput');
     const outputs = devices.filter((d) => d.kind === 'audiooutput');
 
-    // 入力プルダウン
     const inSel = document.getElementById('mic-device-select');
     inSel.innerHTML = '';
     if (inputs.length === 0) {
@@ -2144,7 +2761,6 @@ async function refreshAudioDevices() {
       });
     }
 
-    // 出力プルダウン
     const outSel = document.getElementById('output-device-select');
     const noteEl = document.getElementById('output-device-note');
     outSel.innerHTML = '';
@@ -2220,52 +2836,71 @@ async function toggleRecording() {
     await resumeAudioContextAsync();
     ensureAudioEngine();
 
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        deviceId: state.selectedMicId ? { exact: state.selectedMicId } : undefined,
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false
+    let stream = null;
+    if (state.inputMonitorEnabled && monitorStream && monitorStream.active) {
+      stream = monitorStream;
+    } else {
+      stream = await acquireMicStream();
+      await resumeAudioContextAsync();
+      if (state.inputMonitorEnabled) {
+        await startInputMonitorWithStream(stream);
       }
-    });
+    }
 
     recChunks = [];
-    mediaRecorder = new MediaRecorder(stream);
+    const thisRecorder = await createRecorderForStream(stream);
+    mediaRecorder = thisRecorder;
     recTargetTrackId = targetTrack.id;
     recStartTimeSec = state.playheadSec;
 
-    mediaRecorder.ondataavailable = (e) => {
+    thisRecorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) recChunks.push(e.data);
     };
 
-    mediaRecorder.onstop = async () => {
-      try { stream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
+    thisRecorder.onstop = async () => {
+      if (!state.inputMonitorEnabled) {
+        teardownInputMonitorGraph(true);
+        try { stream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
+      }
       stopAllSources();
       state.isPlaying = false;
       updateTransportButtons();
 
       const recordedTrkId = recTargetTrackId;
       const recordedStartSec = recStartTimeSec;
-      const mimeType = (mediaRecorder && mediaRecorder.mimeType) || 'audio/webm';
+      const latencyOffsetSec = (Number(state.recLatencyOffsetMs) || 0) / 1000;
+      const mimeType = thisRecorder.mimeType || 'audio/webm';
 
       try {
-        const blob = new Blob(recChunks, { type: mimeType });
-        recChunks = [];
-        const arrBuf = await blob.arrayBuffer();
-        const decoded = await decodeArrayBufferToAudioBuffer(audioCtx, arrBuf);
+        let decoded = null;
+        if (thisRecorder.isPcm) {
+          decoded = thisRecorder.pcmBuffer;
+          recChunks = [];
+          if (!decoded) throw new Error('録音データが空です');
+        } else {
+          const blob = new Blob(recChunks, { type: mimeType });
+          recChunks = [];
+          const arrBuf = await blob.arrayBuffer();
+          decoded = await decodeArrayBufferToAudioBuffer(audioCtx, arrBuf);
+        }
         const trk = state.tracks.find((t) => t.id === recordedTrkId) || state.tracks[0];
 
         if (trk && decoded) {
           captureUndoSnapshot('録音反映');
+          const rawStartSec = Math.max(0, recordedStartSec + latencyOffsetSec);
+          const adjustedStartSec = Math.min(getTotalSeconds(), rawStartSec);
           const clip = {
             id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             name: `録音_${trk.name}`,
             audioBuffer: decoded,
             wavePeaks: null,
-            startSec: recordedStartSec,
+            startSec: adjustedStartSec,
             offsetSec: 0,
             durationSec: decoded.duration,
-            pitchSemitone: 0
+            pitchSemitone: 0,
+            fadeInSec: 0,
+            fadeOutSec: 0,
+            fadeCurve: 'linear'
           };
           trk.clips.push(clip);
           state.selectedClipId = clip.id;
@@ -2280,6 +2915,8 @@ async function toggleRecording() {
         releaseRecordingBuffers();
         isFinalizingRecording = false;
         setOperationLock(false);
+        restorePlaybackAudioSession();
+        updateInputMonitorRoutingAndGain(0.02);
         if (pendingStopAfterRecordingFinalize) {
           pendingStopAfterRecordingFinalize = false;
           setPlayhead(0, true);
@@ -2287,10 +2924,10 @@ async function toggleRecording() {
       }
     };
 
-    mediaRecorder.start();
+    thisRecorder.start();
     state.isRecording = true;
     startPlayback(state.playheadSec);
-    showToast(`「${targetTrack.name}」に録音開始`);
+    showToast(`「${targetTrack.name}」に録音開始${state.inputMonitorEnabled ? '（返し音ON）' : ''}`);
   } catch (_) {
     releaseRecordingBuffers();
     state.isRecording = false;
@@ -2372,6 +3009,7 @@ function deleteTrackById(trackId) {
   state.tracks.splice(idx, 1);
   if (state.selectedTrackId === removed.id) state.selectedTrackId = state.tracks[Math.max(0, idx - 1)].id;
   if (state.recArmedTrackId === removed.id) state.recArmedTrackId = state.tracks[0].id;
+  updateInputMonitorRoutingAndGain(0.02);
   syncInspectorUI(true);
   renderTracks(true);
   showToast(`「${removed.name}」を削除しました`);
@@ -2404,13 +3042,17 @@ function duplicateTrack(sourceTrackId) {
       startSec: c.startSec,
       offsetSec: c.offsetSec,
       durationSec: c.durationSec,
-      pitchSemitone: c.pitchSemitone || 0
+      pitchSemitone: c.pitchSemitone || 0,
+      fadeInSec: c.fadeInSec || 0,
+      fadeOutSec: c.fadeOutSec || 0,
+      fadeCurve: normalizeFadeCurveType(c.fadeCurve)
     }))
   };
   state.tracks.splice(idx + 1, 0, copyTrk);
   state.selectedTrackId = copyTrk.id;
   state.recArmedTrackId = copyTrk.id;
   if (audioCtx) ensureAudioEngine();
+  updateInputMonitorRoutingAndGain(0.02);
   syncInspectorUI(true);
   renderTracks(true);
   showToast(`「${src.name}」をコピーしました`);
@@ -2481,7 +3123,10 @@ async function handleAudioFilesSelected(fileList) {
         startSec: 0,
         offsetSec: 0,
         durationSec: decoded.duration,
-        pitchSemitone: 0
+        pitchSemitone: 0,
+        fadeInSec: 0,
+        fadeOutSec: 0,
+        fadeCurve: 'linear'
       };
       trk.clips.push(clip);
       state.selectedClipId = clip.id;
@@ -2502,6 +3147,7 @@ async function handleAudioFilesSelected(fileList) {
   }
 
   ensureAudioEngine();
+  updateInputMonitorRoutingAndGain(0.02);
   setPlayhead(0, false);
   const scroller = document.getElementById('arranger-scroll');
   if (scroller) scroller.scrollLeft = 0;
@@ -2535,9 +3181,14 @@ function cutSelectedClip() {
     startSec: cutSec,
     offsetSec: clip.offsetSec + firstDuration,
     durationSec: secondDuration,
-    pitchSemitone: clip.pitchSemitone || 0
+    pitchSemitone: clip.pitchSemitone || 0,
+    fadeInSec: 0,
+    fadeOutSec: Math.min(secondDuration, clip.fadeOutSec || 0),
+    fadeCurve: normalizeFadeCurveType(clip.fadeCurve)
   };
   clip.durationSec = firstDuration;
+  clip.fadeInSec = Math.min(firstDuration, clip.fadeInSec || 0);
+  clip.fadeOutSec = 0;
   clip.wavePeaks = null;
   targetTrack.clips.splice(targetIdx + 1, 0, rightClip);
   state.selectedClipId = rightClip.id;
@@ -2554,6 +3205,18 @@ function findSelectedClipInfo() {
   return null;
 }
 
+function resolveTargetClipForFade() {
+  const info = findSelectedClipInfo();
+  if (info) return info;
+  const trk = getSelectedTrack();
+  if (trk && trk.clips && trk.clips.length > 0) {
+    const firstClip = trk.clips[0];
+    state.selectedClipId = firstClip.id;
+    return { track: trk, clip: firstClip, index: 0 };
+  }
+  return null;
+}
+
 function copySelectedClip() {
   if (isOperationLocked) return;
   const info = findSelectedClipInfo();
@@ -2565,7 +3228,10 @@ function copySelectedClip() {
     wavePeaks: clip.wavePeaks || null,
     offsetSec: clip.offsetSec,
     durationSec: clip.durationSec,
-    pitchSemitone: clip.pitchSemitone || 0
+    pitchSemitone: clip.pitchSemitone || 0,
+    fadeInSec: clip.fadeInSec || 0,
+    fadeOutSec: clip.fadeOutSec || 0,
+    fadeCurve: normalizeFadeCurveType(clip.fadeCurve)
   };
   showToast('クリップをコピーしました');
 }
@@ -2584,7 +3250,10 @@ function pasteClipboardClip() {
     startSec: pasteStart,
     offsetSec: state.clipboardClip.offsetSec,
     durationSec: state.clipboardClip.durationSec,
-    pitchSemitone: state.clipboardClip.pitchSemitone || 0
+    pitchSemitone: state.clipboardClip.pitchSemitone || 0,
+    fadeInSec: state.clipboardClip.fadeInSec || 0,
+    fadeOutSec: state.clipboardClip.fadeOutSec || 0,
+    fadeCurve: normalizeFadeCurveType(state.clipboardClip.fadeCurve)
   };
   targetTrack.clips.push(newClip);
   state.selectedClipId = newClip.id;
@@ -2603,6 +3272,135 @@ function deleteSelectedClip() {
   state.selectedClipId = null;
   renderTracks(true);
   showToast('クリップを削除しました');
+}
+
+// ==========================================
+// クリップフェード モーダル & プレビュー描画
+// ==========================================
+let fadeModalUndoCaptured = false;
+
+function drawFadeCurvePreview(clip) {
+  const canvas = document.getElementById('fade-preview-canvas');
+  if (!canvas || !clip) return;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(120, Math.floor(rect.width || 320));
+  const h = Math.max(40, Math.floor(rect.height || 68));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  // 背景グリッド
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.5);
+  ctx.lineTo(w, h * 0.5);
+  ctx.stroke();
+
+  const dur = Math.max(0.01, clip.durationSec || 1);
+  const fadeInSec = Math.max(0, Math.min(dur, clip.fadeInSec || 0));
+  const fadeOutSec = Math.max(0, Math.min(dur, clip.fadeOutSec || 0));
+  const curve = normalizeFadeCurveType(clip.fadeCurve);
+
+  // 減衰エリア塗りつぶし
+  ctx.fillStyle = 'rgba(255, 46, 147, 0.16)';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  for (let x = 0; x <= w; x++) {
+    const localSec = (x / w) * dur;
+    const g = getClipFadeMultiplierAtLocalTime({ durationSec: dur, fadeInSec, fadeOutSec, fadeCurve: curve }, localSec);
+    const y = (1 - g) * (h - 8) + 4;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(w, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // ゲイン曲線ライン
+  ctx.strokeStyle = '#00f0ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x <= w; x++) {
+    const localSec = (x / w) * dur;
+    const g = getClipFadeMultiplierAtLocalTime({ durationSec: dur, fadeInSec, fadeOutSec, fadeCurve: curve }, localSec);
+    const y = (1 - g) * (h - 8) + 4;
+    if (x === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function syncFadeModalUI() {
+  const info = resolveTargetClipForFade();
+  const badge = document.getElementById('fade-target-clip-info');
+  const inSlider = document.getElementById('fade-in-slider');
+  const outSlider = document.getElementById('fade-out-slider');
+  const inVal = document.getElementById('fade-in-val');
+  const outVal = document.getElementById('fade-out-val');
+  const durHint = document.getElementById('fade-dur-hint');
+
+  if (!info) {
+    badge.textContent = '対象クリップ: 音声クリップがありません';
+    inSlider.value = 0;
+    outSlider.value = 0;
+    inVal.textContent = '0.00s';
+    outVal.textContent = '0.00s';
+    durHint.textContent = 'クリップ長: --';
+    return;
+  }
+
+  const { track, clip } = info;
+  const maxFade = Math.max(0.1, Math.min(10, Number((clip.durationSec || 1).toFixed(2))));
+  inSlider.max = String(maxFade);
+  outSlider.max = String(maxFade);
+
+  const curIn = Math.max(0, Math.min(maxFade, clip.fadeInSec || 0));
+  const curOut = Math.max(0, Math.min(maxFade, clip.fadeOutSec || 0));
+  clip.fadeInSec = curIn;
+  clip.fadeOutSec = curOut;
+  const curCurve = normalizeFadeCurveType(clip.fadeCurve);
+  clip.fadeCurve = curCurve;
+
+  badge.textContent = `対象: ${track.name} / ${clip.name}`;
+  inSlider.value = String(curIn);
+  outSlider.value = String(curOut);
+  inVal.textContent = `${curIn.toFixed(2)}s`;
+  outVal.textContent = `${curOut.toFixed(2)}s`;
+  durHint.textContent = `クリップ長: ${(clip.durationSec || 0).toFixed(2)}s`;
+
+  document.querySelectorAll('#fade-curve-grid .fade-curve-btn').forEach((btn) => {
+    btn.classList.toggle('active-cyan', btn.dataset.curve === curCurve);
+    flushButtonPaint(btn);
+  });
+
+  drawFadeCurvePreview(clip);
+}
+
+function openFadeModal() {
+  if (isOperationLocked) return;
+  fadeModalUndoCaptured = false;
+  syncFadeModalUI();
+  document.getElementById('modal-fade').classList.add('open');
+  const info = resolveTargetClipForFade();
+  if (info) requestAnimationFrame(() => drawFadeCurvePreview(info.clip));
+}
+
+function captureFadeUndoOnce() {
+  if (!fadeModalUndoCaptured) {
+    captureUndoSnapshot('クリップフェード調整');
+    fadeModalUndoCaptured = true;
+  }
+}
+
+function refreshClipWaveformCanvasImmediate(clip, isSelected) {
+  const el = document.querySelector(`.clip-box[data-clip-id="${clip.id}"] .clip-wave-wrap`);
+  if (!el) return;
+  el.dataset.waveKey = '';
+  renderClipHighResWaveform(el, clip, isSelected);
 }
 
 // グリッド背景 SVG & 波形キャッシュ描画
@@ -2668,7 +3466,8 @@ function getClipHighResPeaks(clip, bucketCount) {
 function renderClipHighResWaveform(waveWrap, clip, isSelected) {
   const totalWidthPx = Math.max(24, Math.round(clip.durationSec * PX_PER_SEC));
   const drawH = Math.max(28, (waveWrap.parentElement ? waveWrap.parentElement.clientHeight - 16 : 54));
-  const renderKey = `${totalWidthPx}x${drawH}:${isSelected ? 1 : 0}`;
+  const fadeSig = `${(clip.fadeInSec || 0).toFixed(2)}:${(clip.fadeOutSec || 0).toFixed(2)}:${normalizeFadeCurveType(clip.fadeCurve)}`;
+  const renderKey = `${totalWidthPx}x${drawH}:${isSelected ? 1 : 0}:${fadeSig}`;
   if (waveWrap.dataset.waveKey === renderKey && waveWrap.childElementCount > 0) {
     return;
   }
@@ -2683,6 +3482,8 @@ function renderClipHighResWaveform(waveWrap, clip, isSelected) {
   const { mins, maxs, rms } = peaks;
   const midY = drawH * 0.5;
   const halfH = drawH * 0.47;
+  const dur = Math.max(0.001, clip.durationSec || 0);
+  const hasFade = (clip.fadeInSec || 0) > 0.001 || (clip.fadeOutSec || 0) > 0.001;
 
   const outerFill = isSelected ? 'rgba(168, 255, 0, 0.34)' : 'rgba(0, 240, 255, 0.30)';
   const outerStroke = isSelected ? 'rgba(190, 255, 50, 0.96)' : 'rgba(0, 245, 255, 0.95)';
@@ -2702,12 +3503,16 @@ function renderClipHighResWaveform(waveWrap, clip, isSelected) {
 
     ctx.beginPath();
     for (let lx = 0; lx < tileW; lx++) {
-      const yTop = midY - Math.max(0.5, maxs[tileX + lx] * halfH);
+      const xGlobal = tileX + lx;
+      const mult = hasFade ? getClipFadeMultiplierAtLocalTime(clip, (xGlobal / totalWidthPx) * dur) : 1;
+      const yTop = midY - Math.max(0.5, maxs[xGlobal] * halfH * mult);
       if (lx === 0) ctx.moveTo(lx, yTop);
       else ctx.lineTo(lx, yTop);
     }
     for (let lx = tileW - 1; lx >= 0; lx--) {
-      const yBot = midY - Math.min(-0.5, mins[tileX + lx] * halfH);
+      const xGlobal = tileX + lx;
+      const mult = hasFade ? getClipFadeMultiplierAtLocalTime(clip, (xGlobal / totalWidthPx) * dur) : 1;
+      const yBot = midY - Math.min(-0.5, mins[xGlobal] * halfH * mult);
       ctx.lineTo(lx, yBot);
     }
     ctx.closePath();
@@ -2719,17 +3524,48 @@ function renderClipHighResWaveform(waveWrap, clip, isSelected) {
 
     ctx.beginPath();
     for (let lx = 0; lx < tileW; lx++) {
-      const rH = Math.max(0.3, rms[tileX + lx] * halfH);
+      const xGlobal = tileX + lx;
+      const mult = hasFade ? getClipFadeMultiplierAtLocalTime(clip, (xGlobal / totalWidthPx) * dur) : 1;
+      const rH = Math.max(0.3, rms[xGlobal] * halfH * mult);
       if (lx === 0) ctx.moveTo(lx, midY - rH);
       else ctx.lineTo(lx, midY - rH);
     }
     for (let lx = tileW - 1; lx >= 0; lx--) {
-      const rH = Math.max(0.3, rms[tileX + lx] * halfH);
+      const xGlobal = tileX + lx;
+      const mult = hasFade ? getClipFadeMultiplierAtLocalTime(clip, (xGlobal / totalWidthPx) * dur) : 1;
+      const rH = Math.max(0.3, rms[xGlobal] * halfH * mult);
       ctx.lineTo(lx, midY + rH);
     }
     ctx.closePath();
     ctx.fillStyle = innerRmsFill;
     ctx.fill();
+
+    // フェードイン／フェードアウトのカーブライン描画
+    if (hasFade) {
+      ctx.strokeStyle = 'rgba(255, 230, 0, 0.92)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      let started = false;
+      for (let lx = 0; lx < tileW; lx++) {
+        const xGlobal = tileX + lx;
+        const localSec = (xGlobal / totalWidthPx) * dur;
+        const inZone = (clip.fadeInSec > 0 && localSec <= clip.fadeInSec) ||
+                       (clip.fadeOutSec > 0 && localSec >= dur - clip.fadeOutSec);
+        if (!inZone) {
+          started = false;
+          continue;
+        }
+        const g = getClipFadeMultiplierAtLocalTime(clip, localSec);
+        const yCurve = (1 - g) * (drawH - 4) + 2;
+        if (!started) {
+          ctx.moveTo(lx, yCurve);
+          started = true;
+        } else {
+          ctx.lineTo(lx, yCurve);
+        }
+      }
+      ctx.stroke();
+    }
 
     waveWrap.appendChild(canvas);
   }
@@ -2743,6 +3579,10 @@ function formatSliderDisplayValue(val, cfg) {
     return 'CENTER';
   }
   if (cfg.kind === 'percent') return `${Math.round(val * 100)}%`;
+  if (cfg.kind === 'signed_ms') {
+    const n = Math.round(val);
+    return `${n > 0 ? '+' : ''}${n}ms`;
+  }
   return `${Number(val).toFixed(cfg.decimals ?? 2)}${cfg.unit || ''}`;
 }
 
@@ -2813,7 +3653,7 @@ function attachUnifiedSliderZoom(sliderEl, cfg, onInputCallback) {
   sliderEl.addEventListener('pointercancel', hideSliderZoomPopup);
 }
 
-// トラックボタンの状態同期 (PCでも即座にDOM反映)
+// トラックボタンの状態同期
 function syncTrackButtonStates(track, refs) {
   if (!track || !refs) return;
   if (refs.monoBtn) {
@@ -2952,6 +3792,7 @@ function renderTracks(forceRebuildWaveforms = true) {
       state.recArmedTrackId = track.id;
       refreshAllTrackButtonStates();
       selectTrackForInspector(track.id, true);
+      updateInputMonitorRoutingAndGain(0.02);
       showToast(`録音対象: ${track.name}`);
     });
 
@@ -3131,7 +3972,8 @@ function renderTracks(forceRebuildWaveforms = true) {
 
       const labelEl = document.createElement('div');
       labelEl.className = 'clip-label';
-      labelEl.textContent = clip.name;
+      const fadeBadge = ((clip.fadeInSec || 0) > 0 || (clip.fadeOutSec || 0) > 0) ? ' [FADE]' : '';
+      labelEl.textContent = clip.name + fadeBadge;
 
       const waveWrap = document.createElement('div');
       waveWrap.className = 'clip-wave-wrap';
@@ -3410,7 +4252,7 @@ function renderFxParamsUI() {
   }
 }
 
-// .WING 保存 & 読込 (メモリピーク抑制)
+// .WING 保存 & 読込
 function float32ChannelToBase64Pcm16(float32Arr) {
   const pcm16 = new Int16Array(float32Arr.length);
   for (let i = 0; i < float32Arr.length; i++) {
@@ -3459,6 +4301,9 @@ async function buildProjectRecordMemorySafe(customName = null) {
         offsetSec: c.offsetSec,
         durationSec: c.durationSec,
         pitchSemitone: c.pitchSemitone || 0,
+        fadeInSec: c.fadeInSec || 0,
+        fadeOutSec: c.fadeOutSec || 0,
+        fadeCurve: normalizeFadeCurveType(c.fadeCurve),
         sampleRate,
         encoding: 'pcm16_b64',
         channelsB64
@@ -3483,12 +4328,13 @@ async function buildProjectRecordMemorySafe(customName = null) {
   }
   return {
     format: 'WING_DAW_PROJECT',
-    version: '2.0',
+    version: '2.4',
     id: state.projectId,
     name: targetName,
     bpm: state.bpm,
     bars: state.bars,
     gridDivision: state.gridDivision,
+    recLatencyOffsetMs: state.recLatencyOffsetMs,
     masterMixVolume: state.masterMixVolume,
     activePreset: state.activePreset,
     masterFx: mergeFxWithDefaults(state.masterFx),
@@ -3506,6 +4352,7 @@ async function applyProjectRecord(found) {
     bpm: found.bpm || DEFAULT_BPM,
     bars: found.bars || DEFAULT_FIVE_MIN_BARS,
     gridDivision: found.gridDivision || 4,
+    recLatencyOffsetMs: typeof found.recLatencyOffsetMs === 'number' ? found.recLatencyOffsetMs : -70,
     masterMixVolume: found.masterMixVolume ?? 0.9,
     activePreset: found.activePreset || 'FLAT',
     masterFx: mergeFxWithDefaults(found.masterFx || found.fx)
@@ -3540,7 +4387,10 @@ async function applyProjectRecord(found) {
         startSec: sc.startSec || 0,
         offsetSec: sc.offsetSec || 0,
         durationSec: sc.durationSec || (buf ? buf.duration : 1),
-        pitchSemitone: sc.pitchSemitone || 0
+        pitchSemitone: sc.pitchSemitone || 0,
+        fadeInSec: sc.fadeInSec || 0,
+        fadeOutSec: sc.fadeOutSec || 0,
+        fadeCurve: normalizeFadeCurveType(sc.fadeCurve)
       });
     }
     nextTracks.push({
@@ -3566,6 +4416,7 @@ async function applyProjectRecord(found) {
   state.mixerViewMode = 'track';
 
   ensureAudioEngine();
+  updateInputMonitorRoutingAndGain(0.02);
   syncBarsWithAllClips();
   setPlayhead(0, false);
   updateUndoButtonState();
@@ -3797,7 +4648,7 @@ async function exportSelectedTracksAsMp3() {
         if (playDur <= 0.01) return;
 
         const src = offCtx.createBufferSource();
-        src.buffer = getEffectiveBuffer(offCtx, clip.audioBuffer, track.isMono);
+        src.buffer = buildFadedAudioBuffer(offCtx, clip, track.isMono);
         src.playbackRate.value = getEffectivePlaybackRate(clip);
         src.connect(g);
         src.start(
@@ -3850,6 +4701,7 @@ function syncToolbarToggleButtons() {
     snapBtn.textContent = state.snapEnabled ? '沿い: ON' : '沿い: OFF';
     flushButtonPaint(snapBtn);
   }
+  syncMonitorButtonsUI();
 }
 
 function applyGridVisibilityImmediate() {
@@ -3880,6 +4732,7 @@ function backToTitleScreen() {
   if (isOperationLocked) return;
   clearIntroTimers();
   stopPlayback();
+  setInputMonitorEnabled(false, false);
   releaseRecordingBuffers();
   document.getElementById('intro-sequence-overlay').classList.remove('active');
   document.getElementById('popup-step-1').classList.remove('active');
@@ -3899,7 +4752,6 @@ function updateTransportButtons() {
 function bindEvents() {
   document.addEventListener('pointerdown', unlockAudioForGestureSync, { capture: true, passive: true });
 
-  // PCマウス押下時の視覚フィードバックを即座に付与
   document.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest('button');
     if (btn) btn.classList.add('is-pressed');
@@ -3990,9 +4842,118 @@ function bindEvents() {
 
   document.getElementById('btn-rec').addEventListener('click', toggleRecording);
 
+  // クリップフェード設定モーダル操作
+  document.getElementById('btn-fade').addEventListener('click', openFadeModal);
+  document.getElementById('close-modal-fade').addEventListener('click', () => {
+    document.getElementById('modal-fade').classList.remove('open');
+  });
+  document.getElementById('btn-apply-fade-done').addEventListener('click', () => {
+    document.getElementById('modal-fade').classList.remove('open');
+    showToast('フェード設定を反映しました');
+  });
+
+  const fadeInSlider = document.getElementById('fade-in-slider');
+  fadeInSlider.addEventListener('pointerdown', captureFadeUndoOnce);
+  attachUnifiedSliderZoom(
+    fadeInSlider,
+    { title: 'フェードイン時間', kind: 'number', decimals: 2, unit: 's' },
+    (v) => {
+      const info = resolveTargetClipForFade();
+      if (!info) return;
+      info.clip.fadeInSec = Math.max(0, v);
+      document.getElementById('fade-in-val').textContent = `${info.clip.fadeInSec.toFixed(2)}s`;
+      drawFadeCurvePreview(info.clip);
+      refreshClipWaveformCanvasImmediate(info.clip, true);
+      if (state.isPlaying) startPlayback(state.playheadSec);
+    }
+  );
+
+  const fadeOutSlider = document.getElementById('fade-out-slider');
+  fadeOutSlider.addEventListener('pointerdown', captureFadeUndoOnce);
+  attachUnifiedSliderZoom(
+    fadeOutSlider,
+    { title: 'フェードアウト時間', kind: 'number', decimals: 2, unit: 's' },
+    (v) => {
+      const info = resolveTargetClipForFade();
+      if (!info) return;
+      info.clip.fadeOutSec = Math.max(0, v);
+      document.getElementById('fade-out-val').textContent = `${info.clip.fadeOutSec.toFixed(2)}s`;
+      drawFadeCurvePreview(info.clip);
+      refreshClipWaveformCanvasImmediate(info.clip, true);
+      if (state.isPlaying) startPlayback(state.playheadSec);
+    }
+  );
+
+  document.querySelectorAll('#fade-curve-grid .fade-curve-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const info = resolveTargetClipForFade();
+      if (!info) return;
+      captureFadeUndoOnce();
+      info.clip.fadeCurve = normalizeFadeCurveType(btn.dataset.curve);
+      syncFadeModalUI();
+      refreshClipWaveformCanvasImmediate(info.clip, true);
+      if (state.isPlaying) startPlayback(state.playheadSec);
+    });
+  });
+
+  document.getElementById('btn-reset-fade').addEventListener('click', () => {
+    const info = resolveTargetClipForFade();
+    if (!info) return;
+    captureFadeUndoOnce();
+    info.clip.fadeInSec = 0;
+    info.clip.fadeOutSec = 0;
+    info.clip.fadeCurve = 'linear';
+    syncFadeModalUI();
+    refreshClipWaveformCanvasImmediate(info.clip, true);
+    if (state.isPlaying) startPlayback(state.playheadSec);
+    showToast('フェードを 0.00s にリセットしました');
+  });
+
+  // 返し音（モニター）ON/OFFボタン
+  document.getElementById('btn-monitor').addEventListener('click', async () => {
+    if (isOperationLocked) return;
+    await setInputMonitorEnabled(!state.inputMonitorEnabled, true);
+  });
+
+  document.getElementById('btn-modal-monitor-toggle').addEventListener('click', async () => {
+    if (isOperationLocked) return;
+    await setInputMonitorEnabled(!state.inputMonitorEnabled, true);
+  });
+
+  document.getElementById('btn-monitor-anti-fb').addEventListener('click', () => {
+    if (isOperationLocked) return;
+    state.monitorAntiFeedback = !state.monitorAntiFeedback;
+    syncMonitorButtonsUI();
+    updateInputMonitorRoutingAndGain(0.02);
+    showToast(`ハウリング抑制フィルター: ${state.monitorAntiFeedback ? 'ON' : 'OFF'}`);
+  });
+
+  const monitorVolSlider = document.getElementById('monitor-vol-slider');
+  attachUnifiedSliderZoom(
+    monitorVolSlider,
+    { title: '返し音 MONITOR VOL', kind: 'percent', minLabel: '0%', midLabel: '60%', maxLabel: '120%' },
+    (v) => {
+      state.monitorVolume = v;
+      document.getElementById('monitor-vol-val').textContent = `${Math.round(v * 100)}%`;
+      updateInputMonitorRoutingAndGain(0.02);
+    }
+  );
+
+  const recLatencySlider = document.getElementById('rec-latency-slider');
+  attachUnifiedSliderZoom(
+    recLatencySlider,
+    { title: '録音遅延補正', kind: 'signed_ms', minLabel: '-250ms', midLabel: '-50ms', maxLabel: '+150ms' },
+    (v) => {
+      const ms = Math.round(v);
+      state.recLatencyOffsetMs = ms;
+      document.getElementById('rec-latency-val').textContent = `${ms > 0 ? '+' : ''}${ms}ms`;
+    }
+  );
+
   // オーディオ入出力設定モーダル
   document.getElementById('btn-mic-setup').addEventListener('click', async () => {
     if (isOperationLocked) return;
+    syncMonitorButtonsUI();
     document.getElementById('modal-mic').classList.add('open');
     await refreshAudioDevices();
   });
@@ -4004,17 +4965,23 @@ function bindEvents() {
   document.getElementById('btn-refresh-mics').addEventListener('click', refreshAudioDevices);
 
   document.getElementById('btn-save-mic-choice').addEventListener('click', async () => {
+    const prevMicId = state.selectedMicId;
     state.selectedMicId = document.getElementById('mic-device-select').value;
     state.selectedOutputId = document.getElementById('output-device-select').value;
 
     unlockAudioForGestureSync();
     const switched = await applySelectedOutputDevice(state.selectedOutputId);
 
+    if (state.inputMonitorEnabled && prevMicId !== state.selectedMicId && !state.isRecording) {
+      teardownInputMonitorGraph(true);
+      await startInputMonitorWithStream(null);
+    }
+
     document.getElementById('modal-mic').classList.remove('open');
     if (switched) {
-      showToast('入力・出力デバイスを反映しました');
+      showToast('入出力・遅延補正設定を反映しました');
     } else {
-      showToast('入力機器を設定しました（出力は端末設定を使用）');
+      showToast('設定を反映しました（出力は端末設定を使用）');
     }
   });
 
@@ -4121,6 +5088,10 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     if (document.getElementById('daw-app').classList.contains('active') && !isOperationLocked) {
       renderTracks(true);
+    }
+    if (document.getElementById('modal-fade').classList.contains('open')) {
+      const info = resolveTargetClipForFade();
+      if (info) drawFadeCurvePreview(info.clip);
     }
   });
 }
