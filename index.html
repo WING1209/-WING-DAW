@@ -981,7 +981,7 @@ input[type="range"] {
 
 <!-- タイトル画面 -->
 <section id="title-screen" aria-label="タイトル画面">
-  <div class="fc-ver-badge">Ver2.5</div>
+  <div class="fc-ver-badge">Ver2.1</div>
   <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
   <div class="fc-frame">
     <div class="fc-wing-pill">【WING】</div>
@@ -1064,7 +1064,7 @@ input[type="range"] {
     <div class="tool-group">
       <button id="btn-export-wing" class="btn-xs active-lime" type="button" title="本体へ.WING ファイル保存">💾 保存(.WING)</button>
       <button id="btn-import-wing" class="btn-xs active-amber" type="button" title="本体から.WING ファイル読込">📂 読込(.WING)</button>
-      <input id="file-wing-input" type="file" accept=".wing,.WING,application/json" style="display:none;" />
+      <input id="file-wing-input" type="file" style="display:none;" />
       <button id="btn-export-mp3" class="primary btn-xs" type="button">🎵 MP3</button>
       <button id="btn-back-title" class="btn-xs" type="button">タイトル</button>
     </div>
@@ -4738,6 +4738,7 @@ async function importProjectFromDeviceWingFile(file) {
   try {
     await yieldToMainThread(20);
     let text = await file.text();
+    text = text.replace(/^\uFEFF/, '');
     let parsed = JSON.parse(text);
     text = null;
     if (!parsed || !Array.isArray(parsed.tracks)) {
@@ -4749,8 +4750,10 @@ async function importProjectFromDeviceWingFile(file) {
     parsed = null;
     enterDawScreen();
     showToast(`「${state.projectName}」を読み込みました`);
-  } catch (_) {
-    showToast('.WING ファイルの読み込みに失敗しました');
+  } catch (err) {
+    console.warn('.WING 読込エラー:', err);
+    const reason = err && err.message ? `（${String(err.message).slice(0, 60)}）` : '';
+    showToast(`.WING ファイルの読み込みに失敗しました${reason}`);
   } finally {
     releaseRecordingBuffers();
     setOperationLock(false);
