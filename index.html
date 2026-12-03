@@ -1193,6 +1193,12 @@ input[type="range"] {
       <div id="output-device-note" style="font-size: 10px; color: var(--text-sub); margin-top: 4px;"></div>
     </div>
 
+    <div class="param-row" style="margin:0 0 10px;">
+      <label style="min-width:86px;">🎙 入力ゲイン</label>
+      <input id="input-gain-slider" type="range" min="0" max="3" step="0.01" value="1" />
+      <span id="input-gain-val" class="param-val">100%</span>
+    </div>
+
     <div class="monitor-safety-box">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
         <span style="font-size:11px; font-weight:800; color:var(--accent-cyan);">🎧 録音トラック返し音（モニター）</span>
@@ -1212,7 +1218,12 @@ input[type="range"] {
         <span style="font-size:10px; color:var(--text-main);">ハウリング抑制フィルター（高域・超低域カット）</span>
         <button id="btn-monitor-anti-fb" class="btn-xs active-lime" type="button">ON</button>
       </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px;">
+        <span style="font-size:10px; color:var(--text-main);">低遅延モニター（エフェクトを通さず直接出力）</span>
+        <button id="btn-monitor-low-latency" class="btn-xs active-lime" type="button">ON</button>
+      </div>
       <div class="monitor-warn-text">
+        ※Bluetoothイヤホンは機器側で100ms以上の遅延が出ます。遅延を抑えるには有線イヤホンを推奨します。<br />
         ※録音波形が遅れて配置される場合は「録音遅延補正」をマイナス側（例: -50ms〜-120ms）へ調整してください。<br />
         ※ハウリング防止のため、返し音を使う際は必ずヘッドホン・イヤホンをご使用ください。
       </div>
@@ -1610,6 +1621,8 @@ const state = {
   inputMonitorEnabled: false,
   monitorVolume: 0.7,
   monitorAntiFeedback: true,
+  monitorLowLatency: true,
+  inputGain: 1.0,
   recLatencyOffsetMs: -70,
   mixerViewMode: 'track',
   masterMixVolume: 0.9,
@@ -1885,6 +1898,7 @@ let monitorSourceNode = null;
 let monitorHpFilter = null;
 let monitorLpFilter = null;
 let monitorNotchFilter = null;
+let monitorInputGainNode = null;
 let monitorGainNode = null;
 let monitorPanNode = null;
 let monitorConnectedTrackId = null;
@@ -1938,6 +1952,50 @@ async function applySelectedOutputDevice(deviceId) {
 // ==========================================
 // iOSではマイク使用中にオーディオセッションが「通話(VoiceProcessing)」化し、
 // 音質劣化・ノイズ・音量低下が起きる。Audio Session APIで明示的に切り替える。
+// 入力ゲイン（録音・モニター共通）
+const inputGainNodes = new Set();
+const INPUT_SETTINGS_KEY = 'wing_daw_input_settings_v1';
+
+(function loadInputSettings() {
+  try {
+    const raw = localStorage.getItem(INPUT_SETTINGS_KEY);
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (typeof o.inputGain === 'number') state.inputGain = Math.max(0, Math.min(3, o.inputGain));
+    if (typeof o.monitorLowLatency === 'boolean') state.monitorLowLatency = o.monitorLowLatency;
+  } catch (_) {}
+})();
+
+function saveInputSettings() {
+  try {
+    localStorage.setItem(INPUT_SETTINGS_KEY, JSON.stringify({
+      inputGain: state.inputGain,
+      monitorLowLatency: state.monitorLowLatency
+    }));
+  } catch (_) {}
+}
+
+function applyInputGainToLiveNodes(smoothTime = 0.015) {
+  if (!audioCtx) return;
+  const g = Math.max(0, Math.min(3, state.inputGain));
+  inputGainNodes.forEach((node) => {
+    try { node.gain.setTargetAtTime(g, audioCtx.currentTime, smoothTime); } catch (_) {}
+  });
+}
+
+function createInputGainNode(ctx) {
+  const node = ctx.createGain();
+  node.gain.value = Math.max(0, Math.min(3, state.inputGain));
+  inputGainNodes.add(node);
+  return node;
+}
+
+function releaseInputGainNode(node) {
+  if (!node) return;
+  inputGainNodes.delete(node);
+  try { node.disconnect(); } catch (_) {}
+}
+
 function setAudioSessionType(type) {
   try {
     if (navigator.audioSession && navigator.audioSession.type !== type) {
@@ -2045,6 +2103,7 @@ async function createPcmRecorder(ctx, stream) {
       pcmWorkletLoadedCtx = ctx;
     }
     const src = ctx.createMediaStreamSource(stream);
+    const gainNode = createInputGainNode(ctx);
     const node = new AudioWorkletNode(ctx, 'pcm-recorder', {
       numberOfInputs: 1,
       numberOfOutputs: 1,
@@ -2073,7 +2132,8 @@ async function createPcmRecorder(ctx, stream) {
       }
     };
 
-    src.connect(node);
+    src.connect(gainNode);
+    gainNode.connect(node);
     node.connect(sink);
     sink.connect(ctx.destination);
 
@@ -2085,6 +2145,7 @@ async function createPcmRecorder(ctx, stream) {
           setTimeout(resolve, 800);
         });
         try { src.disconnect(); } catch (_) {}
+        releaseInputGainNode(gainNode);
         try { node.disconnect(); } catch (_) {}
         try { sink.disconnect(); } catch (_) {}
         node.port.onmessage = null;
@@ -2146,11 +2207,36 @@ async function createRecorderForStream(stream) {
   }
   const opts = { audioBitsPerSecond: 256000 };
   if (mime) opts.mimeType = mime;
+
+  // 入力ゲインを反映するため、ゲイン通過後のストリームを録音する
+  let recStream = stream;
+  let cleanup = () => {};
   try {
-    return new MediaRecorder(stream, opts);
+    if (audioCtx && typeof audioCtx.createMediaStreamDestination === 'function') {
+      const src = audioCtx.createMediaStreamSource(stream);
+      const gainNode = createInputGainNode(audioCtx);
+      const dest = audioCtx.createMediaStreamDestination();
+      src.connect(gainNode);
+      gainNode.connect(dest);
+      recStream = dest.stream;
+      cleanup = () => {
+        try { src.disconnect(); } catch (_) {}
+        releaseInputGainNode(gainNode);
+        try { dest.disconnect(); } catch (_) {}
+      };
+    }
   } catch (_) {
-    return new MediaRecorder(stream);
+    recStream = stream;
   }
+
+  let recorder = null;
+  try {
+    recorder = new MediaRecorder(recStream, opts);
+  } catch (_) {
+    recorder = new MediaRecorder(recStream);
+  }
+  recorder.addEventListener('stop', cleanup);
+  return recorder;
 }
 
 function unlockAudioForGestureSync() {
@@ -2408,6 +2494,10 @@ function teardownInputMonitorGraph(stopStream = false) {
     try { monitorSourceNode.disconnect(); } catch (_) {}
     monitorSourceNode = null;
   }
+  if (monitorInputGainNode) {
+    releaseInputGainNode(monitorInputGainNode);
+    monitorInputGainNode = null;
+  }
   if (monitorHpFilter) {
     try { monitorHpFilter.disconnect(); } catch (_) {}
     monitorHpFilter = null;
@@ -2446,14 +2536,13 @@ function updateInputMonitorRoutingAndGain(smoothTime = 0.025) {
     return;
   }
 
-  if (monitorConnectedTrackId !== targetTrack.id) {
+  if (monitorConnectedTrackId !== getMonitorRouteKey(targetTrack.id)) {
     ensureAudioEngine();
-    const rig = trackAudioRigs.get(targetTrack.id);
-    const destNode = rig ? rig.inputNode : masterInputNode;
+    const destNode = getMonitorDestinationNode(targetTrack.id);
     try { monitorPanNode.disconnect(); } catch (_) {}
     if (destNode) {
       monitorPanNode.connect(destNode);
-      monitorConnectedTrackId = targetTrack.id;
+      monitorConnectedTrackId = getMonitorRouteKey(targetTrack.id);
     }
   }
 
@@ -2479,6 +2568,17 @@ function updateInputMonitorRoutingAndGain(smoothTime = 0.025) {
   monitorPanNode.pan.setTargetAtTime(Math.max(-1, Math.min(1, targetTrack.pan || 0)), now, smoothTime);
 }
 
+// モニターの接続先キー／接続先ノード（低遅延モードではFXチェーンを通さない）
+function getMonitorRouteKey(trackId) {
+  return state.monitorLowLatency ? 'direct' : trackId;
+}
+
+function getMonitorDestinationNode(trackId) {
+  if (state.monitorLowLatency && audioCtx) return audioCtx.destination;
+  const rig = trackAudioRigs.get(trackId);
+  return rig ? rig.inputNode : masterInputNode;
+}
+
 async function startInputMonitorWithStream(existingStream = null) {
   await resumeAudioContextAsync();
   ensureAudioEngine();
@@ -2496,10 +2596,10 @@ async function startInputMonitorWithStream(existingStream = null) {
       monitorStream = await acquireMicStream();
     }
 
-    const rig = trackAudioRigs.get(targetTrack.id);
-    const destNode = rig ? rig.inputNode : masterInputNode;
+    const destNode = getMonitorDestinationNode(targetTrack.id);
 
     monitorSourceNode = audioCtx.createMediaStreamSource(monitorStream);
+    monitorInputGainNode = createInputGainNode(audioCtx);
 
     monitorHpFilter = audioCtx.createBiquadFilter();
     monitorHpFilter.type = 'highpass';
@@ -2521,13 +2621,14 @@ async function startInputMonitorWithStream(existingStream = null) {
     monitorPanNode = audioCtx.createStereoPanner();
     monitorPanNode.pan.value = Math.max(-1, Math.min(1, targetTrack.pan || 0));
 
-    monitorSourceNode.connect(monitorHpFilter);
+    monitorSourceNode.connect(monitorInputGainNode);
+    monitorInputGainNode.connect(monitorHpFilter);
     monitorHpFilter.connect(monitorNotchFilter);
     monitorNotchFilter.connect(monitorLpFilter);
     monitorLpFilter.connect(monitorGainNode);
     monitorGainNode.connect(monitorPanNode);
     monitorPanNode.connect(destNode);
-    monitorConnectedTrackId = targetTrack.id;
+    monitorConnectedTrackId = getMonitorRouteKey(targetTrack.id);
 
     updateInputMonitorRoutingAndGain(0.02);
     return true;
@@ -2579,6 +2680,15 @@ function syncMonitorButtonsUI() {
     antiFbBtn.textContent = state.monitorAntiFeedback ? 'ON' : 'OFF';
     setBtnState(antiFbBtn, 'active-lime', state.monitorAntiFeedback);
   }
+  const llBtn = document.getElementById('btn-monitor-low-latency');
+  if (llBtn) {
+    llBtn.textContent = state.monitorLowLatency ? 'ON' : 'OFF';
+    setBtnState(llBtn, 'active-lime', state.monitorLowLatency);
+  }
+  const gainSlider = document.getElementById('input-gain-slider');
+  const gainVal = document.getElementById('input-gain-val');
+  if (gainSlider) gainSlider.value = state.inputGain;
+  if (gainVal) gainVal.textContent = `${Math.round(state.inputGain * 100)}%`;
   const monSlider = document.getElementById('monitor-vol-slider');
   const monVal = document.getElementById('monitor-vol-val');
   if (monSlider) monSlider.value = state.monitorVolume;
@@ -4927,6 +5037,27 @@ function bindEvents() {
     updateInputMonitorRoutingAndGain(0.02);
     showToast(`ハウリング抑制フィルター: ${state.monitorAntiFeedback ? 'ON' : 'OFF'}`);
   });
+
+  document.getElementById('btn-monitor-low-latency').addEventListener('click', () => {
+    if (isOperationLocked) return;
+    state.monitorLowLatency = !state.monitorLowLatency;
+    saveInputSettings();
+    syncMonitorButtonsUI();
+    updateInputMonitorRoutingAndGain(0.02);
+    showToast(`低遅延モニター: ${state.monitorLowLatency ? 'ON（FXなし）' : 'OFF（トラックFXあり）'}`);
+  });
+
+  const inputGainSlider = document.getElementById('input-gain-slider');
+  attachUnifiedSliderZoom(
+    inputGainSlider,
+    { title: '入力ゲイン INPUT GAIN', kind: 'percent', minLabel: '0%', midLabel: '150%', maxLabel: '300%' },
+    (v) => {
+      state.inputGain = v;
+      document.getElementById('input-gain-val').textContent = `${Math.round(v * 100)}%`;
+      applyInputGainToLiveNodes(0.015);
+      saveInputSettings();
+    }
+  );
 
   const monitorVolSlider = document.getElementById('monitor-vol-slider');
   attachUnifiedSliderZoom(
