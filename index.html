@@ -981,7 +981,7 @@ input[type="range"] {
 
 <!-- タイトル画面 -->
 <section id="title-screen" aria-label="タイトル画面">
-  <div class="fc-ver-badge">Ver2.1</div>
+  <div class="fc-ver-badge">Ver2.4</div>
   <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
   <div class="fc-frame">
     <div class="fc-wing-pill">【WING】</div>
@@ -2195,6 +2195,8 @@ class PcmRecorderProcessor extends AudioWorkletProcessor {
     this.r = new Float32Array(this.size);
     this.pos = 0;
     this.stereo = false;
+    this.eL = 0;
+    this.eR = 0;
     this.active = true;
     this.port.onmessage = (e) => {
       if (e.data === 'flush') {
@@ -2208,9 +2210,11 @@ class PcmRecorderProcessor extends AudioWorkletProcessor {
     if (this.pos <= 0) return;
     const l = this.l.slice(0, this.pos);
     const r = this.r.slice(0, this.pos);
-    this.port.postMessage({ l: l, r: r, stereo: this.stereo }, [l.buffer, r.buffer]);
+    this.port.postMessage({ l: l, r: r, stereo: this.stereo, eL: this.eL, eR: this.eR }, [l.buffer, r.buffer]);
     this.pos = 0;
     this.stereo = false;
+    this.eL = 0;
+    this.eR = 0;
   }
   process(inputs) {
     if (!this.active) return false;
@@ -2221,8 +2225,11 @@ class PcmRecorderProcessor extends AudioWorkletProcessor {
     if (c1) this.stereo = true;
     for (let i = 0; i < frames; i++) {
       const a = c0 ? c0[i] : 0;
+      const b = c1 ? c1[i] : a;
+      this.eL += a * a;
+      this.eR += b * b;
       this.l[this.pos] = a;
-      this.r[this.pos] = c1 ? c1[i] : a;
+      this.r[this.pos] = b;
       this.pos++;
       if (this.pos >= this.size) this.flush();
     }
@@ -2255,6 +2262,8 @@ async function createPcmRecorder(ctx, stream) {
     const chunksR = [];
     let total = 0;
     let anyStereo = false;
+    let sumEL = 0;
+    let sumER = 0;
     let doneResolver = null;
 
     node.port.onmessage = (e) => {
@@ -2268,6 +2277,8 @@ async function createPcmRecorder(ctx, stream) {
         chunksR.push(d.r);
         total += d.l.length;
         if (d.stereo) anyStereo = true;
+        sumEL += d.eL || 0;
+        sumER += d.eR || 0;
       }
     };
 
@@ -2289,13 +2300,20 @@ async function createPcmRecorder(ctx, stream) {
         try { sink.disconnect(); } catch (_) {}
         node.port.onmessage = null;
         if (total <= 0) return null;
-        const chCount = anyStereo ? 2 : 1;
+        // 片側だけ有音（イヤホンマイク等）の場合は、有音側のモノラルとして保存
+        let useChunks = chunksL;
+        let stereoOut = anyStereo;
+        if (anyStereo) {
+          if (sumER < sumEL * 0.0005) { stereoOut = false; useChunks = chunksL; }
+          else if (sumEL < sumER * 0.0005) { stereoOut = false; useChunks = chunksR; }
+        }
+        const chCount = stereoOut ? 2 : 1;
         const buf = ctx.createBuffer(chCount, total, ctx.sampleRate);
         const dl = buf.getChannelData(0);
         const dr = chCount === 2 ? buf.getChannelData(1) : null;
         let off = 0;
         for (let i = 0; i < chunksL.length; i++) {
-          dl.set(chunksL[i], off);
+          dl.set(useChunks[i], off);
           if (dr) dr.set(chunksR[i], off);
           off += chunksL[i].length;
         }
@@ -2354,6 +2372,9 @@ async function createRecorderForStream(stream) {
     if (audioCtx && typeof audioCtx.createMediaStreamDestination === 'function') {
       const src = audioCtx.createMediaStreamSource(stream);
       const gainNode = createInputGainNode(audioCtx);
+      gainNode.channelCount = 1;
+      gainNode.channelCountMode = 'explicit';
+      gainNode.channelInterpretation = 'speakers';
       const dest = audioCtx.createMediaStreamDestination();
       src.connect(gainNode);
       gainNode.connect(dest);
@@ -2739,6 +2760,10 @@ async function startInputMonitorWithStream(existingStream = null) {
 
     monitorSourceNode = audioCtx.createMediaStreamSource(monitorStream);
     monitorInputGainNode = createInputGainNode(audioCtx);
+    // マイク入力が「左だけ有音の2ch」でも両耳から聞こえるよう、モノラルへ統合
+    monitorInputGainNode.channelCount = 1;
+    monitorInputGainNode.channelCountMode = 'explicit';
+    monitorInputGainNode.channelInterpretation = 'speakers';
 
     monitorHpFilter = audioCtx.createBiquadFilter();
     monitorHpFilter.type = 'highpass';
