@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>【WING】 Digital Audio Workstation Ver2.5</title>
+<title>【WING】 Digital Audio Workstation Ver2.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -1195,8 +1195,22 @@ input[type="range"] {
 
     <div class="param-row" style="margin:0 0 10px;">
       <label style="min-width:86px;">🎙 入力ゲイン</label>
-      <input id="input-gain-slider" type="range" min="0" max="3" step="0.01" value="1" />
+      <input id="input-gain-slider" type="range" min="0" max="10" step="0.05" value="1" />
       <span id="input-gain-val" class="param-val">100%</span>
+    </div>
+
+    <div class="param-row" style="margin:0 0 4px;">
+      <label style="min-width:86px;">📶 入力レベル</label>
+      <div style="flex:1; height:10px; background:rgba(255,255,255,0.14); border-radius:5px; overflow:hidden;">
+        <div id="input-level-bar" style="height:100%; width:0%; background:#7fe36a;"></div>
+      </div>
+      <button id="btn-level-test" class="btn-xs" type="button">テスト</button>
+    </div>
+    <div id="input-level-note" style="font-size:10px; color:var(--text-sub); margin:0 0 8px;">「テスト」を押して話すと、マイクの入力レベルが表示されます（緑〜黄色の範囲が目安）。</div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin:0 0 10px;">
+      <span style="font-size:10px; color:var(--text-main);">マイク自動ゲイン（小さい音を自動で持ち上げる）</span>
+      <button id="btn-mic-agc" class="btn-xs" type="button">OFF</button>
     </div>
 
     <div class="monitor-safety-box">
@@ -1622,6 +1636,7 @@ const state = {
   monitorVolume: 0.7,
   monitorAntiFeedback: true,
   monitorLowLatency: true,
+  micAutoGain: false,
   inputGain: 1.0,
   recLatencyOffsetMs: -70,
   mixerViewMode: 'track',
@@ -1961,8 +1976,9 @@ const INPUT_SETTINGS_KEY = 'wing_daw_input_settings_v1';
     const raw = localStorage.getItem(INPUT_SETTINGS_KEY);
     if (!raw) return;
     const o = JSON.parse(raw);
-    if (typeof o.inputGain === 'number') state.inputGain = Math.max(0, Math.min(3, o.inputGain));
+    if (typeof o.inputGain === 'number') state.inputGain = Math.max(0, Math.min(10, o.inputGain));
     if (typeof o.monitorLowLatency === 'boolean') state.monitorLowLatency = o.monitorLowLatency;
+    if (typeof o.micAutoGain === 'boolean') state.micAutoGain = o.micAutoGain;
   } catch (_) {}
 })();
 
@@ -1970,14 +1986,15 @@ function saveInputSettings() {
   try {
     localStorage.setItem(INPUT_SETTINGS_KEY, JSON.stringify({
       inputGain: state.inputGain,
-      monitorLowLatency: state.monitorLowLatency
+      monitorLowLatency: state.monitorLowLatency,
+      micAutoGain: state.micAutoGain
     }));
   } catch (_) {}
 }
 
 function applyInputGainToLiveNodes(smoothTime = 0.015) {
   if (!audioCtx) return;
-  const g = Math.max(0, Math.min(3, state.inputGain));
+  const g = Math.max(0, Math.min(10, state.inputGain));
   inputGainNodes.forEach((node) => {
     try { node.gain.setTargetAtTime(g, audioCtx.currentTime, smoothTime); } catch (_) {}
   });
@@ -1985,7 +2002,7 @@ function applyInputGainToLiveNodes(smoothTime = 0.015) {
 
 function createInputGainNode(ctx) {
   const node = ctx.createGain();
-  node.gain.value = Math.max(0, Math.min(3, state.inputGain));
+  node.gain.value = Math.max(0, Math.min(10, state.inputGain));
   inputGainNodes.add(node);
   return node;
 }
@@ -1994,6 +2011,87 @@ function releaseInputGainNode(node) {
   if (!node) return;
   inputGainNodes.delete(node);
   try { node.disconnect(); } catch (_) {}
+}
+
+// ---- 入力レベルメーター（テスト） ----
+let levelMeter = null;
+
+function updateLevelMeterUI(peak) {
+  const bar = document.getElementById('input-level-bar');
+  if (!bar) return;
+  const db = peak > 0.00001 ? 20 * Math.log10(peak) : -100;
+  const ratio = Math.max(0, Math.min(1, (db + 60) / 60));
+  bar.style.width = `${Math.round(ratio * 100)}%`;
+  bar.style.background = peak >= 0.95 ? '#ff4d6d' : (peak >= 0.6 ? '#ffc247' : '#7fe36a');
+  const note = document.getElementById('input-level-note');
+  if (note && levelMeter) {
+    note.textContent = peak >= 0.95
+      ? '⚠ 音が大きすぎます（割れています）。入力ゲインを下げてください。'
+      : (db < -40 ? '音が小さすぎます。入力ゲインを上げるか、マイクに近づいてください。'
+        : `入力レベル: ${Math.round(db)} dB（緑〜黄色が適正）`);
+  }
+}
+
+function stopLevelMeter() {
+  if (!levelMeter) return;
+  const m = levelMeter;
+  levelMeter = null;
+  try { cancelAnimationFrame(m.raf); } catch (_) {}
+  try { m.src.disconnect(); } catch (_) {}
+  releaseInputGainNode(m.gain);
+  try { m.an.disconnect(); } catch (_) {}
+  try { m.sink.disconnect(); } catch (_) {}
+  if (m.own) {
+    try { m.stream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
+  }
+  restorePlaybackAudioSession();
+  const btn = document.getElementById('btn-level-test');
+  if (btn) btn.textContent = 'テスト';
+  const bar = document.getElementById('input-level-bar');
+  if (bar) bar.style.width = '0%';
+  const note = document.getElementById('input-level-note');
+  if (note) note.textContent = '「テスト」を押して話すと、マイクの入力レベルが表示されます（緑〜黄色の範囲が目安）。';
+}
+
+async function startLevelMeter() {
+  if (levelMeter || state.isRecording) return;
+  await resumeAudioContextAsync();
+  if (!audioCtx) return;
+  const useMonitor = monitorStream && monitorStream.active;
+  const stream = useMonitor ? monitorStream : await acquireMicStream();
+  await resumeAudioContextAsync();
+
+  const src = audioCtx.createMediaStreamSource(stream);
+  const gain = createInputGainNode(audioCtx);
+  const an = audioCtx.createAnalyser();
+  an.fftSize = 1024;
+  const sink = audioCtx.createGain();
+  sink.gain.value = 0;
+  src.connect(gain);
+  gain.connect(an);
+  an.connect(sink);
+  sink.connect(audioCtx.destination);
+
+  const data = new Float32Array(an.fftSize);
+  const stopAt = performance.now() + 60000;
+  const m = { stream, own: !useMonitor, src, gain, an, sink, raf: 0 };
+  levelMeter = m;
+  const btn = document.getElementById('btn-level-test');
+  if (btn) btn.textContent = '停止';
+
+  const tick = () => {
+    if (levelMeter !== m) return;
+    an.getFloatTimeDomainData(data);
+    let peak = 0;
+    for (let i = 0; i < data.length; i++) {
+      const v = Math.abs(data[i]);
+      if (v > peak) peak = v;
+    }
+    updateLevelMeterUI(peak);
+    if (performance.now() > stopAt) { stopLevelMeter(); return; }
+    m.raf = requestAnimationFrame(tick);
+  };
+  m.raf = requestAnimationFrame(tick);
 }
 
 function setAudioSessionType(type) {
@@ -2015,7 +2113,7 @@ async function acquireMicStream() {
   const baseAudio = {
     echoCancellation: false,
     noiseSuppression: false,
-    autoGainControl: false
+    autoGainControl: Boolean(state.micAutoGain)
   };
   const withDevice = state.selectedMicId
     ? Object.assign({ deviceId: { exact: state.selectedMicId } }, baseAudio)
@@ -2038,7 +2136,7 @@ async function acquireMicStream() {
     const track = stream.getAudioTracks()[0];
     if (track) {
       const st = track.getSettings ? track.getSettings() : {};
-      if (st.echoCancellation || st.noiseSuppression || st.autoGainControl) {
+      if (st.echoCancellation || st.noiseSuppression || (st.autoGainControl && !state.micAutoGain)) {
         await track.applyConstraints(baseAudio);
       }
     }
@@ -2641,6 +2739,7 @@ async function startInputMonitorWithStream(existingStream = null) {
 
 async function setInputMonitorEnabled(enabled, showWarningToast = true) {
   const nextState = Boolean(enabled);
+  stopLevelMeter();
   if (!nextState) {
     state.inputMonitorEnabled = false;
     teardownInputMonitorGraph(!state.isRecording);
@@ -2684,6 +2783,11 @@ function syncMonitorButtonsUI() {
   if (llBtn) {
     llBtn.textContent = state.monitorLowLatency ? 'ON' : 'OFF';
     setBtnState(llBtn, 'active-lime', state.monitorLowLatency);
+  }
+  const agcBtn = document.getElementById('btn-mic-agc');
+  if (agcBtn) {
+    agcBtn.textContent = state.micAutoGain ? 'ON' : 'OFF';
+    setBtnState(agcBtn, 'active-lime', state.micAutoGain);
   }
   const gainSlider = document.getElementById('input-gain-slider');
   const gainVal = document.getElementById('input-gain-val');
@@ -2942,6 +3046,7 @@ async function toggleRecording() {
   state.recArmedTrackId = targetTrack.id;
 
   try {
+    stopLevelMeter();
     releaseRecordingBuffers();
     await resumeAudioContextAsync();
     ensureAudioEngine();
@@ -5047,10 +5152,32 @@ function bindEvents() {
     showToast(`低遅延モニター: ${state.monitorLowLatency ? 'ON（FXなし）' : 'OFF（トラックFXあり）'}`);
   });
 
+  document.getElementById('btn-level-test').addEventListener('click', async () => {
+    if (levelMeter) { stopLevelMeter(); return; }
+    try {
+      await startLevelMeter();
+    } catch (_) {
+      stopLevelMeter();
+      showToast('マイク入力を取得できませんでした');
+    }
+  });
+
+  document.getElementById('btn-mic-agc').addEventListener('click', async () => {
+    state.micAutoGain = !state.micAutoGain;
+    saveInputSettings();
+    syncMonitorButtonsUI();
+    // 使用中のマイクにも即時反映（対応していれば）
+    const liveStreams = [monitorStream, levelMeter && levelMeter.stream].filter((x) => x && x.active);
+    for (const st of liveStreams) {
+      try { await st.getAudioTracks()[0].applyConstraints({ autoGainControl: state.micAutoGain }); } catch (_) {}
+    }
+    showToast(`マイク自動ゲイン: ${state.micAutoGain ? 'ON' : 'OFF'}（反映されない場合は録音・モニターを開始し直してください）`);
+  });
+
   const inputGainSlider = document.getElementById('input-gain-slider');
   attachUnifiedSliderZoom(
     inputGainSlider,
-    { title: '入力ゲイン INPUT GAIN', kind: 'percent', minLabel: '0%', midLabel: '150%', maxLabel: '300%' },
+    { title: '入力ゲイン INPUT GAIN', kind: 'percent', minLabel: '0%', midLabel: '500%', maxLabel: '1000%' },
     (v) => {
       state.inputGain = v;
       document.getElementById('input-gain-val').textContent = `${Math.round(v * 100)}%`;
@@ -5090,12 +5217,14 @@ function bindEvents() {
   });
 
   document.getElementById('close-modal-mic').addEventListener('click', () => {
+    stopLevelMeter();
     document.getElementById('modal-mic').classList.remove('open');
   });
 
   document.getElementById('btn-refresh-mics').addEventListener('click', refreshAudioDevices);
 
   document.getElementById('btn-save-mic-choice').addEventListener('click', async () => {
+    stopLevelMeter();
     const prevMicId = state.selectedMicId;
     state.selectedMicId = document.getElementById('mic-device-select').value;
     state.selectedOutputId = document.getElementById('output-device-select').value;
