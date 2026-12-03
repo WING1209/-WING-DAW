@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>【WING】 Digital Audio Workstation Ver3.0</title>
+<title>【WING】 Digital Audio Workstation Ver2.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -981,7 +981,7 @@ input[type="range"] {
 
 <!-- タイトル画面 -->
 <section id="title-screen" aria-label="タイトル画面">
-  <div class="fc-ver-badge">Ver2.4</div>
+  <div class="fc-ver-badge">Ver2.5</div>
   <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
   <div class="fc-frame">
     <div class="fc-wing-pill">【WING】</div>
@@ -1208,6 +1208,12 @@ input[type="range"] {
     </div>
     <div id="input-level-note" style="font-size:10px; color:var(--text-sub); margin:0 0 8px;">「テスト」を押して話すと、マイクの入力レベルが表示されます（緑〜黄色の範囲が目安）。</div>
 
+    <div id="input-diag" style="font-size:9px; line-height:1.5; color:var(--text-sub); white-space:pre-wrap; word-break:break-all; margin:0 0 8px;"></div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin:0 0 6px;">
+      <span style="font-size:10px; color:var(--text-main);">iOSオーディオセッション制御（音が出ない場合はOFFで試す）</span>
+      <button id="btn-audio-session" class="btn-xs active-lime" type="button">ON</button>
+    </div>
     <div style="display:flex; align-items:center; justify-content:space-between; margin:0 0 10px;">
       <span style="font-size:10px; color:var(--text-main);">マイク自動ゲイン（小さい音を自動で持ち上げる）</span>
       <button id="btn-mic-agc" class="btn-xs" type="button">OFF</button>
@@ -1637,6 +1643,7 @@ const state = {
   monitorAntiFeedback: true,
   monitorLowLatency: true,
   micAutoGain: false,
+  useAudioSession: true,
   inputGain: 1.0,
   recLatencyOffsetMs: -70,
   mixerViewMode: 'track',
@@ -1979,6 +1986,7 @@ const INPUT_SETTINGS_KEY = 'wing_daw_input_settings_v1';
     if (typeof o.inputGain === 'number') state.inputGain = Math.max(0, Math.min(10, o.inputGain));
     if (typeof o.monitorLowLatency === 'boolean') state.monitorLowLatency = o.monitorLowLatency;
     if (typeof o.micAutoGain === 'boolean') state.micAutoGain = o.micAutoGain;
+    if (typeof o.useAudioSession === 'boolean') state.useAudioSession = o.useAudioSession;
   } catch (_) {}
 })();
 
@@ -1987,7 +1995,8 @@ function saveInputSettings() {
     localStorage.setItem(INPUT_SETTINGS_KEY, JSON.stringify({
       inputGain: state.inputGain,
       monitorLowLatency: state.monitorLowLatency,
-      micAutoGain: state.micAutoGain
+      micAutoGain: state.micAutoGain,
+      useAudioSession: state.useAudioSession
     }));
   } catch (_) {}
 }
@@ -2040,6 +2049,7 @@ function stopLevelMeter() {
   try { m.src.disconnect(); } catch (_) {}
   releaseInputGainNode(m.gain);
   try { m.an.disconnect(); } catch (_) {}
+  try { m.anRaw.disconnect(); } catch (_) {}
   try { m.sink.disconnect(); } catch (_) {}
   if (m.own) {
     try { m.stream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
@@ -2049,6 +2059,8 @@ function stopLevelMeter() {
   if (btn) btn.textContent = 'テスト';
   const bar = document.getElementById('input-level-bar');
   if (bar) bar.style.width = '0%';
+  const diagEl = document.getElementById('input-diag');
+  if (diagEl) diagEl.textContent = '';
   const note = document.getElementById('input-level-note');
   if (note) note.textContent = '「テスト」を押して話すと、マイクの入力レベルが表示されます（緑〜黄色の範囲が目安）。';
 }
@@ -2065,16 +2077,22 @@ async function startLevelMeter() {
   const gain = createInputGainNode(audioCtx);
   const an = audioCtx.createAnalyser();
   an.fftSize = 1024;
+  const anRaw = audioCtx.createAnalyser();
+  anRaw.fftSize = 1024;
   const sink = audioCtx.createGain();
   sink.gain.value = 0;
   src.connect(gain);
   gain.connect(an);
   an.connect(sink);
+  src.connect(anRaw);
+  anRaw.connect(sink);
   sink.connect(audioCtx.destination);
 
   const data = new Float32Array(an.fftSize);
+  const dataRaw = new Float32Array(anRaw.fftSize);
+  let lastDiag = 0;
   const stopAt = performance.now() + 60000;
-  const m = { stream, own: !useMonitor, src, gain, an, sink, raf: 0 };
+  const m = { stream, own: !useMonitor, src, gain, an, anRaw, sink, raf: 0 };
   levelMeter = m;
   const btn = document.getElementById('btn-level-test');
   if (btn) btn.textContent = '停止';
@@ -2088,6 +2106,28 @@ async function startLevelMeter() {
       if (v > peak) peak = v;
     }
     updateLevelMeterUI(peak);
+    const nowMs = performance.now();
+    if (nowMs - lastDiag > 300) {
+      lastDiag = nowMs;
+      anRaw.getFloatTimeDomainData(dataRaw);
+      let rawPeak = 0;
+      for (let i = 0; i < dataRaw.length; i++) {
+        const v = Math.abs(dataRaw[i]);
+        if (v > rawPeak) rawPeak = v;
+      }
+      const toDb = (v) => (v > 0.0000001 ? Math.round(20 * Math.log10(v)) : -999);
+      const tr = stream.getAudioTracks()[0];
+      const st = tr && tr.getSettings ? tr.getSettings() : {};
+      const diag = document.getElementById('input-diag');
+      if (diag) {
+        diag.textContent =
+          `診断: 素の入力 ${toDb(rawPeak)}dB → ゲイン後 ${toDb(peak)}dB（ゲイン ${state.inputGain.toFixed(2)}倍）\n` +
+          `ctx=${audioCtx.state} ${audioCtx.sampleRate}Hz / mic=${st.sampleRate || '?'}Hz ch=${st.channelCount || '?'} ` +
+          `AEC=${st.echoCancellation} NS=${st.noiseSuppression} AGC=${st.autoGainControl} / ` +
+          `muted=${tr ? tr.muted : '?'} session=${(navigator.audioSession && navigator.audioSession.type) || '非対応'}\n` +
+          `デバイス: ${(tr && tr.label) || '不明'}`;
+      }
+    }
     if (performance.now() > stopAt) { stopLevelMeter(); return; }
     m.raf = requestAnimationFrame(tick);
   };
@@ -2095,6 +2135,7 @@ async function startLevelMeter() {
 }
 
 function setAudioSessionType(type) {
+  if (!state.useAudioSession) return;
   try {
     if (navigator.audioSession && navigator.audioSession.type !== type) {
       navigator.audioSession.type = type;
@@ -2783,6 +2824,11 @@ function syncMonitorButtonsUI() {
   if (llBtn) {
     llBtn.textContent = state.monitorLowLatency ? 'ON' : 'OFF';
     setBtnState(llBtn, 'active-lime', state.monitorLowLatency);
+  }
+  const sessBtn = document.getElementById('btn-audio-session');
+  if (sessBtn) {
+    sessBtn.textContent = state.useAudioSession ? 'ON' : 'OFF';
+    setBtnState(sessBtn, 'active-lime', state.useAudioSession);
   }
   const agcBtn = document.getElementById('btn-mic-agc');
   if (agcBtn) {
@@ -5160,6 +5206,13 @@ function bindEvents() {
       stopLevelMeter();
       showToast('マイク入力を取得できませんでした');
     }
+  });
+
+  document.getElementById('btn-audio-session').addEventListener('click', () => {
+    state.useAudioSession = !state.useAudioSession;
+    saveInputSettings();
+    syncMonitorButtonsUI();
+    showToast(`iOSオーディオセッション制御: ${state.useAudioSession ? 'ON' : 'OFF'}（テスト・モニター・録音を開始し直すと反映）`);
   });
 
   document.getElementById('btn-mic-agc').addEventListener('click', async () => {
