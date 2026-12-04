@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>【WING】 Digital Audio Workstation Ver2.4</title>
+<title>【WING】 Digital Audio Workstation Ver2.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -981,7 +981,7 @@ input[type="range"] {
 
 <!-- タイトル画面 -->
 <section id="title-screen" aria-label="タイトル画面">
-  <div class="fc-ver-badge">Ver2.4</div>
+  <div class="fc-ver-badge">Ver2.5</div>
   <div class="fc-decor-stars">★ 8-BIT POP STUDIO ★</div>
   <div class="fc-frame">
     <div class="fc-wing-pill">【WING】</div>
@@ -1323,6 +1323,9 @@ const WAVE_TILE_MAX_W = 2048;
 
 let isOperationLocked = false;
 let isFinalizingRecording = false;
+let isStartingRecording = false;          // 録音開始処理中（二重タップ防止）
+let recFinalizeWatchdog = null;           // 録音取り込みが固まった時の強制復帰タイマー
+const abandonedRecorders = new WeakSet(); // 強制復帰した録音（遅れて終わっても取り込まない）
 let pendingStopAfterRecordingFinalize = false;
 let introTimers = [];
 let lameScriptPromise = null;
@@ -2148,6 +2151,39 @@ function restorePlaybackAudioSession() {
   if (!micLive && !state.isRecording) setAudioSessionType('playback');
 }
 
+// 応答が返らなくなっても無限に待たない（遅れて取得できたマイクは閉じる）
+function gumWithTimeout(constraints, ms = 25000) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('getUserMedia timeout'));
+    }, ms);
+    navigator.mediaDevices.getUserMedia(constraints).then((s) => {
+      clearTimeout(timer);
+      if (settled) {
+        try { s.getTracks().forEach((t) => t.stop()); } catch (_) {}
+        return;
+      }
+      settled = true;
+      resolve(s);
+    }, (e) => {
+      clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      reject(e);
+    });
+  });
+}
+
+function promiseTimeout(p, ms, message) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message || 'timeout')), ms);
+    Promise.resolve(p).then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+  });
+}
+
 // ボイスレコーダー相当：エコーキャンセル/ノイズ抑制/AGCをすべてOFFでマイク取得
 async function acquireMicStream() {
   setAudioSessionType('play-and-record');
@@ -2162,11 +2198,11 @@ async function acquireMicStream() {
 
   let stream = null;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: withDevice });
+    stream = await gumWithTimeout({ audio: withDevice });
   } catch (err) {
     // 保存済みデバイスIDが無効になっている場合は既定デバイスで再試行
     if (state.selectedMicId && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: baseAudio });
+      stream = await gumWithTimeout({ audio: baseAudio });
     } else {
       throw err;
     }
@@ -2245,7 +2281,7 @@ async function createPcmRecorder(ctx, stream) {
   try {
     if (pcmWorkletLoadedCtx !== ctx) {
       const url = URL.createObjectURL(new Blob([PCM_RECORDER_WORKLET_SRC], { type: 'application/javascript' }));
-      try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+      try { await promiseTimeout(ctx.audioWorklet.addModule(url), 6000, 'addModule timeout'); } finally { setTimeout(() => URL.revokeObjectURL(url), 10000); }
       pcmWorkletLoadedCtx = ctx;
     }
     const src = ctx.createMediaStreamSource(stream);
@@ -2343,7 +2379,10 @@ async function createRecorderForStream(stream) {
       stop() {
         if (rec.state === 'inactive') return;
         rec.state = 'inactive';
-        pcm.finish().then((buf) => {
+        pcm.finish().catch((err) => {
+          console.warn('PCM録音の終了処理に失敗:', err);
+          return null;
+        }).then((buf) => {
           rec.pcmBuffer = buf;
           if (rec.onstop) rec.onstop();
         });
@@ -2404,6 +2443,7 @@ function unlockAudioForGestureSync() {
   if (!AudioContextClass) return null;
   if (!audioCtx || audioCtx.state === 'closed') {
     audioCtx = new AudioContextClass({ latencyHint: 'interactive' });
+    audioCtx.onstatechange = handleAudioCtxStateChange;
     restorePlaybackAudioSession();
     if (state.selectedOutputId) {
       applySelectedOutputDevice(state.selectedOutputId);
@@ -2419,10 +2459,42 @@ async function resumeAudioContextAsync() {
   unlockAudioForGestureSync();
   if (!audioCtx) return null;
   if (audioCtx.state !== 'running') {
-    try { await audioCtx.resume(); } catch (_) {}
+    // iOSでは resume() の応答が返らないことがあるため、待ちすぎない
+    try {
+      await Promise.race([
+        audioCtx.resume(),
+        new Promise((resolve) => setTimeout(resolve, 1500))
+      ]);
+    } catch (_) {}
   }
   return audioCtx;
 }
+
+// 中断（電話・Siri・他アプリなど）から自動で復帰を試みる
+function handleAudioCtxStateChange() {
+  if (!audioCtx) return;
+  if (audioCtx.state === 'interrupted' || audioCtx.state === 'suspended') {
+    setTimeout(() => {
+      if (audioCtx && audioCtx.state !== 'running' && audioCtx.state !== 'closed') {
+        try { audioCtx.resume(); } catch (_) {}
+      }
+    }, 300);
+    // 録音中に3秒以上復帰できなければ、そこまでの録音を取り込んで終了する
+    if (state.isRecording) {
+      setTimeout(() => {
+        if (state.isRecording && audioCtx && audioCtx.state !== 'running' && audioCtx.state !== 'closed') {
+          showToast('音声が中断されたため、録音を終了しました');
+          finalizeRecordingAndApply(false);
+        }
+      }, 3000);
+    }
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && audioCtx && audioCtx.state !== 'running' && audioCtx.state !== 'closed') {
+    try { audioCtx.resume(); } catch (_) {}
+  }
+});
 
 function buildEffectChain(ctx, destinationNode) {
   const inputNode = ctx.createGain();
@@ -3096,12 +3168,35 @@ function finalizeRecordingAndApply(resetPlayheadToZeroAfter = false) {
   updateTransportButtons();
   setOperationLock(true, '録音データを反映中...', 'トラックへ取り込んでいます。');
 
-  try {
-    mediaRecorder.stop();
-  } catch (_) {
+  // 万一取り込みが終わらなくても、一定時間で必ず操作できる状態に戻す
+  clearTimeout(recFinalizeWatchdog);
+  const watchedRecorder = mediaRecorder;
+  recFinalizeWatchdog = setTimeout(() => {
+    if (!isFinalizingRecording) return;
+    console.warn('録音の取り込みがタイムアウトしました');
+    if (watchedRecorder) abandonedRecorders.add(watchedRecorder);
+    try { stopAllSources(); } catch (_) {}
+    state.isPlaying = false;
+    if (!state.inputMonitorEnabled) {
+      try { teardownInputMonitorGraph(true); } catch (_) {}
+    }
     releaseRecordingBuffers();
     isFinalizingRecording = false;
     setOperationLock(false);
+    updateTransportButtons();
+    restorePlaybackAudioSession();
+    showToast('録音の取り込みに時間がかかりすぎたため中断しました。もう一度お試しください');
+  }, 30000);
+
+  try {
+    mediaRecorder.stop();
+  } catch (_) {
+    clearTimeout(recFinalizeWatchdog);
+    releaseRecordingBuffers();
+    isFinalizingRecording = false;
+    setOperationLock(false);
+    updateTransportButtons();
+    restorePlaybackAudioSession();
   }
 }
 
@@ -3111,18 +3206,38 @@ async function toggleRecording() {
     finalizeRecordingAndApply(false);
     return;
   }
+  if (isStartingRecording) return;   // 準備中の連打で二重に録音が始まらないようにする
+  isStartingRecording = true;
+  try {
+    await startRecordingFlow();
+  } finally {
+    isStartingRecording = false;
+  }
+}
 
+async function startRecordingFlow() {
   const targetTrack = state.tracks.find((t) => t.id === state.recArmedTrackId) || state.tracks[0];
   if (!targetTrack) return;
   state.recArmedTrackId = targetTrack.id;
 
+  let stream = null;
+  let thisRecorder = null;
   try {
     stopLevelMeter();
     releaseRecordingBuffers();
     await resumeAudioContextAsync();
     ensureAudioEngine();
 
-    let stream = null;
+    // 音声エンジンが止まったままなら、無音の録音を始めずに案内する
+    if (audioCtx && audioCtx.state !== 'running') {
+      await resumeAudioContextAsync();
+      if (audioCtx.state !== 'running') {
+        const e = new Error('audio context not running');
+        e.userMessage = 'オーディオが停止しています。画面を1回タップしてから、もう一度録音を押してください';
+        throw e;
+      }
+    }
+
     if (state.inputMonitorEnabled && monitorStream && monitorStream.active) {
       stream = monitorStream;
     } else {
@@ -3134,7 +3249,7 @@ async function toggleRecording() {
     }
 
     recChunks = [];
-    const thisRecorder = await createRecorderForStream(stream);
+    thisRecorder = await createRecorderForStream(stream);
     mediaRecorder = thisRecorder;
     recTargetTrackId = targetTrack.id;
     recStartTimeSec = state.playheadSec;
@@ -3144,6 +3259,7 @@ async function toggleRecording() {
     };
 
     thisRecorder.onstop = async () => {
+      if (abandonedRecorders.has(thisRecorder)) return;
       if (!state.inputMonitorEnabled) {
         teardownInputMonitorGraph(true);
         try { stream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
@@ -3167,7 +3283,7 @@ async function toggleRecording() {
           const blob = new Blob(recChunks, { type: mimeType });
           recChunks = [];
           const arrBuf = await blob.arrayBuffer();
-          decoded = await decodeArrayBufferToAudioBuffer(audioCtx, arrBuf);
+          decoded = await decodeArrayBufferToAudioBuffer(audioCtx, arrBuf, 25000);
         }
         const trk = state.tracks.find((t) => t.id === recordedTrkId) || state.tracks[0];
 
@@ -3198,6 +3314,7 @@ async function toggleRecording() {
       } catch (_) {
         showToast('録音データの反映に失敗しました');
       } finally {
+        clearTimeout(recFinalizeWatchdog);
         releaseRecordingBuffers();
         isFinalizingRecording = false;
         setOperationLock(false);
@@ -3214,12 +3331,34 @@ async function toggleRecording() {
     state.isRecording = true;
     startPlayback(state.playheadSec);
     showToast(`「${targetTrack.name}」に録音開始${state.inputMonitorEnabled ? '（返し音ON）' : ''}`);
-  } catch (_) {
+  } catch (err) {
+    console.warn('録音開始エラー:', err);
+    try {
+      if (thisRecorder) {
+        thisRecorder.onstop = null;
+        if (thisRecorder.state !== 'inactive') thisRecorder.stop();
+      }
+    } catch (_) {}
+    try { stopAllSources(); } catch (_) {}
+    state.isPlaying = false;
+    if (stream && stream !== monitorStream) {
+      try { stream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
+    }
     releaseRecordingBuffers();
     state.isRecording = false;
     isFinalizingRecording = false;
     setOperationLock(false);
-    showToast('マイクまたは録音の許可を確認してください');
+    updateTransportButtons();
+    restorePlaybackAudioSession();
+
+    const name = err && err.name;
+    let msg = '録音を開始できませんでした。もう一度押してください';
+    if (err && err.userMessage) msg = err.userMessage;
+    else if (name === 'NotAllowedError' || name === 'SecurityError') msg = 'マイクの許可がありません。ブラウザやiPhoneの設定でマイクを許可してください';
+    else if (name === 'NotFoundError' || name === 'OverconstrainedError') msg = '使えるマイクが見つかりません。入力デバイスを確認してください';
+    else if (name === 'NotReadableError') msg = 'マイクを使えません。他のアプリが使用中の可能性があります';
+    else if (err && /timeout/i.test(err.message || '')) msg = 'マイクの準備に時間がかかっています。もう一度押してください';
+    showToast(msg);
   }
 }
 
@@ -3344,22 +3483,29 @@ function duplicateTrack(sourceTrackId) {
   showToast(`「${src.name}」をコピーしました`);
 }
 
-function decodeArrayBufferToAudioBuffer(ctx, arrBuf) {
+function decodeArrayBufferToAudioBuffer(ctx, arrBuf, timeoutMs = 120000) {
   return new Promise((resolve, reject) => {
     const copyBuf = arrBuf.slice(0);
     let settled = false;
+    let timer = null;
     const doneResolve = (buf) => {
-      if (!settled && buf && buf.duration > 0) {
+      if (settled) return;
+      if (buf && buf.duration > 0) {
         settled = true;
+        clearTimeout(timer);
         resolve(buf);
+      } else {
+        doneReject(new Error('decodeAudioData returned an empty buffer'));
       }
     };
     const doneReject = (err) => {
       if (!settled) {
         settled = true;
+        clearTimeout(timer);
         reject(err || new Error('decodeAudioData failed'));
       }
     };
+    timer = setTimeout(() => doneReject(new Error('decodeAudioData timeout')), timeoutMs);
     try {
       const p = ctx.decodeAudioData(copyBuf, doneResolve, doneReject);
       if (p && typeof p.then === 'function') p.then(doneResolve).catch(doneReject);
