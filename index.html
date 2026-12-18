@@ -1192,6 +1192,8 @@ input[type="range"] {
           <button class="btn-xs fx-tab-btn" data-fx="cut" type="button">Cut</button>
           <button class="btn-xs fx-tab-btn" data-fx="chor" type="button">Chor</button>
           <button class="btn-xs fx-tab-btn" data-fx="air" type="button">Air</button>
+          <button class="btn-xs fx-tab-btn" data-fx="vc" type="button">Voice</button>
+          <button class="btn-xs fx-tab-btn" data-fx="kero" type="button">Kero</button>
         </div>
         <div class="fx-active-control-bar">
           <span id="fx-current-name" style="font-weight: 800; color:var(--accent-cyan);">EQ</span>
@@ -1264,11 +1266,17 @@ input[type="range"] {
     <div style="margin-bottom: 10px;">
       <label class="mini-label" style="display:block; margin-bottom:4px;">🎤 入力デバイス（録音）</label>
       <select id="mic-device-select" style="width: 100%;"></select>
+      <label class="mini-label" style="display:block; margin:8px 0 4px;">🎚 入力チャンネル（オーディオIFの入力端子）</label>
+      <select id="mic-channel-select" style="width: 100%;"></select>
+      <div id="mic-channel-note" style="font-size: 10px; color: var(--text-sub); margin-top: 4px;"></div>
     </div>
     <div style="margin-bottom: 10px;">
       <label class="mini-label" style="display:block; margin-bottom:4px;">🔊 出力デバイス（再生・モニター）</label>
       <select id="output-device-select" style="width: 100%;"></select>
       <div id="output-device-note" style="font-size: 10px; color: var(--text-sub); margin-top: 4px;"></div>
+      <label class="mini-label" style="display:block; margin:8px 0 4px;">🔈 出力チャンネル（オーディオIFの出力端子）</label>
+      <select id="output-channel-select" style="width: 100%;"></select>
+      <div id="output-channel-note" style="font-size: 10px; color: var(--text-sub); margin-top: 4px;"></div>
     </div>
 
     <div class="param-row" style="margin:0 0 10px;">
@@ -1400,12 +1408,13 @@ input[type="range"] {
 <div id="toast" class="toast"></div>
 
 <script>
-const FX_KEYS = ['eq', 'comp', 'sibil', 'sat', 'dub', 'gate', 'duck', 'rev', 'dly', 'max', 'cut', 'chor', 'air'];
+const FX_KEYS = ['eq', 'comp', 'sibil', 'sat', 'dub', 'gate', 'duck', 'rev', 'dly', 'max', 'cut', 'chor', 'air', 'vc', 'kero'];
 const FX_LABELS = {
   eq: 'EQ', comp: 'COMP', sibil: 'Sibil',
   sat: 'Sat', dub: 'Dub', gate: 'Gate',
   duck: 'Duck', rev: 'REV', dly: 'DLY', max: 'MAX',
-  cut: 'Cut', chor: 'Chor', air: 'Air'
+  cut: 'Cut', chor: 'Chor', air: 'Air',
+  vc: 'Voice', kero: 'Kero'
 };
 
 const DEFAULT_BEATS_PER_BAR = 4;
@@ -1573,7 +1582,9 @@ function makeDefaultFxSet() {
     max: { enabled: false, gain: 1.08, ceiling: -1.2 },
     cut: { enabled: false, lowCut: 80, highCut: 16000 },
     chor: { enabled: false, rate: 0.8, depth: 0.5, mix: 0.35 },
-    air: { enabled: false, freq: 5000, amount: 0.4 }
+    air: { enabled: false, freq: 5000, amount: 0.4 },
+    vc: { enabled: false, type: 'vocoder', key: 0, mix: 1.0 },
+    kero: { enabled: false, amount: 0.6 }
   };
 }
 
@@ -1685,6 +1696,9 @@ const state = {
   clipboardClip: null,
   selectedMicId: '',
   selectedOutputId: '',
+  micChannel: 'auto',      // 入力チャンネル: 'auto' | 'mix' | '1'〜
+  micChannelsAvail: 2,     // 直近に開いたマイクのチャンネル数
+  outPair: 0,              // 出力チャンネルのペア番号(0=1-2, 1=3-4 ...)
   recArmedTrackId: null,
   inputMonitorEnabled: false,
   monitorVolume: 0.7,
@@ -1965,6 +1979,7 @@ let recTargetTrackId = null;
 // インプットモニター専用ノード群
 let monitorStream = null;
 let monitorSourceNode = null;
+let monitorMicRoute = null;
 let monitorHpFilter = null;
 let monitorLpFilter = null;
 let monitorNotchFilter = null;
@@ -2046,10 +2061,104 @@ async function applySelectedOutputDevice(deviceId) {
   }
   try {
     await audioCtx.setSinkId(deviceId || '');
+    applyOutputRouting();
     return true;
   } catch (err) {
     console.warn('出力デバイスの切り替えに失敗:', err);
     return false;
+  }
+}
+
+// ==========================================
+// 出力バス（複数出力のオーディオIFで「どの出力端子ペアに出すか」を選べるようにする）
+// 全ての再生音はここを通ってから destination へ出る
+// ==========================================
+let outBusNode = null;
+let outBusCtx = null;
+let outSplitter = null;
+let outMerger = null;
+
+function getOutputBus() {
+  if (!audioCtx) return null;
+  if (!outBusNode || outBusCtx !== audioCtx) {
+    outBusCtx = audioCtx;
+    outBusNode = audioCtx.createGain();
+    outBusNode.channelCount = 2;
+    outBusNode.channelCountMode = 'explicit';
+    outBusNode.channelInterpretation = 'speakers';
+    outSplitter = null;
+    outMerger = null;
+    applyOutputRouting();
+  }
+  return outBusNode;
+}
+
+function getOutputMaxChannels() {
+  try {
+    const m = audioCtx && audioCtx.destination ? audioCtx.destination.maxChannelCount : 2;
+    return Math.max(2, Math.min(32, Number(m) || 2));
+  } catch (_) {
+    return 2;
+  }
+}
+
+function applyOutputRouting() {
+  if (!audioCtx || !outBusNode || outBusCtx !== audioCtx) return;
+  const dest = audioCtx.destination;
+  try { outBusNode.disconnect(); } catch (_) {}
+  if (outSplitter) { try { outSplitter.disconnect(); } catch (_) {} outSplitter = null; }
+  if (outMerger) { try { outMerger.disconnect(); } catch (_) {} outMerger = null; }
+
+  const maxCh = getOutputMaxChannels();
+  let pair = Math.max(0, Math.floor(state.outPair || 0));
+  if (pair * 2 + 1 >= maxCh) pair = 0;
+
+  if (pair === 0) {
+    // 従来どおり（出力1-2）
+    try { dest.channelCount = 2; } catch (_) {}
+    outBusNode.connect(dest);
+    return;
+  }
+  try {
+    dest.channelCount = maxCh;
+    dest.channelCountMode = 'explicit';
+    dest.channelInterpretation = 'discrete';
+  } catch (_) {}
+  try {
+    outSplitter = audioCtx.createChannelSplitter(2);
+    outMerger = audioCtx.createChannelMerger(maxCh);
+    outBusNode.connect(outSplitter);
+    outSplitter.connect(outMerger, 0, pair * 2);
+    outSplitter.connect(outMerger, 1, pair * 2 + 1);
+    outMerger.connect(dest);
+  } catch (err) {
+    console.warn('出力チャンネル振り分けに失敗。1-2に戻します:', err);
+    state.outPair = 0;
+    try { outBusNode.disconnect(); } catch (_) {}
+    try { dest.channelCount = 2; } catch (_) {}
+    outBusNode.connect(dest);
+  }
+}
+
+function updateOutChannelSelect() {
+  const sel = document.getElementById('output-channel-select');
+  if (!sel) return;
+  const maxCh = audioCtx ? getOutputMaxChannels() : 2;
+  const pairs = Math.max(1, Math.floor(maxCh / 2));
+  if (state.outPair >= pairs) state.outPair = 0;
+  sel.innerHTML = '';
+  for (let p = 0; p < pairs; p++) {
+    const opt = document.createElement('option');
+    opt.value = String(p);
+    opt.textContent = p === 0 ? `出力 1-2（標準）` : `出力 ${p * 2 + 1}-${p * 2 + 2}`;
+    if (p === state.outPair) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  const note = document.getElementById('output-channel-note');
+  if (note) {
+    note.textContent = maxCh > 2
+      ? `※この出力デバイスは ${maxCh} ch。ヘッドホン端子などが 3-4 等に割り当てられている場合はここで選びます。`
+      : '※このデバイスは2ch出力です（選択の必要はありません）。';
   }
 }
 
@@ -2071,6 +2180,8 @@ const INPUT_SETTINGS_KEY = 'wing_daw_input_settings_v1';
     if (typeof o.monitorLowLatency === 'boolean') state.monitorLowLatency = o.monitorLowLatency;
     if (typeof o.micAutoGain === 'boolean') state.micAutoGain = o.micAutoGain;
     if (typeof o.useAudioSession === 'boolean') state.useAudioSession = o.useAudioSession;
+    if (typeof o.micChannel === 'string') state.micChannel = o.micChannel;
+    if (typeof o.outPair === 'number') state.outPair = Math.max(0, Math.min(15, Math.floor(o.outPair)));
   } catch (_) {}
 })();
 
@@ -2080,7 +2191,9 @@ function saveInputSettings() {
       inputGain: state.inputGain,
       monitorLowLatency: state.monitorLowLatency,
       micAutoGain: state.micAutoGain,
-      useAudioSession: state.useAudioSession
+      useAudioSession: state.useAudioSession,
+      micChannel: state.micChannel,
+      outPair: state.outPair
     }));
   } catch (_) {}
 }
@@ -2130,7 +2243,9 @@ function stopLevelMeter() {
   const m = levelMeter;
   levelMeter = null;
   try { cancelAnimationFrame(m.raf); } catch (_) {}
-  try { m.src.disconnect(); } catch (_) {}
+  try { m.route.disconnect(); } catch (_) {}
+  try { m.routeRaw.disconnect(); } catch (_) {}
+  (m.chNodes || []).forEach((n) => { try { n.disconnect(); } catch (_) {} });
   releaseInputGainNode(m.gain);
   try { m.an.disconnect(); } catch (_) {}
   try { m.anRaw.disconnect(); } catch (_) {}
@@ -2157,7 +2272,6 @@ async function startLevelMeter() {
   const stream = useMonitor ? monitorStream : await acquireMicStream();
   await resumeAudioContextAsync();
 
-  const src = audioCtx.createMediaStreamSource(stream);
   const gain = createInputGainNode(audioCtx);
   const an = audioCtx.createAnalyser();
   an.fftSize = 1024;
@@ -2165,18 +2279,40 @@ async function startLevelMeter() {
   anRaw.fftSize = 1024;
   const sink = audioCtx.createGain();
   sink.gain.value = 0;
-  src.connect(gain);
+  const route = connectMicToSink(audioCtx, stream, gain);
+  const routeRaw = connectMicToSink(audioCtx, stream, anRaw);
+  const src = route.src;
   gain.connect(an);
   an.connect(sink);
-  src.connect(anRaw);
   anRaw.connect(sink);
   sink.connect(audioCtx.destination);
+
+  // 各入力チャンネルのレベル（複数入力IFで、どの端子に音が来ているか確認するため）
+  const chNodes = [];
+  const chAn = [];
+  const chCount = Math.min(MIC_MAX_CHANNELS, route.channels);
+  if (chCount > 1) {
+    try {
+      const sp = audioCtx.createChannelSplitter(chCount);
+      src.connect(sp);
+      chNodes.push(sp);
+      for (let i = 0; i < chCount; i++) {
+        const a = audioCtx.createAnalyser();
+        a.fftSize = 512;
+        sp.connect(a, i, 0);
+        a.connect(sink);
+        chAn.push(a);
+        chNodes.push(a);
+      }
+    } catch (_) {}
+  }
+  updateMicChannelSelect(route.channels);
 
   const data = new Float32Array(an.fftSize);
   const dataRaw = new Float32Array(anRaw.fftSize);
   let lastDiag = 0;
   const stopAt = performance.now() + 60000;
-  const m = { stream, own: !useMonitor, src, gain, an, anRaw, sink, raf: 0 };
+  const m = { stream, own: !useMonitor, src, route, routeRaw, chNodes, gain, an, anRaw, sink, raf: 0 };
   levelMeter = m;
   const btn = document.getElementById('btn-level-test');
   if (btn) btn.textContent = '停止';
@@ -2202,9 +2338,20 @@ async function startLevelMeter() {
       const toDb = (v) => (v > 0.0000001 ? Math.round(20 * Math.log10(v)) : -999);
       const tr = stream.getAudioTracks()[0];
       const st = tr && tr.getSettings ? tr.getSettings() : {};
+      let chLine = '';
+      if (chAn.length > 1) {
+        const buf = new Float32Array(512);
+        const parts = chAn.map((a, i) => {
+          a.getFloatTimeDomainData(buf);
+          let pk = 0;
+          for (let j = 0; j < buf.length; j++) { const v = Math.abs(buf[j]); if (v > pk) pk = v; }
+          return `${i + 1}:${toDb(pk) <= -100 ? '--' : toDb(pk)}`;
+        });
+        chLine = `各入力ch(dB): ${parts.join('  ')}\n`;
+      }
       const diag = document.getElementById('input-diag');
       if (diag) {
-        diag.textContent =
+        diag.textContent = chLine +
           `診断: 素の入力 ${toDb(rawPeak)}dB → ゲイン後 ${toDb(peak)}dB（ゲイン ${state.inputGain.toFixed(2)}倍）\n` +
           `ctx=${audioCtx.state} ${audioCtx.sampleRate}Hz / mic=${st.sampleRate || '?'}Hz ch=${st.channelCount || '?'} ` +
           `AEC=${st.echoCancellation} NS=${st.noiseSuppression} AGC=${st.autoGainControl} / ` +
@@ -2265,6 +2412,113 @@ function promiseTimeout(p, ms, message) {
   });
 }
 
+// ==========================================
+// 多チャンネル・オーディオIF対応（入力）
+// ・IFの全入力チャンネルを取得する（既定だと1ch目しか取れない機種がある）
+// ・使うチャンネルを選べる（自動=有音チャンネルを合成 / 1ch / 2ch / ... / 全合成）
+// ==========================================
+const MIC_MAX_CHANNELS = 16;
+
+function getStreamChannelCount(stream) {
+  try {
+    const tr = stream && stream.getAudioTracks()[0];
+    const st = tr && tr.getSettings ? tr.getSettings() : null;
+    if (st && st.channelCount) return st.channelCount;
+  } catch (_) {}
+  return 0;
+}
+
+// マイク音声をモノラル化して sink へつなぐ。{ src, channels, disconnect() } を返す
+function connectMicToSink(ctx, stream, sink) {
+  const src = ctx.createMediaStreamSource(stream);
+  const n = Math.max(1, Math.min(32, getStreamChannelCount(stream) || src.channelCount || 1));
+  const extra = [];
+  const sel = String(state.micChannel || 'auto');
+  const k = parseInt(sel, 10);
+  if (n <= 1 || (sel === 'auto' && n <= 2)) {
+    // 従来どおり（モノ/ステレオ入力はそのまま。左右どちらか片側だけの入力も別処理で拾う）
+    src.connect(sink);
+  } else {
+    const sp = ctx.createChannelSplitter(n);
+    src.connect(sp);
+    extra.push(sp);
+    if (Number.isFinite(k) && k >= 1 && k <= n) {
+      sp.connect(sink, k - 1, 0);
+    } else {
+      for (let i = 0; i < n; i++) sp.connect(sink, i, 0);
+    }
+  }
+  return {
+    src,
+    channels: n,
+    disconnect() {
+      try { src.disconnect(); } catch (_) {}
+      extra.forEach((x) => { try { x.disconnect(); } catch (_) {} });
+    }
+  };
+}
+
+function updateMicChannelSelect(n) {
+  const count = Math.max(1, Math.min(MIC_MAX_CHANNELS, Number(n) || state.micChannelsAvail || 1));
+  state.micChannelsAvail = count;
+  const k = parseInt(state.micChannel, 10);
+  if (Number.isFinite(k) && k > count) state.micChannel = 'auto';
+  const sel = document.getElementById('mic-channel-select');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const add = (value, label) => {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = label;
+    if (String(state.micChannel) === value) opt.selected = true;
+    sel.appendChild(opt);
+  };
+  add('auto', count > 2 ? '自動（全チャンネルを合成）' : '自動');
+  if (count > 1) {
+    for (let i = 1; i <= count; i++) add(String(i), `入力 ${i} のみ`);
+    add('mix', '全チャンネルを合成');
+  }
+  const note = document.getElementById('mic-channel-note');
+  if (note) {
+    note.textContent = count > 1
+      ? `※このデバイスは ${count}ch 入力。マイクを挿した端子の番号を選ぶと確実です（「テスト」で各chのレベルが分かります）。`
+      : '※このデバイスは1ch入力です。';
+  }
+}
+
+async function widenMicChannels(stream, baseAudio) {
+  try {
+    const tr = stream.getAudioTracks()[0];
+    if (!tr) return stream;
+    const caps = tr.getCapabilities ? tr.getCapabilities() : null;
+    const max = caps && caps.channelCount && caps.channelCount.max ? Number(caps.channelCount.max) : 0;
+    const cur = getStreamChannelCount(stream) || 1;
+    const want = Math.min(MIC_MAX_CHANNELS, max);
+    if (want <= cur) return stream;
+
+    try {
+      await tr.applyConstraints(Object.assign({}, baseAudio, { channelCount: { ideal: want } }));
+    } catch (_) {}
+    const after = getStreamChannelCount(stream) || cur;
+    if (after > cur) return stream;
+
+    // applyConstraintsで増えない環境は、同じデバイスを開き直す
+    const devId = (tr.getSettings && tr.getSettings().deviceId) || state.selectedMicId || '';
+    const audio = Object.assign({}, baseAudio, { channelCount: { ideal: want } });
+    if (devId) audio.deviceId = { exact: devId };
+    stream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+    try {
+      return await gumWithTimeout({ audio });
+    } catch (_) {
+      const fallback = Object.assign({}, baseAudio);
+      if (devId) fallback.deviceId = { exact: devId };
+      return await gumWithTimeout({ audio: fallback });
+    }
+  } catch (_) {
+    return stream;
+  }
+}
+
 // ボイスレコーダー相当：エコーキャンセル/ノイズ抑制/AGCをすべてOFFでマイク取得
 async function acquireMicStream() {
   setAudioSessionType('play-and-record');
@@ -2288,6 +2542,10 @@ async function acquireMicStream() {
       throw err;
     }
   }
+
+  // 複数入力のオーディオIFは、全チャンネルを取得する
+  stream = await widenMicChannels(stream, baseAudio);
+  updateMicChannelSelect(getStreamChannelCount(stream) || 1);
 
   // 設定が無視されていた場合は後から再適用
   try {
@@ -2365,8 +2623,9 @@ async function createPcmRecorder(ctx, stream) {
       try { await promiseTimeout(ctx.audioWorklet.addModule(url), 6000, 'addModule timeout'); } finally { setTimeout(() => URL.revokeObjectURL(url), 10000); }
       pcmWorkletLoadedCtx = ctx;
     }
-    const src = ctx.createMediaStreamSource(stream);
     const gainNode = createInputGainNode(ctx);
+    const micRoute = connectMicToSink(ctx, stream, gainNode);
+    const src = micRoute.src;
     const node = new AudioWorkletNode(ctx, 'pcm-recorder', {
       numberOfInputs: 1,
       numberOfOutputs: 1,
@@ -2399,7 +2658,6 @@ async function createPcmRecorder(ctx, stream) {
       }
     };
 
-    src.connect(gainNode);
     gainNode.connect(node);
     node.connect(sink);
     sink.connect(ctx.destination);
@@ -2411,7 +2669,7 @@ async function createPcmRecorder(ctx, stream) {
           try { node.port.postMessage('flush'); } catch (_) { resolve(); }
           setTimeout(resolve, 800);
         });
-        try { src.disconnect(); } catch (_) {}
+        micRoute.disconnect();
         releaseInputGainNode(gainNode);
         try { node.disconnect(); } catch (_) {}
         try { sink.disconnect(); } catch (_) {}
@@ -2490,17 +2748,16 @@ async function createRecorderForStream(stream) {
   let cleanup = () => {};
   try {
     if (audioCtx && typeof audioCtx.createMediaStreamDestination === 'function') {
-      const src = audioCtx.createMediaStreamSource(stream);
       const gainNode = createInputGainNode(audioCtx);
       gainNode.channelCount = 1;
       gainNode.channelCountMode = 'explicit';
       gainNode.channelInterpretation = 'speakers';
+      const micRoute = connectMicToSink(audioCtx, stream, gainNode);
       const dest = audioCtx.createMediaStreamDestination();
-      src.connect(gainNode);
       gainNode.connect(dest);
       recStream = dest.stream;
       cleanup = () => {
-        try { src.disconnect(); } catch (_) {}
+        micRoute.disconnect();
         releaseInputGainNode(gainNode);
         try { dest.disconnect(); } catch (_) {}
       };
@@ -2576,6 +2833,402 @@ document.addEventListener('visibilitychange', () => {
     try { audioCtx.resume(); } catch (_) {}
   }
 });
+
+// ==========================================
+// ボイスチェンジ(Voice) / ケロケロ(Kero) エフェクト
+// ・どちらも「ONにした時だけ」ノードを作る（OFFの間はCPUを使わない）
+// ・Web Audio標準ノードのみ（AudioWorklet不要）なので、書き出し(Offline)でも同じ音になる
+// ==========================================
+const VC_TYPE_KEYS = ['vocoder', 'choir', 'whisper', 'deep'];
+const VC_TYPES = {
+  vocoder: {
+    label: 'ボコーダー',
+    desc: '「Please don\'t stop the music」風。音程が一定のロボット声に変換',
+    osc: [
+      { t: 'sawtooth', r: 1, g: 0.55 },
+      { t: 'sawtooth', r: 1.006, g: 0.45 },
+      { t: 'sawtooth', r: 0.5, g: 0.3 },
+      { t: 'sawtooth', r: 1, g: 0 }
+    ],
+    noise: 0.22, hf: 0.25, boost: 1.5
+  },
+  choir: {
+    label: 'ハモリ',
+    desc: '和音(メジャーコード)で喋る、コーラス風のボコーダー声',
+    osc: [
+      { t: 'sawtooth', r: 1, g: 0.4 },
+      { t: 'sawtooth', r: 1.2599, g: 0.35 },
+      { t: 'sawtooth', r: 1.4983, g: 0.35 },
+      { t: 'sawtooth', r: 2, g: 0.25 }
+    ],
+    noise: 0.15, hf: 0.25, boost: 1.5
+  },
+  whisper: {
+    label: 'ささやき',
+    desc: '音程のないウィスパー声。性別が分からなくなります',
+    osc: [
+      { t: 'sawtooth', r: 1, g: 0 },
+      { t: 'sawtooth', r: 1, g: 0 },
+      { t: 'sawtooth', r: 1, g: 0 },
+      { t: 'sawtooth', r: 1, g: 0 }
+    ],
+    noise: 1.0, hf: 0.2, boost: 5.0
+  },
+  deep: {
+    label: 'ロボ低音',
+    desc: '低くて太い機械的な声（ダース・ベイダー的な方向）',
+    osc: [
+      { t: 'square', r: 0.5, g: 0.6 },
+      { t: 'sawtooth', r: 0.502, g: 0.4 },
+      { t: 'sawtooth', r: 0.25, g: 0.4 },
+      { t: 'sawtooth', r: 1, g: 0 }
+    ],
+    noise: 0.12, hf: 0.2, boost: 1.4
+  }
+};
+const VC_BAND_COUNT = 16;
+const VC_BAND_Q = 4.0;
+const VC_ENV_GAIN = 9.0;   // 包絡線 → キャリア音量 の倍率（実測で調整）
+const VC_OUT_GAIN = 1.0;
+
+const voiceNoiseBufferCache = new WeakMap();
+function getVoiceNoiseBuffer(ctx) {
+  let b = voiceNoiseBufferCache.get(ctx);
+  if (b) return b;
+  const len = Math.floor(ctx.sampleRate * 1.5);
+  b = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  voiceNoiseBufferCache.set(ctx, b);
+  return b;
+}
+
+// 常設ノード(Voice段 → Kero段)をつくる。satSum の出力を受け、keroOut を返す
+function buildVoiceStageNodes(ctx, input) {
+  const s = {};
+  s.vcFeed = ctx.createGain();
+  s.vcBypass = ctx.createGain();
+  s.vcWet = ctx.createGain();
+  s.vcWet.gain.value = 0;
+  s.vcOut = ctx.createGain();
+  input.connect(s.vcBypass);
+  input.connect(s.vcFeed);
+  s.vcBypass.connect(s.vcOut);
+  s.vcWet.connect(s.vcOut);
+
+  s.keroFeed = ctx.createGain();
+  s.keroBypass = ctx.createGain();
+  s.keroWet = ctx.createGain();
+  s.keroWet.gain.value = 0;
+  s.keroOut = ctx.createGain();
+  s.vcOut.connect(s.keroBypass);
+  s.vcOut.connect(s.keroFeed);
+  s.keroBypass.connect(s.keroOut);
+  s.keroWet.connect(s.keroOut);
+
+  s.vcV = null;
+  s.keroV = null;
+  s.vcOn = false;
+  s.keroOn = false;
+  s.vcDestroyTimer = null;
+  s.keroDestroyTimer = null;
+  return s;
+}
+
+function ensureVocoder(ctx, ctrl) {
+  if (ctrl.vcV) return ctrl.vcV;
+  const nodes = [];
+  const mk = (n) => { nodes.push(n); return n; };
+  const v = { nodes, oscs: [], oscGains: [], noiseSrc: null, noiseGain: null, hfGain: null, out: null };
+
+  const carBus = mk(ctx.createGain());
+  const vocSum = mk(ctx.createGain());
+  const vocOut = mk(ctx.createGain());
+  vocOut.gain.value = VC_OUT_GAIN;
+  v.out = vocOut;
+
+  // キャリア(声の代わりに鳴らす楽器音)
+  for (let i = 0; i < 4; i++) {
+    const o = mk(ctx.createOscillator());
+    o.type = 'sawtooth';
+    o.frequency.value = 130.81;
+    const g = mk(ctx.createGain());
+    g.gain.value = 0;
+    o.connect(g);
+    g.connect(carBus);
+    o.start();
+    v.oscs.push(o);
+    v.oscGains.push(g);
+  }
+  const noiseSrc = mk(ctx.createBufferSource());
+  noiseSrc.buffer = getVoiceNoiseBuffer(ctx);
+  noiseSrc.loop = true;
+  const noiseGain = mk(ctx.createGain());
+  noiseGain.gain.value = 0;
+  noiseSrc.connect(noiseGain);
+  noiseGain.connect(carBus);
+  noiseSrc.start();
+  v.noiseSrc = noiseSrc;
+  v.noiseGain = noiseGain;
+
+  // 帯域ごとに「声の大きさ」を測り、同じ帯域のキャリア音量を動かす
+  const fLo = 200;
+  const fHi = 7600;
+  const ratio = Math.pow(fHi / fLo, 1 / (VC_BAND_COUNT - 1));
+  for (let b = 0; b < VC_BAND_COUNT; b++) {
+    const f = fLo * Math.pow(ratio, b);
+    const modBp = mk(ctx.createBiquadFilter());
+    modBp.type = 'bandpass';
+    modBp.frequency.value = f;
+    modBp.Q.value = VC_BAND_Q;
+    const absN = mk(ctx.createWaveShaper());
+    absN.curve = DET_ABS_CURVE;
+    const envLp = mk(ctx.createBiquadFilter());
+    envLp.type = 'lowpass';
+    envLp.frequency.value = 55;
+    envLp.Q.value = -3.0103;
+    const envK = mk(ctx.createGain());
+    envK.gain.value = VC_ENV_GAIN;
+
+    const carBp = mk(ctx.createBiquadFilter());
+    carBp.type = 'bandpass';
+    carBp.frequency.value = f;
+    carBp.Q.value = VC_BAND_Q;
+    const carG = mk(ctx.createGain());
+    carG.gain.value = 0;
+
+    ctrl.vcFeed.connect(modBp);
+    modBp.connect(absN);
+    absN.connect(envLp);
+    envLp.connect(envK);
+    envK.connect(carG.gain);
+
+    carBus.connect(carBp);
+    carBp.connect(carG);
+    carG.connect(vocSum);
+  }
+
+  // 子音(サ行など)が潰れないよう、高音だけ元の声を少し混ぜる
+  const hfHp = mk(ctx.createBiquadFilter());
+  hfHp.type = 'highpass';
+  hfHp.frequency.value = 6500;
+  hfHp.Q.value = -3.0103;
+  const hfGain = mk(ctx.createGain());
+  hfGain.gain.value = 0.2;
+  ctrl.vcFeed.connect(hfHp);
+  hfHp.connect(hfGain);
+  hfGain.connect(vocSum);
+  v.hfGain = hfGain;
+
+  vocSum.connect(vocOut);
+  vocOut.connect(ctrl.vcWet);
+  ctrl.vcV = v;
+  return v;
+}
+
+function destroyVocoder(ctrl) {
+  const v = ctrl && ctrl.vcV;
+  if (!v) return;
+  ctrl.vcV = null;
+  v.oscs.forEach((o) => { try { o.stop(); } catch (_) {} });
+  try { v.noiseSrc.stop(); } catch (_) {}
+  v.nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} });
+}
+
+function applyVoiceFx(ctx, ctrl, vc, smoothTime) {
+  if (!ctx || !ctrl || !ctrl.vcFeed) return;
+  const now = ctx.currentTime;
+  const on = Boolean(vc && vc.enabled);
+  ctrl.vcOn = on;
+  if (on) {
+    if (ctrl.vcDestroyTimer) { clearTimeout(ctrl.vcDestroyTimer); ctrl.vcDestroyTimer = null; }
+    const v = ensureVocoder(ctx, ctrl);
+    const preset = VC_TYPES[vc.type] || VC_TYPES.vocoder;
+    const key = Math.max(0, Math.min(11, Number(vc.key) || 0));
+    const root = 130.8128 * Math.pow(2, key / 12);
+    for (let i = 0; i < 4; i++) {
+      const p = preset.osc[i];
+      if (v.oscs[i].type !== p.t) v.oscs[i].type = p.t;
+      v.oscs[i].frequency.setTargetAtTime(root * p.r, now, 0.015);
+      v.oscGains[i].gain.setTargetAtTime(p.g * 0.6, now, smoothTime);
+    }
+    v.noiseGain.gain.setTargetAtTime(preset.noise * 0.35, now, smoothTime);
+    v.hfGain.gain.setTargetAtTime(preset.hf, now, smoothTime);
+    v.out.gain.setTargetAtTime(VC_OUT_GAIN * (preset.boost || 1), now, smoothTime);
+    const mix = Math.max(0, Math.min(1, typeof vc.mix === 'number' ? vc.mix : 1));
+    ctrl.vcWet.gain.setTargetAtTime(mix, now, smoothTime);
+    ctrl.vcBypass.gain.setTargetAtTime(1 - mix, now, smoothTime);
+  } else {
+    ctrl.vcWet.gain.setTargetAtTime(0, now, smoothTime);
+    ctrl.vcBypass.gain.setTargetAtTime(1, now, smoothTime);
+    if (ctrl.vcV && !ctrl.vcDestroyTimer) {
+      ctrl.vcDestroyTimer = setTimeout(() => {
+        ctrl.vcDestroyTimer = null;
+        if (!ctrl.vcOn) destroyVocoder(ctrl);
+      }, 500);
+    }
+  }
+}
+
+// ---- Kero: 声の大きさでピッチがウネウネ動く(遅延線ピッチシフター) ----
+const KERO_WINDOW = 0.035;  // 遅延線の1周期(秒)
+const KERO_BASE_DELAY = 0.03;
+const KERO_ENV_NORM = 7.0;
+const KERO_UP_RANGE = 0.6;   // 大声時の上昇幅(周波数比)
+const KERO_DOWN_BIAS = 0.15; // 小声時の下降幅(周波数比)
+const KERO_WOBBLE = 0.15;    // ビブラート的な揺れの深さ(周波数比)
+
+function ensureKero(ctx, ctrl) {
+  if (ctrl.keroV) return ctrl.keroV;
+  const nodes = [];
+  const mk = (n) => { nodes.push(n); return n; };
+  const v = { nodes, srcs: [], lfo: null };
+  const sr = ctx.sampleRate;
+  const len = Math.max(16, Math.round(KERO_WINDOW * sr));
+  v.period = len / sr;
+
+  const mkBuf = (fn) => {
+    const b = ctx.createBuffer(1, len, sr);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = fn(i / len);
+    return b;
+  };
+  const bufPh1 = mkBuf((p) => p);
+  const bufPh2 = mkBuf((p) => (p + 0.5) % 1);
+  const bufW1 = mkBuf((p) => Math.pow(Math.sin(Math.PI * p), 2));
+  const bufW2 = mkBuf((p) => Math.pow(Math.cos(Math.PI * p), 2));
+  const bufOne = ctx.createBuffer(1, 128, sr);
+  bufOne.getChannelData(0).fill(1);
+
+  const t0 = ctx.currentTime + 0.01;
+  const mkSrc = (buf) => {
+    const s = mk(ctx.createBufferSource());
+    s.buffer = buf;
+    s.loop = true;
+    v.srcs.push({ s, t0 });
+    return s;
+  };
+  const ph1 = mkSrc(bufPh1);
+  const ph2 = mkSrc(bufPh2);
+  const w1 = mkSrc(bufW1);
+  const w2 = mkSrc(bufW2);
+  const one = mkSrc(bufOne);
+
+  // 制御信号 ctl = ピッチ変化量(遅延の傾き)
+  const ctl = mk(ctx.createGain());
+
+  // 声の大きさ(包絡線)
+  const absN = mk(ctx.createWaveShaper());
+  absN.curve = DET_ABS_CURVE;
+  const envLp = mk(ctx.createBiquadFilter());
+  envLp.type = 'lowpass';
+  envLp.frequency.value = 14;
+  envLp.Q.value = -3.0103;
+  const envNorm = mk(ctx.createGain());
+  envNorm.gain.value = KERO_ENV_NORM;
+  const envClip = mk(ctx.createWaveShaper());
+  envClip.curve = DET_CLIP_CURVE;
+  ctrl.keroFeed.connect(absN);
+  absN.connect(envLp);
+  envLp.connect(envNorm);
+  envNorm.connect(envClip);
+
+  v.envUp = mk(ctx.createGain());      // 大きい声ほどピッチ上昇
+  envClip.connect(v.envUp);
+  v.envUp.connect(ctl);
+
+  v.bias = mk(ctx.createGain());       // 小さい声ではピッチ下降
+  one.connect(v.bias);
+  v.bias.connect(ctl);
+
+  const lfo = mk(ctx.createOscillator());
+  lfo.type = 'sine';
+  lfo.frequency.value = 5.5;
+  const wob = mk(ctx.createGain());
+  wob.gain.value = 0;
+  envClip.connect(wob.gain);           // 声があるときだけ揺らす
+  lfo.connect(wob);
+  v.wobScale = mk(ctx.createGain());
+  wob.connect(v.wobScale);
+  v.wobScale.connect(ctl);
+  v.lfo = lfo;
+
+  // 2本の遅延線を交互にクロスフェード
+  const sum = mk(ctx.createGain());
+  const mkTap = (phSrc, wSrc) => {
+    const d = mk(ctx.createDelay(0.2));
+    d.delayTime.value = KERO_BASE_DELAY;
+    const amp = mk(ctx.createGain());
+    amp.gain.value = 0;
+    ctl.connect(amp.gain);
+    phSrc.connect(amp);
+    amp.connect(d.delayTime);
+    const g = mk(ctx.createGain());
+    g.gain.value = 0;
+    wSrc.connect(g.gain);
+    ctrl.keroFeed.connect(d);
+    d.connect(g);
+    g.connect(sum);
+  };
+  mkTap(ph1, w1);
+  mkTap(ph2, w2);
+
+  v.wetGain = mk(ctx.createGain());
+  sum.connect(v.wetGain);
+  v.wetGain.connect(ctrl.keroWet);
+
+  // 元の声も同じ遅れに揃えて混ぜる(位相ずれ防止)
+  const dryDelay = mk(ctx.createDelay(0.2));
+  dryDelay.delayTime.value = KERO_BASE_DELAY;
+  v.dryGain = mk(ctx.createGain());
+  ctrl.keroFeed.connect(dryDelay);
+  dryDelay.connect(v.dryGain);
+  v.dryGain.connect(ctrl.keroWet);
+
+  ph1.start(t0); ph2.start(t0); w1.start(t0); w2.start(t0); one.start(t0);
+  try { lfo.start(); } catch (_) {}
+  ctrl.keroV = v;
+  return v;
+}
+
+function destroyKero(ctrl) {
+  const v = ctrl && ctrl.keroV;
+  if (!v) return;
+  ctrl.keroV = null;
+  v.srcs.forEach((x) => { try { x.s.stop(); } catch (_) {} });
+  try { v.lfo.stop(); } catch (_) {}
+  v.nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} });
+}
+
+function applyKeroFx(ctx, ctrl, kero, smoothTime) {
+  if (!ctx || !ctrl || !ctrl.keroFeed) return;
+  const now = ctx.currentTime;
+  const on = Boolean(kero && kero.enabled);
+  ctrl.keroOn = on;
+  if (on) {
+    if (ctrl.keroDestroyTimer) { clearTimeout(ctrl.keroDestroyTimer); ctrl.keroDestroyTimer = null; }
+    const v = ensureKero(ctx, ctrl);
+    const amt = Math.max(0, Math.min(1, typeof kero.amount === 'number' ? kero.amount : 0.6));
+    const P = v.period;
+    v.envUp.gain.setTargetAtTime(-P * KERO_UP_RANGE * amt, now, smoothTime);
+    v.bias.gain.setTargetAtTime(P * KERO_DOWN_BIAS * amt, now, smoothTime);
+    v.wobScale.gain.setTargetAtTime(P * KERO_WOBBLE * amt, now, smoothTime);
+    const wet = Math.min(1, amt * 4);
+    v.wetGain.gain.setTargetAtTime(wet, now, smoothTime);
+    v.dryGain.gain.setTargetAtTime(1 - wet, now, smoothTime);
+    ctrl.keroWet.gain.setTargetAtTime(1, now, smoothTime);
+    ctrl.keroBypass.gain.setTargetAtTime(0, now, smoothTime);
+  } else {
+    ctrl.keroWet.gain.setTargetAtTime(0, now, smoothTime);
+    ctrl.keroBypass.gain.setTargetAtTime(1, now, smoothTime);
+    if (ctrl.keroV && !ctrl.keroDestroyTimer) {
+      ctrl.keroDestroyTimer = setTimeout(() => {
+        ctrl.keroDestroyTimer = null;
+        if (!ctrl.keroOn) destroyKero(ctrl);
+      }, 500);
+    }
+  }
+}
 
 function buildEffectChain(ctx, destinationNode) {
   const inputNode = ctx.createGain();
@@ -2797,11 +3450,14 @@ function buildEffectChain(ctx, destinationNode) {
   satDry.connect(satSum);
   satWet.connect(satSum);
 
-  // Sat → Chor → Air → Dub以降
-  satSum.connect(chorDry);
+  // Sat → Voice → Kero → Chor → Air → Dub以降
+  // (Voice/Kero はOFFの間はバイパスのみ。ONにした時だけ中身のノードを作る)
+  const voiceStage = buildVoiceStageNodes(ctx, satSum);
+  const chorIn = voiceStage.keroOut;
+  chorIn.connect(chorDry);
   chorDry.connect(chorSum);
-  satSum.connect(chorL);
-  satSum.connect(chorR);
+  chorIn.connect(chorL);
+  chorIn.connect(chorR);
   chorL.connect(chorPanL);
   chorR.connect(chorPanR);
   chorPanL.connect(chorWet);
@@ -2848,7 +3504,7 @@ function buildEffectChain(ctx, destinationNode) {
   outGain.connect(limiter);
   limiter.connect(destinationNode);
 
-  return {
+  return Object.assign({}, voiceStage, {
     inputNode, low, mid, high, deEsser, gateGain, comp,
     satShaper, satWet, satDry, dubPanL: pL, dubPanR: pR, dubWet,
     dubLfo: lfo, dubLfoGainL: lfoGainL, dubLfoGainR: lfoGainR,
@@ -2860,7 +3516,7 @@ function buildEffectChain(ctx, destinationNode) {
     detAbs, detEnv, detConnected: false,
     gateScale, gateSlow, gateAmt,
     duckDepth
-  };
+  });
 }
 
 function applyFxSetToControls(ctx, ctrl, fxObj, extraGainMult = 1.0, smoothTime = 0.045) {
@@ -2886,6 +3542,9 @@ function applyFxSetToControls(ctx, ctrl, fxObj, extraGainMult = 1.0, smoothTime 
   const airOn = Boolean(airFx.enabled);
   ctrl.airHpf.frequency.setTargetAtTime(Math.max(1500, Math.min(12000, airFx.freq)), now, smoothTime);
   ctrl.airWet.gain.setTargetAtTime(airOn ? Math.min(0.2, Math.max(0, airFx.amount) * 0.15) : 0, now, smoothTime);
+
+  applyVoiceFx(ctx, ctrl, fxObj.vc || { enabled: false }, smoothTime);
+  applyKeroFx(ctx, ctrl, fxObj.kero || { enabled: false }, smoothTime);
 
   const eqOn = Boolean(fxObj.eq && fxObj.eq.enabled);
   ctrl.low.gain.setTargetAtTime(eqOn ? fxObj.eq.lowGain : 0, now, smoothTime);
@@ -2967,7 +3626,7 @@ function ensureAudioEngine() {
   unlockAudioForGestureSync();
   if (!audioCtx) return;
   if (!masterEffectControls) {
-    masterEffectControls = buildEffectChain(audioCtx, audioCtx.destination);
+    masterEffectControls = buildEffectChain(audioCtx, getOutputBus());
     masterInputNode = masterEffectControls.inputNode;
   }
   const activeIds = new Set(state.tracks.map((t) => t.id));
@@ -2976,6 +3635,7 @@ function ensureAudioEngine() {
       try { rig.inputNode.disconnect(); } catch (_) {}
       try { rig.controls.dubLfo.stop(); } catch (_) {}
       try { rig.controls.chorLfo.stop(); } catch (_) {}
+      try { destroyVocoder(rig.controls); destroyKero(rig.controls); } catch (_) {}
       trackAudioRigs.delete(id);
     }
   });
@@ -2997,6 +3657,10 @@ function teardownInputMonitorGraph(stopStream = false) {
       monitorGainNode.gain.cancelScheduledValues(audioCtx.currentTime);
       monitorGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
     } catch (_) {}
+  }
+  if (monitorMicRoute) {
+    monitorMicRoute.disconnect();
+    monitorMicRoute = null;
   }
   if (monitorSourceNode) {
     try { monitorSourceNode.disconnect(); } catch (_) {}
@@ -3082,7 +3746,7 @@ function getMonitorRouteKey(trackId) {
 }
 
 function getMonitorDestinationNode(trackId) {
-  if (state.monitorLowLatency && audioCtx) return audioCtx.destination;
+  if (state.monitorLowLatency && audioCtx) return getOutputBus();
   const rig = trackAudioRigs.get(trackId);
   return rig ? rig.inputNode : masterInputNode;
 }
@@ -3106,7 +3770,6 @@ async function startInputMonitorWithStream(existingStream = null) {
 
     const destNode = getMonitorDestinationNode(targetTrack.id);
 
-    monitorSourceNode = audioCtx.createMediaStreamSource(monitorStream);
     monitorInputGainNode = createInputGainNode(audioCtx);
     // マイク入力が「左だけ有音の2ch」でも両耳から聞こえるよう、モノラルへ統合
     monitorInputGainNode.channelCount = 1;
@@ -3133,7 +3796,8 @@ async function startInputMonitorWithStream(existingStream = null) {
     monitorPanNode = audioCtx.createStereoPanner();
     monitorPanNode.pan.value = Math.max(-1, Math.min(1, targetTrack.pan || 0));
 
-    monitorSourceNode.connect(monitorInputGainNode);
+    monitorMicRoute = connectMicToSink(audioCtx, monitorStream, monitorInputGainNode);
+    monitorSourceNode = monitorMicRoute.src;
     monitorInputGainNode.connect(monitorHpFilter);
     monitorHpFilter.connect(monitorNotchFilter);
     monitorNotchFilter.connect(monitorLpFilter);
@@ -3276,7 +3940,7 @@ function playClickSound(isDownbeat) {
   gain.gain.setValueAtTime(0.14, t);
   gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
   osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  gain.connect(getOutputBus() || audioCtx.destination);
   osc.start(t);
   osc.stop(t + 0.045);
 }
@@ -3419,6 +4083,12 @@ async function refreshAudioDevices() {
     } else {
       noteEl.textContent = outputs.length > 1 ? `※${outputs.length}件の出力デバイスを検出しました。` : '';
     }
+
+    // 入力/出力のチャンネル一覧も更新
+    updateMicChannelSelect(state.micChannelsAvail);
+    unlockAudioForGestureSync();
+    if (canSwitchSink && state.selectedOutputId) await applySelectedOutputDevice(state.selectedOutputId);
+    updateOutChannelSelect();
   } catch (_) {
     showToast('入出力機器の取得に失敗しました');
   }
@@ -4962,6 +5632,37 @@ function renderFxParamsUI() {
   } else if (tab === 'air') {
     addSlider('Air Freq', 2000, 10000, 100, fx.air.freq, 'Hz', (v) => { fx.air.freq = v; });
     addSlider('Air量', 0, 1, 0.01, fx.air.amount, '', (v) => { fx.air.amount = v; });
+  } else if (tab === 'vc') {
+    // ボイスチェンジ: タイプをタップで選択(選ぶと自動でON)
+    const typeRow = document.createElement('div');
+    typeRow.style.cssText = 'display:grid; grid-template-columns:repeat(2,1fr); gap:4px; margin-bottom:6px;';
+    VC_TYPE_KEYS.forEach((k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-xs' + (fx.vc.type === k ? ' active-cyan' : '');
+      b.textContent = VC_TYPES[k].label;
+      b.addEventListener('click', () => {
+        if (isOperationLocked) return;
+        captureUndoSnapshot('Voiceタイプ変更');
+        fx.vc.type = k;
+        fx.vc.enabled = true;
+        syncInspectorUI(false);
+        ensureAudioEngine();
+        applyAllEffectsToLiveAudio(0.03);
+        renderFxParamsUI();
+        showToast(`Voice: ${VC_TYPES[k].label}`);
+      });
+      typeRow.appendChild(b);
+    });
+    box.appendChild(typeRow);
+    const descEl = document.createElement('div');
+    descEl.className = 'param-hint';
+    descEl.textContent = (VC_TYPES[fx.vc.type] || VC_TYPES.vocoder).desc;
+    box.appendChild(descEl);
+    addSlider('Key', 0, 11, 1, fx.vc.key, 'st', (v) => { fx.vc.key = Math.round(v); });
+    addSlider('Mix', 0, 1, 0.01, fx.vc.mix, '', (v) => { fx.vc.mix = v; });
+  } else if (tab === 'kero') {
+    addSlider('Kero量', 0, 1, 0.01, fx.kero.amount, '', (v) => { fx.kero.amount = v; });
   }
 }
 
@@ -5146,10 +5847,39 @@ const FX_HELP = {
       'こもったミックスに: Air Freq 4000Hz / Air量 0.5'
     ],
     caution: '上げすぎるとシャリシャリして耳に痛くなります。ヒスノイズも強調されます。'
+  },
+  vc: {
+    title: 'Voice（ボイスチェンジ）',
+    summary: '声を「楽器の音」に置き換えて喋らせるボコーダー方式のボイスチェンジャーです。声の音程を捨てて、決まった音程で喋る声に変えるので、男性でも女性でもほぼ同じ声になります。',
+    note: 'タイプを押すと自動でONになります。録音トラックのFXとして使うと、返し音(モニター)にもかかります（低遅延モードOFFの場合）。',
+    params: [
+      ['Key', '変換後の声の音程（キー）。0=ド、2=レ、4=ミ…の目安で、11まで。曲のキーに合わせると馴染みます。'],
+      ['Mix', '変換した声の割合。1.0で完全に変換、下げると元の声が混ざります。']
+    ],
+    tips: [
+      'ボコーダー: 「Please don\'t stop the music」のようなロボット声。Mix 1.0 / Key は曲のキーに合わせる',
+      'ハモリ: 和音で喋るコーラス風。サビやフレーズの締めに',
+      'ささやき: 音程なしのウィスパー声。ブレイク部分に',
+      'ロボ低音: 太く低い機械声。男女どちらでも同じ低い声になります'
+    ],
+    caution: '声がはっきり入っていない小さな音は変換されにくいです。録音レベルを少し大きめ（ピークが緑〜黄）にすると聞き取りやすくなります。'
+  },
+  kero: {
+    title: 'Kero（ケロケロボイス）',
+    summary: '声の大きさに合わせて音程がウネウネ変化する、ケロケロ系のエフェクトです。大きい声で音程が上がり、小さい声で下がります。',
+    note: 'スライダー1本で効き具合を調整します。0で効果なし、1で最大。動かすと自動でONになります。',
+    params: [
+      ['Kero量', '効果の強さ。小さいと軽いゆらぎ、大きいほど音程が大きくウネウネします。']
+    ],
+    tips: [
+      'ラップ部分に: Kero量 0.5〜0.7',
+      'かなり変な声にしたい時: Kero量 0.9〜1.0'
+    ],
+    caution: '効かせると声が約0.03秒（30ms）遅れます。ボーカルだけ遅れて聞こえる場合は、クリップを少し前にずらして合わせてください。'
   }
 };
 
-const FX_SIGNAL_FLOW = 'Cut → EQ → Sibil → Gate → COMP → Sat → Chor → Air → Dub → Duck / REV / DLY → MAX（音量）';
+const FX_SIGNAL_FLOW = 'Cut → EQ → Sibil → Gate → COMP → Sat → Voice → Kero → Chor → Air → Dub → Duck / REV / DLY → MAX（音量）';
 
 function getFxParamHelp(tab, label) {
   const h = FX_HELP[tab];
@@ -5975,16 +6705,58 @@ function bindEvents() {
 
   document.getElementById('btn-refresh-mics').addEventListener('click', refreshAudioDevices);
 
+  document.getElementById('mic-channel-select').addEventListener('change', (e) => {
+    state.micChannel = e.target.value;
+    saveInputSettings();
+    stopLevelMeter();
+  });
+  document.getElementById('output-channel-select').addEventListener('change', (e) => {
+    state.outPair = parseInt(e.target.value, 10) || 0;
+    saveInputSettings();
+    unlockAudioForGestureSync();
+    getOutputBus();
+    applyOutputRouting();
+  });
+
+  // 入力デバイスを切り替えたら、そのデバイスの入力チャンネル数を調べて一覧を更新
+  document.getElementById('mic-device-select').addEventListener('change', async (e) => {
+    if (state.isRecording) return;
+    stopLevelMeter();
+    state.selectedMicId = e.target.value;
+    if (state.inputMonitorEnabled) return; // 返し音ON中は「反映」時に切り替える
+    try {
+      const st = await acquireMicStream();
+      st.getTracks().forEach((tr) => tr.stop());
+      restorePlaybackAudioSession();
+    } catch (_) {}
+  });
+
+  // 出力デバイスを切り替えたら、そのデバイスの出力チャンネル数で一覧を更新
+  document.getElementById('output-device-select').addEventListener('change', async (e) => {
+    state.selectedOutputId = e.target.value;
+    unlockAudioForGestureSync();
+    await applySelectedOutputDevice(state.selectedOutputId);
+    updateOutChannelSelect();
+  });
+
   document.getElementById('btn-save-mic-choice').addEventListener('click', async () => {
     stopLevelMeter();
     const prevMicId = state.selectedMicId;
+    const prevMicCh = state.micChannel;
     state.selectedMicId = document.getElementById('mic-device-select').value;
     state.selectedOutputId = document.getElementById('output-device-select').value;
+    const micChSel = document.getElementById('mic-channel-select');
+    if (micChSel && micChSel.value) state.micChannel = micChSel.value;
+    const outChSel = document.getElementById('output-channel-select');
+    if (outChSel && outChSel.value !== '') state.outPair = parseInt(outChSel.value, 10) || 0;
 
     unlockAudioForGestureSync();
     const switched = await applySelectedOutputDevice(state.selectedOutputId);
+    getOutputBus();
+    applyOutputRouting();
+    saveInputSettings();
 
-    if (state.inputMonitorEnabled && prevMicId !== state.selectedMicId && !state.isRecording) {
+    if (state.inputMonitorEnabled && (prevMicId !== state.selectedMicId || prevMicCh !== state.micChannel) && !state.isRecording) {
       teardownInputMonitorGraph(true);
       await startInputMonitorWithStream(null);
     }
