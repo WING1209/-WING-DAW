@@ -1320,6 +1320,11 @@ input[type="range"] {
         <input id="rec-latency-slider" type="range" min="-250" max="150" step="5" value="-70" />
         <span id="rec-latency-val" class="param-val">-70ms</span>
       </div>
+      <div class="param-row" style="margin:6px 0;">
+        <label style="min-width:86px;">配置微調整</label>
+        <input id="rec-nudge-slider" type="range" min="-100" max="100" step="1" value="0" />
+        <span id="rec-nudge-val" class="param-val">0ms</span>
+      </div>
       <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px;">
         <span style="font-size:10px; color:var(--text-main);">ハウリング抑制フィルター（高域・超低域カット）</span>
         <button id="btn-monitor-anti-fb" class="btn-xs active-lime" type="button">ON</button>
@@ -1331,6 +1336,7 @@ input[type="range"] {
       <div class="monitor-warn-text">
         ※Bluetoothイヤホンは機器側で100ms以上の遅延が出ます。遅延を抑えるには有線イヤホンを推奨します。<br />
         ※録音波形が遅れて配置される場合は「録音遅延補正」をマイナス側（例: -50ms〜-120ms）へ調整してください。<br />
+        ※「配置微調整」は録音後の波形の位置を1ms単位でずらします。＋で左（前）へ、－で右（後）へ移動します（例: +10 なら10ms前へ）。<br />
         ※ハウリング防止のため、返し音を使う際は必ずヘッドホン・イヤホンをご使用ください。
       </div>
     </div>
@@ -1583,7 +1589,7 @@ function makeDefaultFxSet() {
     cut: { enabled: false, lowCut: 80, highCut: 16000 },
     chor: { enabled: false, rate: 0.8, depth: 0.5, mix: 0.35 },
     air: { enabled: false, freq: 5000, amount: 0.4 },
-    vc: { enabled: false, type: 'vocoder', key: 0, mix: 1.0 },
+    vc: { enabled: false, type: 'vocoder', mix: 1.0 },
     kero: { enabled: false, amount: 0.6 }
   };
 }
@@ -1708,6 +1714,7 @@ const state = {
   useAudioSession: true,
   inputGain: 1.0,
   recLatencyOffsetMs: -70,
+  recNudgeMs: 0,           // 録音後の配置微調整(ms)。＋で左(前)へ、－で右(後)へずらす
   mixerViewMode: 'track',
   masterMixVolume: 0.9,
   activePreset: 'FLAT',
@@ -2182,6 +2189,7 @@ const INPUT_SETTINGS_KEY = 'wing_daw_input_settings_v1';
     if (typeof o.useAudioSession === 'boolean') state.useAudioSession = o.useAudioSession;
     if (typeof o.micChannel === 'string') state.micChannel = o.micChannel;
     if (typeof o.outPair === 'number') state.outPair = Math.max(0, Math.min(15, Math.floor(o.outPair)));
+    if (typeof o.recNudgeMs === 'number') state.recNudgeMs = Math.max(-100, Math.min(100, Math.round(o.recNudgeMs)));
   } catch (_) {}
 })();
 
@@ -2193,7 +2201,8 @@ function saveInputSettings() {
       micAutoGain: state.micAutoGain,
       useAudioSession: state.useAudioSession,
       micChannel: state.micChannel,
-      outPair: state.outPair
+      outPair: state.outPair,
+      recNudgeMs: state.recNudgeMs
     }));
   } catch (_) {}
 }
@@ -2838,54 +2847,48 @@ document.addEventListener('visibilitychange', () => {
 // ボイスチェンジ(Voice) / ケロケロ(Kero) エフェクト
 // ・どちらも「ONにした時だけ」ノードを作る（OFFの間はCPUを使わない）
 // ・Web Audio標準ノードのみ（AudioWorklet不要）なので、書き出し(Offline)でも同じ音になる
+// ・Voiceは入力音そのものをキャリアにするため、音程は常に入力音のまま（キー設定なし）
 // ==========================================
 const VC_TYPE_KEYS = ['vocoder', 'choir', 'whisper', 'deep'];
 const VC_TYPES = {
+  // self  : 入力音そのもの(クリップして倍音を増やしたもの)をキャリアにする量 → 音程は入力音のまま
+  // harm  : 入力音の音程を基準にした「相対」ハモリ(比率)。固定のキー(音程)は持たない
+  // formant: 声質(フォルマント)をずらす倍率。1.0=そのまま、小さいほど低く太い声質
   vocoder: {
     label: 'ボコーダー',
-    desc: '「Please don\'t stop the music」風。音程が一定のロボット声に変換',
-    osc: [
-      { t: 'sawtooth', r: 1, g: 0.55 },
-      { t: 'sawtooth', r: 1.006, g: 0.45 },
-      { t: 'sawtooth', r: 0.5, g: 0.3 },
-      { t: 'sawtooth', r: 1, g: 0 }
-    ],
-    noise: 0.22, hf: 0.25, boost: 1.5
+    desc: '「Please don\'t stop the music」風のロボット声。音程は元の声のまま、声質だけ変換',
+    self: 0.17, harm: [], noise: 0.22, hf: 0.25, boost: 1.5, formant: 1.0
   },
   choir: {
     label: 'ハモリ',
-    desc: '和音(メジャーコード)で喋る、コーラス風のボコーダー声',
-    osc: [
-      { t: 'sawtooth', r: 1, g: 0.4 },
-      { t: 'sawtooth', r: 1.2599, g: 0.35 },
-      { t: 'sawtooth', r: 1.4983, g: 0.35 },
-      { t: 'sawtooth', r: 2, g: 0.25 }
-    ],
-    noise: 0.15, hf: 0.25, boost: 1.5
+    desc: '元の声の音程を軸に、和音(メジャーコード)を重ねたコーラス風ボコーダー声',
+    self: 0.12, harm: [{ r: 1.2599, g: 0.1 }, { r: 1.4983, g: 0.1 }],
+    noise: 0.15, hf: 0.25, boost: 1.5, formant: 1.0
   },
   whisper: {
     label: 'ささやき',
     desc: '音程のないウィスパー声。性別が分からなくなります',
-    osc: [
-      { t: 'sawtooth', r: 1, g: 0 },
-      { t: 'sawtooth', r: 1, g: 0 },
-      { t: 'sawtooth', r: 1, g: 0 },
-      { t: 'sawtooth', r: 1, g: 0 }
-    ],
-    noise: 1.0, hf: 0.2, boost: 5.0
+    self: 0, harm: [], noise: 1.0, hf: 0.2, boost: 5.0, formant: 1.0
   },
   deep: {
     label: 'ロボ低音',
-    desc: '低くて太い機械的な声（ダース・ベイダー的な方向）',
-    osc: [
-      { t: 'square', r: 0.5, g: 0.6 },
-      { t: 'sawtooth', r: 0.502, g: 0.4 },
-      { t: 'sawtooth', r: 0.25, g: 0.4 },
-      { t: 'sawtooth', r: 1, g: 0 }
-    ],
-    noise: 0.12, hf: 0.2, boost: 1.4
+    desc: '太く低い機械的な声質（ダース・ベイダー的な方向）。音程は元の声のまま',
+    self: 0.17, harm: [], noise: 0.12, hf: 0.2, boost: 1.4, formant: 0.78
   }
 };
+const VC_HARM_SLOTS = 2;
+const VC_SHIFT_WINDOW = 0.035;  // ハモリ用ピッチシフターの遅延線1周期(秒)
+const VC_SHIFT_BASE_DELAY = 0.03;
+const VC_CLIP_CURVE = (() => {
+  // 入力音を強くクリップして倍音を豊富にする(音程は変わらない)
+  const n = 2048;
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    c[i] = Math.tanh(x * 3) / Math.tanh(3);
+  }
+  return c;
+})();
 const VC_BAND_COUNT = 16;
 const VC_BAND_Q = 4.0;
 const VC_ENV_GAIN = 9.0;   // 包絡線 → キャリア音量 の倍率（実測で調整）
@@ -2939,7 +2942,7 @@ function ensureVocoder(ctx, ctrl) {
   if (ctrl.vcV) return ctrl.vcV;
   const nodes = [];
   const mk = (n) => { nodes.push(n); return n; };
-  const v = { nodes, oscs: [], oscGains: [], noiseSrc: null, noiseGain: null, hfGain: null, out: null };
+  const v = { nodes, srcs: [], selfGain: null, harm: [], carBps: [], carFreqs: [], noiseSrc: null, noiseGain: null, hfGain: null, out: null };
 
   const carBus = mk(ctx.createGain());
   const vocSum = mk(ctx.createGain());
@@ -2947,18 +2950,77 @@ function ensureVocoder(ctx, ctrl) {
   vocOut.gain.value = VC_OUT_GAIN;
   v.out = vocOut;
 
-  // キャリア(声の代わりに鳴らす楽器音)
-  for (let i = 0; i < 4; i++) {
-    const o = mk(ctx.createOscillator());
-    o.type = 'sawtooth';
-    o.frequency.value = 130.81;
-    const g = mk(ctx.createGain());
-    g.gain.value = 0;
-    o.connect(g);
-    g.connect(carBus);
-    o.start();
-    v.oscs.push(o);
-    v.oscGains.push(g);
+  // キャリア(声の代わりに鳴らす音)＝入力音そのものをクリップして倍音を増やしたもの
+  // → 音程は常に入力音のまま、音色だけがロボット的に変わる
+  const selfHp = mk(ctx.createBiquadFilter());
+  selfHp.type = 'highpass';
+  selfHp.frequency.value = 90;
+  const selfPre = mk(ctx.createGain());
+  selfPre.gain.value = 24;
+  const selfClip = mk(ctx.createWaveShaper());
+  selfClip.curve = VC_CLIP_CURVE;
+  try { selfClip.oversample = '2x'; } catch (_) {}
+  const selfOut = mk(ctx.createGain());
+  ctrl.vcFeed.connect(selfHp);
+  selfHp.connect(selfPre);
+  selfPre.connect(selfClip);
+  selfClip.connect(selfOut);
+  const selfGain = mk(ctx.createGain());
+  selfGain.gain.value = 0;
+  selfOut.connect(selfGain);
+  selfGain.connect(carBus);
+  v.selfGain = selfGain;
+
+  // ハモリ用: 入力音の音程を基準に、固定比率で上へずらす遅延線ピッチシフター(2本)
+  {
+    const sr = ctx.sampleRate;
+    const len = Math.max(16, Math.round(VC_SHIFT_WINDOW * sr));
+    v.period = len / sr;
+    const mkBuf = (fn) => {
+      const b = ctx.createBuffer(1, len, sr);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = fn(i / len);
+      return b;
+    };
+    const t0 = ctx.currentTime + 0.01;
+    const mkSrc = (buf) => {
+      const sN = mk(ctx.createBufferSource());
+      sN.buffer = buf;
+      sN.loop = true;
+      v.srcs.push({ s: sN, t0 });
+      return sN;
+    };
+    const ph1 = mkSrc(mkBuf((p) => p));
+    const ph2 = mkSrc(mkBuf((p) => (p + 0.5) % 1));
+    const w1 = mkSrc(mkBuf((p) => Math.pow(Math.sin(Math.PI * p), 2)));
+    const w2 = mkSrc(mkBuf((p) => Math.pow(Math.cos(Math.PI * p), 2)));
+    for (let k = 0; k < VC_HARM_SLOTS; k++) {
+      const sum = mk(ctx.createGain());
+      const amps = [];
+      const mkTap = (phSrc, wSrc) => {
+        const d = mk(ctx.createDelay(0.2));
+        d.delayTime.value = VC_SHIFT_BASE_DELAY;
+        const amp = mk(ctx.createGain());
+        amp.gain.value = 0;
+        phSrc.connect(amp);
+        amp.connect(d.delayTime);
+        const g = mk(ctx.createGain());
+        g.gain.value = 0;
+        wSrc.connect(g.gain);
+        selfOut.connect(d);
+        d.connect(g);
+        g.connect(sum);
+        amps.push(amp);
+      };
+      mkTap(ph1, w1);
+      mkTap(ph2, w2);
+      const hg = mk(ctx.createGain());
+      hg.gain.value = 0;
+      sum.connect(hg);
+      hg.connect(carBus);
+      v.harm.push({ amps, gain: hg });
+    }
+    ph1.start(t0); ph2.start(t0); w1.start(t0); w2.start(t0);
   }
   const noiseSrc = mk(ctx.createBufferSource());
   noiseSrc.buffer = getVoiceNoiseBuffer(ctx);
@@ -3006,6 +3068,8 @@ function ensureVocoder(ctx, ctrl) {
     carBus.connect(carBp);
     carBp.connect(carG);
     carG.connect(vocSum);
+    v.carBps.push(carBp);
+    v.carFreqs.push(f);
   }
 
   // 子音(サ行など)が潰れないよう、高音だけ元の声を少し混ぜる
@@ -3030,7 +3094,7 @@ function destroyVocoder(ctrl) {
   const v = ctrl && ctrl.vcV;
   if (!v) return;
   ctrl.vcV = null;
-  v.oscs.forEach((o) => { try { o.stop(); } catch (_) {} });
+  v.srcs.forEach((x) => { try { x.s.stop(); } catch (_) {} });
   try { v.noiseSrc.stop(); } catch (_) {}
   v.nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} });
 }
@@ -3044,13 +3108,20 @@ function applyVoiceFx(ctx, ctrl, vc, smoothTime) {
     if (ctrl.vcDestroyTimer) { clearTimeout(ctrl.vcDestroyTimer); ctrl.vcDestroyTimer = null; }
     const v = ensureVocoder(ctx, ctrl);
     const preset = VC_TYPES[vc.type] || VC_TYPES.vocoder;
-    const key = Math.max(0, Math.min(11, Number(vc.key) || 0));
-    const root = 130.8128 * Math.pow(2, key / 12);
-    for (let i = 0; i < 4; i++) {
-      const p = preset.osc[i];
-      if (v.oscs[i].type !== p.t) v.oscs[i].type = p.t;
-      v.oscs[i].frequency.setTargetAtTime(root * p.r, now, 0.015);
-      v.oscGains[i].gain.setTargetAtTime(p.g * 0.6, now, smoothTime);
+    // 入力音の音程をそのまま使う(キー指定なし)
+    v.selfGain.gain.setTargetAtTime(preset.self, now, smoothTime);
+    const P = v.period;
+    for (let k = 0; k < VC_HARM_SLOTS; k++) {
+      const h = preset.harm[k];
+      const slot = v.harm[k];
+      const r = h ? h.r : 1;
+      const amp = -(r - 1) * P;
+      slot.amps.forEach((a) => a.gain.setTargetAtTime(amp, now, 0.015));
+      slot.gain.gain.setTargetAtTime(h ? h.g : 0, now, smoothTime);
+    }
+    const fm = preset.formant || 1;
+    for (let i = 0; i < v.carBps.length; i++) {
+      v.carBps[i].frequency.setTargetAtTime(v.carFreqs[i] * fm, now, 0.015);
     }
     v.noiseGain.gain.setTargetAtTime(preset.noise * 0.35, now, smoothTime);
     v.hfGain.gain.setTargetAtTime(preset.hf, now, smoothTime);
@@ -3886,6 +3957,12 @@ function syncMonitorButtonsUI() {
   const ms = Number(state.recLatencyOffsetMs || 0);
   if (latSlider) latSlider.value = ms;
   if (latVal) latVal.textContent = `${ms > 0 ? '+' : ''}${ms}ms`;
+
+  const nudgeSlider = document.getElementById('rec-nudge-slider');
+  const nudgeVal = document.getElementById('rec-nudge-val');
+  const nms = Number(state.recNudgeMs || 0);
+  if (nudgeSlider) nudgeSlider.value = nms;
+  if (nudgeVal) nudgeVal.textContent = `${nms > 0 ? '+' : ''}${nms}ms`;
 }
 
 function applyAllEffectsToLiveAudio(smoothTime = 0.045, currentSec = state.playheadSec) {
@@ -4216,7 +4293,8 @@ async function startRecordingFlow() {
 
       const recordedTrkId = recTargetTrackId;
       const recordedStartSec = recStartTimeSec;
-      const latencyOffsetSec = (Number(state.recLatencyOffsetMs) || 0) / 1000;
+      // 録音遅延補正(従来) ＋ 配置微調整(＋で左へ=前へ) の合計ぶん、配置をずらす
+      const latencyOffsetSec = ((Number(state.recLatencyOffsetMs) || 0) - (Number(state.recNudgeMs) || 0)) / 1000;
       const mimeType = thisRecorder.mimeType || 'audio/webm';
 
       try {
@@ -4235,7 +4313,10 @@ async function startRecordingFlow() {
 
         if (trk && decoded) {
           captureUndoSnapshot('録音反映');
-          const rawStartSec = Math.max(0, recordedStartSec + latencyOffsetSec);
+          // 先頭(0秒)より前にずれる場合は、0秒に置いて波形の頭を削る（補正が無効化されないように）
+          const wantStartSec = recordedStartSec + latencyOffsetSec;
+          const headTrimSec = wantStartSec < 0 ? Math.min(-wantStartSec, Math.max(0, decoded.duration - 0.01)) : 0;
+          const rawStartSec = Math.max(0, wantStartSec);
           const adjustedStartSec = Math.min(getTotalSeconds(), rawStartSec);
           const clip = {
             id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -4243,8 +4324,8 @@ async function startRecordingFlow() {
             audioBuffer: decoded,
             wavePeaks: null,
             startSec: adjustedStartSec,
-            offsetSec: 0,
-            durationSec: decoded.duration,
+            offsetSec: headTrimSec,
+            durationSec: decoded.duration - headTrimSec,
             pitchSemitone: 0,
             fadeInSec: 0,
             fadeOutSec: 0,
@@ -5659,7 +5740,6 @@ function renderFxParamsUI() {
     descEl.className = 'param-hint';
     descEl.textContent = (VC_TYPES[fx.vc.type] || VC_TYPES.vocoder).desc;
     box.appendChild(descEl);
-    addSlider('Key', 0, 11, 1, fx.vc.key, 'st', (v) => { fx.vc.key = Math.round(v); });
     addSlider('Mix', 0, 1, 0.01, fx.vc.mix, '', (v) => { fx.vc.mix = v; });
   } else if (tab === 'kero') {
     addSlider('Kero量', 0, 1, 0.01, fx.kero.amount, '', (v) => { fx.kero.amount = v; });
@@ -5850,17 +5930,16 @@ const FX_HELP = {
   },
   vc: {
     title: 'Voice（ボイスチェンジ）',
-    summary: '声を「楽器の音」に置き換えて喋らせるボコーダー方式のボイスチェンジャーです。声の音程を捨てて、決まった音程で喋る声に変えるので、男性でも女性でもほぼ同じ声になります。',
+    summary: '声を加工した音に置き換えて喋らせるボコーダー方式のボイスチェンジャーです。音程は入力した声のままで、声質（音色）だけがロボット的に変わります。',
     note: 'タイプを押すと自動でONになります。録音トラックのFXとして使うと、返し音(モニター)にもかかります（低遅延モードOFFの場合）。',
     params: [
-      ['Key', '変換後の声の音程（キー）。0=ド、2=レ、4=ミ…の目安で、11まで。曲のキーに合わせると馴染みます。'],
       ['Mix', '変換した声の割合。1.0で完全に変換、下げると元の声が混ざります。']
     ],
     tips: [
-      'ボコーダー: 「Please don\'t stop the music」のようなロボット声。Mix 1.0 / Key は曲のキーに合わせる',
-      'ハモリ: 和音で喋るコーラス風。サビやフレーズの締めに',
+      'ボコーダー: 「Please don\'t stop the music」のようなロボット声。Mix 1.0 で完全変換（音程は歌った通り）',
+      'ハモリ: 歌った音程に和音を重ねるコーラス風。サビやフレーズの締めに',
       'ささやき: 音程なしのウィスパー声。ブレイク部分に',
-      'ロボ低音: 太く低い機械声。男女どちらでも同じ低い声になります'
+      'ロボ低音: 太く低い機械的な声質。音程は歌った通りのままです'
     ],
     caution: '声がはっきり入っていない小さな音は変換されにくいです。録音レベルを少し大きめ（ピークが緑〜黄）にすると聞き取りやすくなります。'
   },
@@ -6687,6 +6766,18 @@ function bindEvents() {
       const ms = Math.round(v);
       state.recLatencyOffsetMs = ms;
       document.getElementById('rec-latency-val').textContent = `${ms > 0 ? '+' : ''}${ms}ms`;
+    }
+  );
+
+  const recNudgeSlider = document.getElementById('rec-nudge-slider');
+  attachUnifiedSliderZoom(
+    recNudgeSlider,
+    { title: '配置微調整（＋で左へ）', kind: 'signed_ms', minLabel: '-100ms（右へ）', midLabel: '0ms', maxLabel: '+100ms（左へ）' },
+    (v) => {
+      const ms = Math.round(v);
+      state.recNudgeMs = ms;
+      document.getElementById('rec-nudge-val').textContent = `${ms > 0 ? '+' : ''}${ms}ms`;
+      saveInputSettings();
     }
   );
 
