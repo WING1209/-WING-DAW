@@ -624,10 +624,93 @@ input[type="range"] {
   flex: 1;
   min-width: 60px;
 }
-.preset-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3px;
+.fx-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.param-row label.has-hint {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.param-hint {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-main);
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 6px;
+  padding: 5px 7px;
+  margin: 2px 0 4px;
+}
+.fxhelp-summary {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+.fxhelp-note {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--accent-amber);
+  background: rgba(255, 184, 0, 0.1);
+  border: 1px solid rgba(255, 184, 0, 0.35);
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin-bottom: 8px;
+}
+.fxhelp-sec {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  margin: 10px 0 4px;
+}
+.fxhelp-param {
+  display: flex;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.fxhelp-param b {
+  flex: 0 0 78px;
+  color: var(--accent-lime);
+  word-break: break-all;
+}
+.fxhelp-param span {
+  flex: 1;
+  color: var(--text-main);
+}
+#fxhelp-body ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-main);
+}
+.fxhelp-caution {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--accent-amber);
+  margin-top: 8px;
+}
+.fxhelp-chain {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-sub);
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+.fxhelp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
 }
 .fx-tabs {
   display: grid;
@@ -1086,21 +1169,10 @@ input[type="range"] {
           <button id="btn-mixer-master" class="btn-xs" type="button">🎛 マスター</button>
         </div>
         <div id="mixer-target-badge" class="mixer-target-badge">対象: トラック 1</div>
-        <div class="panel-title">
-          <span>プリセット</span>
-          <span id="active-preset-label" style="font-size: 10px; color: var(--accent-lime);">FLAT</span>
-        </div>
         <div class="master-vol-row">
           <span id="mixer-vol-label" style="font-weight: 700; color:var(--accent-lime);">TRK音量</span>
           <input id="mixer-vol-slider" type="range" min="0" max="1.5" step="0.01" value="0.85" />
           <span id="mixer-vol-val" style="min-width: 34px; text-align:right; font-family:monospace;">85%</span>
-        </div>
-        <div class="preset-grid">
-          <button class="btn-xs preset-btn" data-preset="ROCK" type="button">ROCK</button>
-          <button class="btn-xs preset-btn" data-preset="POP" type="button">POP</button>
-          <button class="btn-xs preset-btn" data-preset="CONCERT" type="button">コンサ</button>
-          <button class="btn-xs preset-btn" data-preset="BALLAD" type="button">バラ</button>
-          <button class="btn-xs preset-btn" data-preset="FLAT" type="button">FLAT</button>
         </div>
       </div>
 
@@ -1117,10 +1189,16 @@ input[type="range"] {
           <button class="btn-xs fx-tab-btn" data-fx="rev" type="button">REV</button>
           <button class="btn-xs fx-tab-btn" data-fx="dly" type="button">DLY</button>
           <button class="btn-xs fx-tab-btn" data-fx="max" type="button">MAX</button>
+          <button class="btn-xs fx-tab-btn" data-fx="cut" type="button">Cut</button>
+          <button class="btn-xs fx-tab-btn" data-fx="chor" type="button">Chor</button>
+          <button class="btn-xs fx-tab-btn" data-fx="air" type="button">Air</button>
         </div>
         <div class="fx-active-control-bar">
           <span id="fx-current-name" style="font-weight: 800; color:var(--accent-cyan);">EQ</span>
-          <button id="btn-fx-power" class="btn-xs" type="button">OFF</button>
+          <div class="fx-bar-right">
+            <button id="btn-fx-help" class="btn-xs" type="button">❓ ヘルプ</button>
+            <button id="btn-fx-power" class="btn-xs" type="button">OFF</button>
+          </div>
         </div>
         <div id="fx-chain-summary" class="fx-chain-summary">有効 FX: なし (OFF)</div>
         <div id="fx-params-container"></div>
@@ -1294,6 +1372,22 @@ input[type="range"] {
   </div>
 </div>
 
+<!-- モーダル: エフェクトヘルプ -->
+<div id="modal-fxhelp" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span id="fxhelp-title">❓ エフェクトヘルプ</span>
+      <button id="close-modal-fxhelp" class="btn-xs" type="button">✕</button>
+    </div>
+    <div id="fxhelp-body"></div>
+    <div class="fxhelp-nav">
+      <button id="btn-fxhelp-prev" class="btn-xs" type="button">◀ 前のエフェクト</button>
+      <span id="fxhelp-pos" style="font-size: 10px; color: var(--text-sub);">1/13</span>
+      <button id="btn-fxhelp-next" class="btn-xs" type="button">次のエフェクト ▶</button>
+    </div>
+  </div>
+</div>
+
 <!-- 操作ロックオーバーレイ -->
 <div id="busy-lock-overlay" aria-live="assertive" aria-busy="true">
   <div class="busy-lock-card">
@@ -1306,11 +1400,12 @@ input[type="range"] {
 <div id="toast" class="toast"></div>
 
 <script>
-const FX_KEYS = ['eq', 'comp', 'sibil', 'sat', 'dub', 'gate', 'duck', 'rev', 'dly', 'max'];
+const FX_KEYS = ['eq', 'comp', 'sibil', 'sat', 'dub', 'gate', 'duck', 'rev', 'dly', 'max', 'cut', 'chor', 'air'];
 const FX_LABELS = {
   eq: 'EQ', comp: 'COMP', sibil: 'Sibil',
   sat: 'Sat', dub: 'Dub', gate: 'Gate',
-  duck: 'Duck', rev: 'REV', dly: 'DLY', max: 'MAX'
+  duck: 'Duck', rev: 'REV', dly: 'DLY', max: 'MAX',
+  cut: 'Cut', chor: 'Chor', air: 'Air'
 };
 
 const DEFAULT_BEATS_PER_BAR = 4;
@@ -1472,65 +1567,15 @@ function makeDefaultFxSet() {
     sat: { enabled: false, drive: 0.32 },
     dub: { enabled: false, width: 0.65, mix: 0.3 },
     gate: { enabled: false, threshold: -52, release: 0.14 },
-    duck: { enabled: false, time: 0.28, feedback: 0.32, duckAmount: 0.45 },
+    duck: { enabled: false, time: 0.28, feedback: 0.32, duckAmount: 0.45, wet: 0.45 },
     rev: { enabled: false, wet: 0.3, decay: 1.7 },
     dly: { enabled: false, wet: 0.24, time: 0.25, feedback: 0.28 },
-    max: { enabled: false, gain: 1.08, ceiling: -1.2 }
+    max: { enabled: false, gain: 1.08, ceiling: -1.2 },
+    cut: { enabled: false, lowCut: 80, highCut: 16000 },
+    chor: { enabled: false, rate: 0.8, depth: 0.5, mix: 0.35 },
+    air: { enabled: false, freq: 5000, amount: 0.4 }
   };
 }
-
-const PRESETS = {
-  FLAT: { label: 'FLAT', fx: makeDefaultFxSet() },
-  ROCK: {
-    label: 'ROCK',
-    fx: {
-      ...makeDefaultFxSet(),
-      eq: { enabled: true, lowGain: 3.5, midGain: 1.5, highGain: 3.0, midFreq: 2000 },
-      comp: { enabled: true, threshold: -22, ratio: 3.5, attack: 0.008, release: 0.18 },
-      sat: { enabled: true, drive: 0.36 },
-      rev: { enabled: true, wet: 0.18, decay: 1.3 },
-      max: { enabled: true, gain: 1.08, ceiling: -1.2 }
-    }
-  },
-  POP: {
-    label: 'POP',
-    fx: {
-      ...makeDefaultFxSet(),
-      eq: { enabled: true, lowGain: 2.2, midGain: 1.8, highGain: 2.8, midFreq: 1800 },
-      comp: { enabled: true, threshold: -22, ratio: 3.0, attack: 0.01, release: 0.2 },
-      sibil: { enabled: true, freq: 6400, amount: 0.45 },
-      dub: { enabled: true, width: 0.65, mix: 0.26 },
-      duck: { enabled: true, time: 0.28, feedback: 0.3, duckAmount: 0.42 },
-      rev: { enabled: true, wet: 0.22, decay: 1.5 },
-      max: { enabled: true, gain: 1.06, ceiling: -1.2 }
-    }
-  },
-  CONCERT: {
-    label: 'コンサート',
-    fx: {
-      ...makeDefaultFxSet(),
-      eq: { enabled: true, lowGain: 2.2, midGain: 1.0, highGain: 2.0, midFreq: 1500 },
-      comp: { enabled: true, threshold: -22, ratio: 2.6, attack: 0.015, release: 0.28 },
-      dub: { enabled: true, width: 0.75, mix: 0.32 },
-      rev: { enabled: true, wet: 0.38, decay: 2.3 },
-      dly: { enabled: true, wet: 0.2, time: 0.34, feedback: 0.3 },
-      max: { enabled: true, gain: 1.05, ceiling: -1.5 }
-    }
-  },
-  BALLAD: {
-    label: 'バラード',
-    fx: {
-      ...makeDefaultFxSet(),
-      eq: { enabled: true, lowGain: 1.6, midGain: 2.0, highGain: 1.8, midFreq: 1200 },
-      comp: { enabled: true, threshold: -24, ratio: 2.4, attack: 0.014, release: 0.26 },
-      sibil: { enabled: true, freq: 6000, amount: 0.4 },
-      sat: { enabled: true, drive: 0.2 },
-      duck: { enabled: true, time: 0.32, feedback: 0.28, duckAmount: 0.45 },
-      rev: { enabled: true, wet: 0.3, decay: 1.9 },
-      max: { enabled: true, gain: 1.04, ceiling: -1.5 }
-    }
-  }
-};
 
 function mergeFxWithDefaults(srcFx) {
   const base = makeDefaultFxSet();
@@ -1944,6 +1989,42 @@ function getPrebuiltSaturationCurve(driveAmount) {
   const clamped = Math.max(0, Math.min(1, driveAmount || 0));
   return SATURATION_CURVE_TABLE[Math.round(clamped * 32)];
 }
+
+// Gate / Duck 用の検出カーブ(音量→開閉の判定に使用)
+const DET_ABS_CURVE = new Float32Array([1, 0, 1]); // 絶対値 |x|
+const DET_CLIP_CURVE = new Float32Array([0, 0, 1]); // 0〜1にクリップ
+const GATE_THR_CURVE = (() => {
+  // 入力(音量を一定の基準に正規化した値)が 0.10 を超えると開き、0.14で全開
+  const n = 2049;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / (n - 1) - 1;
+    const t = Math.max(0, Math.min(1, (x - 0.1) / 0.04));
+    curve[i] = t * t * (3 - 2 * t);
+  }
+  return curve;
+})();
+const DUCK_THR_CURVE = (() => {
+  // 元の音が鳴っている度合い(0=無音〜1=鳴っている)
+  const n = 2049;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / (n - 1) - 1;
+    curve[i] = Math.max(0, Math.min(1, (x - 0.1) / 0.5));
+  }
+  return curve;
+})();
+
+// Air(エキサイター)用: 高域だけにかけて倍音を作るソフトな波形変換カーブ
+const AIR_EXCITER_CURVE = (() => {
+  const n = 1024;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / (n - 1) - 1;
+    curve[i] = Math.tanh(2 * x);
+  }
+  return curve;
+})();
 
 function createImpulseResponse(ctx, durationSec = 2.0, decay = 2.0) {
   const rate = ctx.sampleRate || 44100;
@@ -2519,6 +2600,43 @@ function buildEffectChain(ctx, destinationNode) {
   const gateGain = ctx.createGain();
   gateGain.gain.value = 1.0;
 
+  // Gate / Duck 共通の音量検出器(deEsser出力を整流→ならして包絡線を得る)
+  const detAbs = ctx.createWaveShaper();
+  detAbs.curve = DET_ABS_CURVE;
+  const detEnv = ctx.createBiquadFilter();
+  detEnv.type = 'lowpass';
+  detEnv.frequency.value = 100;
+  detEnv.Q.value = -3.0103;
+  detAbs.connect(detEnv);
+
+  // Gate制御: 包絡線 → 基準正規化 → しきい値判定 → 速い開き(attack)と遅い閉じ(release) → gateGain.gain
+  const gateScale = ctx.createGain();
+  gateScale.gain.value = 60;
+  const gateThr = ctx.createWaveShaper();
+  gateThr.curve = GATE_THR_CURVE;
+  const gateFast = ctx.createBiquadFilter();
+  gateFast.type = 'lowpass';
+  gateFast.frequency.value = 250;
+  gateFast.Q.value = -3.0103;
+  const gateSlow = ctx.createBiquadFilter();
+  gateSlow.type = 'lowpass';
+  gateSlow.frequency.value = 3.4;
+  gateSlow.Q.value = -3.0103;
+  const gateSum = ctx.createGain();
+  const gateClip = ctx.createWaveShaper();
+  gateClip.curve = DET_CLIP_CURVE;
+  const gateAmt = ctx.createGain();
+  gateAmt.gain.value = 0;
+  detEnv.connect(gateScale);
+  gateScale.connect(gateThr);
+  gateThr.connect(gateFast);
+  gateThr.connect(gateSlow);
+  gateFast.connect(gateSum);
+  gateSlow.connect(gateSum);
+  gateSum.connect(gateClip);
+  gateClip.connect(gateAmt);
+  gateAmt.connect(gateGain.gain);
+
   const comp = ctx.createDynamicsCompressor();
   comp.knee.value = 10;
 
@@ -2528,6 +2646,61 @@ function buildEffectChain(ctx, destinationNode) {
   satShaper.oversample = '2x';
   const satWet = ctx.createGain();
   const satSum = ctx.createGain();
+
+  // Cut(ローカット/ハイカット)
+  const cutDry = ctx.createGain();
+  const cutSum = ctx.createGain();
+  const cutHpf = ctx.createBiquadFilter();
+  cutHpf.type = 'highpass';
+  cutHpf.frequency.value = 80;
+  cutHpf.Q.value = -3.0103; // dB指定(Butterworth・平坦)
+  const cutLpf = ctx.createBiquadFilter();
+  cutLpf.type = 'lowpass';
+  cutLpf.frequency.value = 16000;
+  cutLpf.Q.value = -3.0103;
+  const cutWet = ctx.createGain();
+  cutWet.gain.value = 0;
+
+  // Chor(コーラス) ※OFF時はwet=0で元の音そのまま
+  const chorDry = ctx.createGain();
+  const chorSum = ctx.createGain();
+  const chorL = ctx.createDelay(0.1);
+  const chorR = ctx.createDelay(0.1);
+  chorL.delayTime.value = 0.022;
+  chorR.delayTime.value = 0.029;
+  const chorPanL = ctx.createStereoPanner();
+  const chorPanR = ctx.createStereoPanner();
+  chorPanL.pan.value = -0.7;
+  chorPanR.pan.value = 0.7;
+  const chorWet = ctx.createGain();
+  chorWet.gain.value = 0;
+  const chorLfo = ctx.createOscillator();
+  chorLfo.type = 'sine';
+  chorLfo.frequency.value = 0.8;
+  const chorLfoGainL = ctx.createGain();
+  const chorLfoGainR = ctx.createGain();
+  chorLfoGainL.gain.value = 0.002;
+  chorLfoGainR.gain.value = -0.002;
+  chorLfo.connect(chorLfoGainL);
+  chorLfo.connect(chorLfoGainR);
+  chorLfoGainL.connect(chorL.delayTime);
+  chorLfoGainR.connect(chorR.delayTime);
+  try { chorLfo.start(); } catch (_) {}
+
+  // Air(エキサイター) ※OFF時はwet=0で元の音そのまま
+  const airDry = ctx.createGain();
+  const airSum = ctx.createGain();
+  const airHpf = ctx.createBiquadFilter();
+  airHpf.type = 'highpass';
+  airHpf.frequency.value = 5000;
+  airHpf.Q.value = -3.0103;
+  const airPre = ctx.createGain();
+  airPre.gain.value = 3.0;
+  const airShaper = ctx.createWaveShaper();
+  airShaper.curve = AIR_EXCITER_CURVE;
+  airShaper.oversample = '2x';
+  const airWet = ctx.createGain();
+  airWet.gain.value = 0;
 
   const dubSum = ctx.createGain();
   const dubWet = ctx.createGain();
@@ -2557,6 +2730,34 @@ function buildEffectChain(ctx, destinationNode) {
   const duckEnv = ctx.createGain();
   const duckWet = ctx.createGain();
 
+  // Duck制御: 元の音が鳴っている間、エコー(duckEnv)の音量を自動で下げる
+  const duckScale = ctx.createGain();
+  duckScale.gain.value = 20;
+  const duckThr = ctx.createWaveShaper();
+  duckThr.curve = DUCK_THR_CURVE;
+  const duckFast = ctx.createBiquadFilter();
+  duckFast.type = 'lowpass';
+  duckFast.frequency.value = 250;
+  duckFast.Q.value = -3.0103;
+  const duckSlow = ctx.createBiquadFilter();
+  duckSlow.type = 'lowpass';
+  duckSlow.frequency.value = 1.6;
+  duckSlow.Q.value = -3.0103;
+  const duckSum = ctx.createGain();
+  const duckClip = ctx.createWaveShaper();
+  duckClip.curve = DET_CLIP_CURVE;
+  const duckDepth = ctx.createGain();
+  duckDepth.gain.value = 0;
+  detEnv.connect(duckScale);
+  duckScale.connect(duckThr);
+  duckThr.connect(duckFast);
+  duckThr.connect(duckSlow);
+  duckFast.connect(duckSum);
+  duckSlow.connect(duckSum);
+  duckSum.connect(duckClip);
+  duckClip.connect(duckDepth);
+  duckDepth.connect(duckEnv.gain);
+
   const rev = ctx.createConvolver();
   rev.buffer = createImpulseResponse(ctx, 2.0, 2.0);
   const revWet = ctx.createGain();
@@ -2576,7 +2777,14 @@ function buildEffectChain(ctx, destinationNode) {
   limiter.attack.value = 0.003;
   limiter.release.value = 0.08;
 
-  inputNode.connect(low);
+  // Cut: ローカット/ハイカット(OFF時はdry=1,wet=0で元の音そのまま)
+  inputNode.connect(cutDry);
+  cutDry.connect(cutSum);
+  inputNode.connect(cutHpf);
+  cutHpf.connect(cutLpf);
+  cutLpf.connect(cutWet);
+  cutWet.connect(cutSum);
+  cutSum.connect(low);
   low.connect(mid);
   mid.connect(high);
   high.connect(deEsser);
@@ -2589,9 +2797,28 @@ function buildEffectChain(ctx, destinationNode) {
   satDry.connect(satSum);
   satWet.connect(satSum);
 
-  satSum.connect(dubSum);
-  satSum.connect(dL);
-  satSum.connect(dR);
+  // Sat → Chor → Air → Dub以降
+  satSum.connect(chorDry);
+  chorDry.connect(chorSum);
+  satSum.connect(chorL);
+  satSum.connect(chorR);
+  chorL.connect(chorPanL);
+  chorR.connect(chorPanR);
+  chorPanL.connect(chorWet);
+  chorPanR.connect(chorWet);
+  chorWet.connect(chorSum);
+
+  chorSum.connect(airDry);
+  airDry.connect(airSum);
+  chorSum.connect(airHpf);
+  airHpf.connect(airPre);
+  airPre.connect(airShaper);
+  airShaper.connect(airWet);
+  airWet.connect(airSum);
+
+  airSum.connect(dubSum);
+  airSum.connect(dL);
+  airSum.connect(dR);
   dL.connect(pL);
   dR.connect(pR);
   pL.connect(dubWet);
@@ -2626,13 +2853,39 @@ function buildEffectChain(ctx, destinationNode) {
     satShaper, satWet, satDry, dubPanL: pL, dubPanR: pR, dubWet,
     dubLfo: lfo, dubLfoGainL: lfoGainL, dubLfoGainR: lfoGainR,
     duckDelay, duckFb, duckEnv, duckWet, rev, revWet, revDry,
-    dly, dlyFb, dlyWet, outGain, limiter, currentDecay: 2.0
+    dly, dlyFb, dlyWet, outGain, limiter, currentDecay: 2.0,
+    cutDry, cutHpf, cutLpf, cutWet,
+    chorLfo, chorLfoGainL, chorLfoGainR, chorWet,
+    airHpf, airWet,
+    detAbs, detEnv, detConnected: false,
+    gateScale, gateSlow, gateAmt,
+    duckDepth
   };
 }
 
 function applyFxSetToControls(ctx, ctrl, fxObj, extraGainMult = 1.0, smoothTime = 0.045) {
   if (!ctx || !ctrl || !fxObj) return;
   const now = ctx.currentTime;
+
+  const cutFx = fxObj.cut || { enabled: false, lowCut: 80, highCut: 16000 };
+  const cutOn = Boolean(cutFx.enabled);
+  ctrl.cutHpf.frequency.setTargetAtTime(Math.max(20, Math.min(1000, cutFx.lowCut)), now, smoothTime);
+  ctrl.cutLpf.frequency.setTargetAtTime(Math.max(1000, Math.min(20000, cutFx.highCut)), now, smoothTime);
+  ctrl.cutDry.gain.setTargetAtTime(cutOn ? 0 : 1.0, now, smoothTime);
+  ctrl.cutWet.gain.setTargetAtTime(cutOn ? 1.0 : 0, now, smoothTime);
+
+  const chorFx = fxObj.chor || { enabled: false, rate: 0.8, depth: 0.5, mix: 0.35 };
+  const chorOn = Boolean(chorFx.enabled);
+  const chorDepth = Math.max(0, Math.min(1, chorFx.depth));
+  ctrl.chorLfo.frequency.setTargetAtTime(Math.max(0.05, Math.min(8, chorFx.rate)), now, smoothTime);
+  ctrl.chorLfoGainL.gain.setTargetAtTime(0.004 * chorDepth, now, smoothTime);
+  ctrl.chorLfoGainR.gain.setTargetAtTime(-0.004 * chorDepth, now, smoothTime);
+  ctrl.chorWet.gain.setTargetAtTime(chorOn ? Math.min(0.75, chorFx.mix * 0.7) : 0, now, smoothTime);
+
+  const airFx = fxObj.air || { enabled: false, freq: 5000, amount: 0.4 };
+  const airOn = Boolean(airFx.enabled);
+  ctrl.airHpf.frequency.setTargetAtTime(Math.max(1500, Math.min(12000, airFx.freq)), now, smoothTime);
+  ctrl.airWet.gain.setTargetAtTime(airOn ? Math.min(0.2, Math.max(0, airFx.amount) * 0.15) : 0, now, smoothTime);
 
   const eqOn = Boolean(fxObj.eq && fxObj.eq.enabled);
   ctrl.low.gain.setTargetAtTime(eqOn ? fxObj.eq.lowGain : 0, now, smoothTime);
@@ -2658,10 +2911,32 @@ function applyFxSetToControls(ctx, ctrl, fxObj, extraGainMult = 1.0, smoothTime 
   ctrl.dubLfoGainR.gain.setTargetAtTime(-0.0025 * spread, now, smoothTime);
   ctrl.dubWet.gain.setTargetAtTime(dubOn ? Math.min(0.75, fxObj.dub.mix * 0.7) : 0, now, smoothTime);
 
+  const gateFx = fxObj.gate || { enabled: false, threshold: -52, release: 0.14 };
+  const gateOn = Boolean(gateFx.enabled);
+  const gateThrLin = Math.pow(10, Math.max(-90, Math.min(-10, gateFx.threshold)) / 20);
+  ctrl.gateScale.gain.setTargetAtTime(0.157 / gateThrLin, now, smoothTime);
+  const gateRel = Math.max(0.02, Math.min(0.6, gateFx.release));
+  ctrl.gateSlow.frequency.setTargetAtTime(1 / (2 * Math.PI * (gateRel / 3)), now, smoothTime);
+  ctrl.gateAmt.gain.setTargetAtTime(gateOn ? 1 : 0, now, smoothTime);
+  ctrl.gateGain.gain.setTargetAtTime(gateOn ? 0 : 1, now, smoothTime);
+
   const duckOn = Boolean(fxObj.duck && fxObj.duck.enabled);
+  const duckDepthAmt = Math.max(0, Math.min(1, fxObj.duck.duckAmount));
+  const duckEchoLevel = typeof fxObj.duck.wet === 'number' ? fxObj.duck.wet : 0.45;
+  ctrl.duckDepth.gain.setTargetAtTime(duckOn ? -0.95 * duckDepthAmt : 0, now, smoothTime);
+
+  // 音量検出器は Gate か Duck が ON のときだけ接続(負荷軽減)
+  const detNeeded = gateOn || duckOn;
+  if (detNeeded && !ctrl.detConnected) {
+    ctrl.deEsser.connect(ctrl.detAbs);
+    ctrl.detConnected = true;
+  } else if (!detNeeded && ctrl.detConnected) {
+    try { ctrl.deEsser.disconnect(ctrl.detAbs); } catch (_) {}
+    ctrl.detConnected = false;
+  }
   ctrl.duckDelay.delayTime.setTargetAtTime(Math.min(1.5, Math.max(0.04, fxObj.duck.time)), now, smoothTime);
   ctrl.duckFb.gain.setTargetAtTime(Math.min(0.75, Math.max(0, fxObj.duck.feedback)), now, smoothTime);
-  ctrl.duckWet.gain.setTargetAtTime(duckOn && fxObj.duck.duckAmount > 0.01 ? Math.min(0.75, fxObj.duck.duckAmount * 0.65) : 0, now, smoothTime);
+  ctrl.duckWet.gain.setTargetAtTime(duckOn && duckEchoLevel > 0.01 ? Math.min(0.75, duckEchoLevel * 0.65) : 0, now, smoothTime);
 
   const compOn = Boolean(fxObj.comp && fxObj.comp.enabled);
   ctrl.comp.threshold.setTargetAtTime(compOn ? fxObj.comp.threshold : 0, now, smoothTime);
@@ -2700,6 +2975,7 @@ function ensureAudioEngine() {
     if (!activeIds.has(id)) {
       try { rig.inputNode.disconnect(); } catch (_) {}
       try { rig.controls.dubLfo.stop(); } catch (_) {}
+      try { rig.controls.chorLfo.stop(); } catch (_) {}
       trackAudioRigs.delete(id);
     }
   });
@@ -3429,6 +3705,7 @@ function deleteTrackById(trackId) {
   if (rig) {
     try { rig.inputNode.disconnect(); } catch (_) {}
     try { rig.controls.dubLfo.stop(); } catch (_) {}
+    try { rig.controls.chorLfo.stop(); } catch (_) {}
     trackAudioRigs.delete(removed.id);
   }
   state.tracks.splice(idx, 1);
@@ -4535,12 +4812,6 @@ function syncInspectorUI(rebuildSliders = true) {
   volSlider.value = target.volume;
   document.getElementById('mixer-vol-val').textContent = `${Math.round(target.volume * 100)}%`;
 
-  document.getElementById('active-preset-label').textContent = target.preset;
-  document.querySelectorAll('.preset-btn').forEach((btn) => {
-    btn.classList.toggle('active-cyan', btn.dataset.preset === target.preset);
-    flushButtonPaint(btn);
-  });
-
   if (!FX_KEYS.includes(state.activeFxTab)) state.activeFxTab = 'eq';
   document.querySelectorAll('#fx-tabs .fx-tab-btn').forEach((btn) => {
     const fxKey = btn.dataset.fx;
@@ -4564,24 +4835,6 @@ function syncInspectorUI(rebuildSliders = true) {
     enabledList.length > 0 ? `有効FX: ${enabledList.join(' + ')}` : '有効FX: なし (OFF)';
 
   if (rebuildSliders) renderFxParamsUI();
-}
-
-function applyPresetToCurrentTarget(presetKey) {
-  if (isOperationLocked || !PRESETS[presetKey]) return;
-  captureUndoSnapshot(`プリセット ${PRESETS[presetKey].label}`);
-  const target = getCurrentMixerTarget();
-  const clonedFx = mergeFxWithDefaults(PRESETS[presetKey].fx);
-  if (target.isMaster) {
-    state.activePreset = presetKey;
-    state.masterFx = clonedFx;
-  } else if (target.track) {
-    target.track.activePreset = presetKey;
-    target.track.fx = clonedFx;
-  }
-  syncInspectorUI(true);
-  ensureAudioEngine();
-  applyAllEffectsToLiveAudio(0.08);
-  showToast(`${target.label} に「${PRESETS[presetKey].label}」を適用`);
 }
 
 function toggleCurrentFxPower() {
@@ -4611,6 +4864,23 @@ function renderFxParamsUI() {
 
     const lbl = document.createElement('label');
     lbl.textContent = label;
+
+    // ラベルをタップすると、その項目の説明がすぐ下に表示される
+    const hintText = getFxParamHelp(tab, label);
+    if (hintText) {
+      lbl.classList.add('has-hint');
+      lbl.addEventListener('click', () => {
+        const next = row.nextElementSibling;
+        const wasOpen = Boolean(next && next.classList.contains('param-hint'));
+        box.querySelectorAll('.param-hint').forEach((el) => el.remove());
+        if (wasOpen) return;
+        const hint = document.createElement('div');
+        hint.className = 'param-hint';
+        hint.textContent = hintText;
+        hint.addEventListener('click', () => hint.remove());
+        row.after(hint);
+      });
+    }
 
     const slider = document.createElement('input');
     slider.type = 'range';
@@ -4670,6 +4940,7 @@ function renderFxParamsUI() {
   } else if (tab === 'duck') {
     addSlider('Dly Time', 0.05, 1.0, 0.01, fx.duck.time, 's', (v) => { fx.duck.time = v; });
     addSlider('Feedback', 0, 0.8, 0.01, fx.duck.feedback, '', (v) => { fx.duck.feedback = v; });
+    addSlider('Echo量', 0, 1, 0.01, fx.duck.wet, '', (v) => { fx.duck.wet = v; });
     addSlider('Duck量', 0, 1, 0.01, fx.duck.duckAmount, '', (v) => { fx.duck.duckAmount = v; });
   } else if (tab === 'rev') {
     addSlider('Wet', 0, 1, 0.01, fx.rev.wet, '', (v) => { fx.rev.wet = v; });
@@ -4681,7 +4952,261 @@ function renderFxParamsUI() {
   } else if (tab === 'max') {
     addSlider('MaxGain', 0.5, 2.0, 0.02, fx.max.gain, 'x', (v) => { fx.max.gain = v; });
     addSlider('Ceiling', -3.0, 0.0, 0.05, fx.max.ceiling, 'dB', (v) => { fx.max.ceiling = v; });
+  } else if (tab === 'cut') {
+    addSlider('LowCut', 20, 500, 5, fx.cut.lowCut, 'Hz', (v) => { fx.cut.lowCut = v; });
+    addSlider('HighCut', 2000, 20000, 100, fx.cut.highCut, 'Hz', (v) => { fx.cut.highCut = v; });
+  } else if (tab === 'chor') {
+    addSlider('Rate', 0.1, 5, 0.05, fx.chor.rate, 'Hz', (v) => { fx.chor.rate = v; });
+    addSlider('Depth', 0, 1, 0.01, fx.chor.depth, '', (v) => { fx.chor.depth = v; });
+    addSlider('Mix', 0, 1, 0.01, fx.chor.mix, '', (v) => { fx.chor.mix = v; });
+  } else if (tab === 'air') {
+    addSlider('Air Freq', 2000, 10000, 100, fx.air.freq, 'Hz', (v) => { fx.air.freq = v; });
+    addSlider('Air量', 0, 1, 0.01, fx.air.amount, '', (v) => { fx.air.amount = v; });
   }
+}
+
+// ==========================================
+// エフェクトヘルプ
+// ==========================================
+const FX_HELP = {
+  eq: {
+    title: 'EQ（イコライザー）',
+    summary: '音の「低音・中音・高音」のバランスを調整します。こもった音をスッキリさせたり、薄い音を太くしたりできます。',
+    params: [
+      ['LOW', '低音（約140Hz以下）の量。＋で太く迫力が出て、−でボワつきが減ります。'],
+      ['MID Freq', '中音の調整をかける中心の周波数（300〜4500Hz）。声のはっきり感は1〜3kHzあたり。'],
+      ['MID Gain', 'MID Freqで選んだ帯域を増減します。＋で前に出て、−でこもりや耳障りを抑えます。'],
+      ['HIGH', '高音（約6.5kHz以上）の量。＋で明るく空気感が出て、−で刺さりを抑えます。']
+    ],
+    tips: [
+      'ボーカルをくっきり: MID Freq 2500Hz / MID Gain +2〜3dB',
+      'こもりを取る: MID Freq 400Hz / MID Gain −3dB',
+      '迷ったら「足す」より先に「不要な帯域を減らす」を試すと自然です'
+    ],
+    caution: '上げすぎると全体の音量が増えて歪みやすくなります。まずは±3dB程度から。'
+  },
+  comp: {
+    title: 'COMP（コンプレッサー）',
+    summary: '大きい音を自動で抑えて、音量の差をそろえます。歌や楽器が安定して聞き取りやすくなります。',
+    params: [
+      ['Thresh', 'この音量（dB）を超えた部分から圧縮します。低い（−30など）ほど広い範囲に効きます。'],
+      ['Ratio', '圧縮の強さ。3:1は軽め、8:1以上は強め。1に近いほど効きません。'],
+      ['Attack', '圧縮が効き始めるまでの速さ。短い＝すぐ抑える、長い＝出だしの勢いを残す。'],
+      ['Release', '圧縮が元に戻るまでの時間。短い＝元気な音、長い＝なめらかな音。']
+    ],
+    tips: [
+      '歌: Thresh −22〜−26 / Ratio 3〜4 / Attack 0.01s / Release 0.2s',
+      'ギターやピアノ: Ratio 2〜3で軽くかける'
+    ],
+    caution: 'かけすぎると音がつぶれて平坦になります。音が小さくなったらMAXなどで調整しましょう。'
+  },
+  sibil: {
+    title: 'Sibil（歯擦音カット）',
+    summary: 'サ行・シ行の「シャー」「スー」という耳障りな音を和らげます（ディエッサー）。',
+    params: [
+      ['Sibil Freq', '抑える帯域の中心。男性は5〜6kHz、女性は6〜8kHzが目安です。'],
+      ['De-Ess量', '抑える強さ。大きいほどサ行が弱まります（最大で約−11dB）。']
+    ],
+    tips: [
+      '声のサ行が痛いとき: Sibil Freq 6500Hz / De-Ess量 0.4〜0.5',
+      '再生しながらSibil Freqをゆっくり動かし、一番効く位置を探します'
+    ],
+    caution: '指定した帯域を常に下げる方式のため、強くしすぎると声全体がこもって聞こえます。'
+  },
+  sat: {
+    title: 'Sat（サチュレーション）',
+    summary: '音をほどよく歪ませて、温かみ・太さ・迫力を足します。',
+    params: [
+      ['Sat Drive', '歪みの深さ。小さいと自然な温かみ、大きいとザラついたロック寄りの音になります。']
+    ],
+    tips: [
+      'ボーカルに温かみ: 0.2〜0.35',
+      'ギターやドラムを激しく: 0.5〜0.7'
+    ],
+    caution: 'Driveを上げると音量感も増えます。上げすぎると耳が疲れる音になります。'
+  },
+  dub: {
+    title: 'Dub（ステレオ広がり）',
+    summary: '音を左右に少しずらして重ね、ふんわり広がりのある響きにします。',
+    params: [
+      ['Dub Width', '左右への広がり幅。大きいほど広く聞こえます。'],
+      ['Dub Mix', '広がり成分の混ぜ具合。大きいほど効果がはっきりします。']
+    ],
+    tips: [
+      'ボーカルを広く: Width 0.65 / Mix 0.3',
+      'ステレオ（イヤホン・ヘッドホン）で聴くと効果が分かりやすいです'
+    ],
+    caution: '広げすぎると中央の存在感が薄れます。'
+  },
+  gate: {
+    title: 'Gate（ノイズゲート）',
+    summary: '設定した音量より小さい音（息づかい・ヒスノイズ・待機中の雑音）を自動でカットし、音が鳴っているときだけ通します。',
+    params: [
+      ['Gate Thresh', 'この音量（dB）より小さい音をカットする境目。大きく（0に近く）するほど広い範囲をカットします。'],
+      ['Release', '音が小さくなってからゲートが閉じるまでの時間。短い＝ブツッと切れる、長い＝余韻を残して自然に消えます。']
+    ],
+    tips: [
+      '録音の待機ノイズや息づかい: Gate Thresh −50〜−45dB / Release 0.15s',
+      'ノイズだけが鳴る無音部分でGateをONにして、ノイズが消えるまでGate Threshを上げていくと決めやすいです',
+      'ボーカルなら、語尾が切れない範囲でRelease 0.2〜0.3sにすると自然です'
+    ],
+    caution: 'Gate Threshを上げすぎると小さな声や語尾が切れます。ノイズと声の音量が近いときは効きにくくなります。'
+  },
+  duck: {
+    title: 'Duck（ダッキング・ディレイ）',
+    summary: 'エコー（やまびこ）を加えつつ、元の音が鳴っている間はエコーを自動で小さくします。歌が止まった隙間でエコーがふわっと戻るので、歌詞を邪魔せず余韻だけを残せます。',
+    params: [
+      ['Dly Time', '繰り返しの間隔（秒）。'],
+      ['Feedback', '繰り返しの長さ。大きいほどエコーが長く続きます。'],
+      ['Echo量', 'エコー音そのものの大きさ。0にするとエコーは聞こえません。'],
+      ['Duck量', '元の音が鳴っている間にエコーを下げる深さ。大きいほど、歌っている間はエコーが静かになります。0だと普通のエコーです。']
+    ],
+    tips: [
+      'ボーカルの余韻: Dly Time 0.28s / Feedback 0.3 / Echo量 0.5 / Duck量 0.7',
+      '歌詞をはっきり聞かせたいときはDuck量を上げ、エコーを目立たせたいときは下げます'
+    ],
+    caution: 'DLYとは別系統のエコーです。両方ONにすると反響が重なります。Duck量を上げすぎると、歌っている間はエコーがほとんど聞こえません。'
+  },
+  rev: {
+    title: 'REV（リバーブ）',
+    summary: '部屋やホールで鳴っているような残響を加えます。',
+    params: [
+      ['Wet', '残響の量。大きいほど響きが目立ちます。'],
+      ['Decay', '残響の長さ（秒）。短い＝小部屋、長い＝ホールのような響き。']
+    ],
+    tips: [
+      'ボーカル: Wet 0.2〜0.3 / Decay 1.5〜1.8',
+      'ライブ感を出す: Wet 0.35 / Decay 2.5'
+    ],
+    caution: '上げすぎると歌詞が聞き取りにくく、こもった印象になります。'
+  },
+  dly: {
+    title: 'DLY（ディレイ）',
+    summary: 'やまびこ（エコー）を加えて、音に奥行きとリズム感を出します。',
+    params: [
+      ['Wet', 'ディレイ音の量。'],
+      ['Time', '繰り返しの間隔（秒）。BPM120なら4分音符＝0.5秒、8分音符＝0.25秒。'],
+      ['Feedback', '繰り返す回数の目安。大きいほど長く残ります。']
+    ],
+    tips: [
+      '8分音符のディレイ（BPM120）: Time 0.25s',
+      'ボーカル: Wet 0.2 / Feedback 0.3'
+    ],
+    caution: 'Feedbackを上げすぎると、音が増え続けて濁ります。'
+  },
+  max: {
+    title: 'MAX（マキシマイザー）',
+    summary: '全体の音量（音圧）を持ち上げ、割れないよう天井で抑えて迫力を出します。マスター側での使用がおすすめです。',
+    params: [
+      ['MaxGain', '音量の持ち上げ量（倍率）。1.0が元の音量です。実際に効くのは約1.6倍までです。'],
+      ['Ceiling', '音量の天井（dB）。この値を超える大きな音を強く抑えて、音割れを防ぎます。']
+    ],
+    tips: [
+      'マスターで仕上げ: MaxGain 1.05〜1.15 / Ceiling −1.2dB'
+    ],
+    caution: '上げすぎると音がつぶれて歪みます。書き出し前の最終調整に向いています。'
+  },
+  cut: {
+    title: 'Cut（ローカット／ハイカット）',
+    summary: '不要な低音（ボンッという吹かれ・こもり）や超高音（ヒスノイズ）をバッサリ削ります。ミックスがスッキリする定番エフェクトです。',
+    params: [
+      ['LowCut', 'この周波数より低い音をカットします。ボーカルなら80〜120Hzが目安です。'],
+      ['HighCut', 'この周波数より高い音をカットします。下げるほど音が柔らかく、こもった印象になります。']
+    ],
+    tips: [
+      '低音ノイズ除去（歌・ギター）: LowCut 100Hz / HighCut 20000Hz',
+      'ヒスノイズを減らす: HighCut 12000Hz',
+      'ラジオ風の音: LowCut 400Hz / HighCut 4000Hz'
+    ],
+    caution: 'LowCutを上げすぎると、声や楽器が薄く細くなります。'
+  },
+  chor: {
+    title: 'Chor（コーラス）',
+    summary: '少しずらした音をゆらゆら揺らして重ね、音を厚く華やかに広げます。',
+    params: [
+      ['Rate', '揺れる速さ（Hz）。遅い＝ゆったり、速い＝ビブラート風。0.5〜1.5Hzが自然です。'],
+      ['Depth', '揺れの深さ。大きいほどゆらぎが目立ちます。'],
+      ['Mix', 'コーラス音の混ぜ具合。']
+    ],
+    tips: [
+      'ボーカルを厚く: Rate 0.8 / Depth 0.4 / Mix 0.3',
+      'ギターやピアノを華やかに: Rate 1.2 / Depth 0.6 / Mix 0.4'
+    ],
+    caution: 'かけすぎると音程が不安定に聞こえます。ステレオで聴くと効果が分かりやすいです。'
+  },
+  air: {
+    title: 'Air（エアー／エキサイター）',
+    summary: '高音域にだけ倍音（キラキラ成分）を足して、抜けの良い明るい音にします。EQで高音を上げるより自然に明るくできます。',
+    params: [
+      ['Air Freq', 'この周波数より上の高音から倍音を作ります。低いほど広い帯域が明るくなります。'],
+      ['Air量', '足す量。大きいほどキラキラ感が増します。']
+    ],
+    tips: [
+      'ボーカルの抜けを良くする: Air Freq 5000Hz / Air量 0.3〜0.5',
+      'こもったミックスに: Air Freq 4000Hz / Air量 0.5'
+    ],
+    caution: '上げすぎるとシャリシャリして耳に痛くなります。ヒスノイズも強調されます。'
+  }
+};
+
+const FX_SIGNAL_FLOW = 'Cut → EQ → Sibil → Gate → COMP → Sat → Chor → Air → Dub → Duck / REV / DLY → MAX（音量）';
+
+function getFxParamHelp(tab, label) {
+  const h = FX_HELP[tab];
+  if (!h) return '';
+  const found = h.params.find((p) => p[0] === label);
+  return found ? found[1] : '';
+}
+
+let fxHelpCurrentKey = 'eq';
+let fxHelpOpenedAt = 0;
+
+function escapeHelpHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderFxHelp(key) {
+  const h = FX_HELP[key];
+  if (!h) return;
+  fxHelpCurrentKey = key;
+  document.getElementById('fxhelp-title').textContent = `❓ ${h.title}`;
+
+  let html = `<div class="fxhelp-summary">${escapeHelpHtml(h.summary)}</div>`;
+  if (h.note) html += `<div class="fxhelp-note">${escapeHelpHtml(h.note)}</div>`;
+  html += '<div class="fxhelp-sec">パラメータの説明</div>';
+  h.params.forEach(([label, desc]) => {
+    html += `<div class="fxhelp-param"><b>${escapeHelpHtml(label)}</b><span>${escapeHelpHtml(desc)}</span></div>`;
+  });
+  if (h.tips && h.tips.length) {
+    html += '<div class="fxhelp-sec">おすすめ設定の例</div><ul>';
+    h.tips.forEach((t) => { html += `<li>${escapeHelpHtml(t)}</li>`; });
+    html += '</ul>';
+  }
+  if (h.caution) html += `<div class="fxhelp-caution">⚠ ${escapeHelpHtml(h.caution)}</div>`;
+  html += `<div class="fxhelp-chain">音の流れ: ${escapeHelpHtml(FX_SIGNAL_FLOW)}<br />ヒント: パラメータ名（点線の文字）をタップするとその項目の説明が、FXタブの長押しでそのエフェクトのヘルプが開きます。</div>`;
+  document.getElementById('fxhelp-body').innerHTML = html;
+
+  const idx = FX_KEYS.indexOf(key);
+  document.getElementById('fxhelp-pos').textContent = `${idx + 1}/${FX_KEYS.length}`;
+  const box = document.querySelector('#modal-fxhelp .modal-box');
+  if (box) box.scrollTop = 0;
+}
+
+function openFxHelp(key) {
+  const k = FX_HELP[key] ? key : 'eq';
+  renderFxHelp(k);
+  fxHelpOpenedAt = Date.now();
+  document.getElementById('modal-fxhelp').classList.add('open');
+}
+
+function closeFxHelp() {
+  document.getElementById('modal-fxhelp').classList.remove('open');
+}
+
+function stepFxHelp(delta) {
+  const idx = FX_KEYS.indexOf(fxHelpCurrentKey);
+  const next = (idx + delta + FX_KEYS.length) % FX_KEYS.length;
+  renderFxHelp(FX_KEYS[next]);
 }
 
 // .WING 保存 & 読込
@@ -5560,17 +6085,40 @@ function bindEvents() {
   });
   document.getElementById('btn-run-export').addEventListener('click', exportSelectedTracksAsMp3);
 
-  document.querySelectorAll('.preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () => applyPresetToCurrentTarget(btn.dataset.preset));
-  });
-
+  // FXタブ: タップで切替 / 長押し(約0.5秒)でそのエフェクトのヘルプを表示
+  let fxTabLongPressTimer = null;
+  let fxTabLongPressFired = false;
   document.querySelectorAll('#fx-tabs .fx-tab-btn').forEach((btn) => {
+    btn.addEventListener('pointerdown', () => {
+      fxTabLongPressFired = false;
+      clearTimeout(fxTabLongPressTimer);
+      fxTabLongPressTimer = setTimeout(() => {
+        fxTabLongPressFired = true;
+        openFxHelp(btn.dataset.fx);
+      }, 550);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((evName) => {
+      btn.addEventListener(evName, () => clearTimeout(fxTabLongPressTimer));
+    });
     btn.addEventListener('click', () => {
+      if (fxTabLongPressFired) {
+        fxTabLongPressFired = false;
+        return;
+      }
       if (isOperationLocked) return;
       state.activeFxTab = btn.dataset.fx;
       syncInspectorUI(true);
     });
   });
+
+  // エフェクトヘルプ
+  document.getElementById('btn-fx-help').addEventListener('click', () => openFxHelp(state.activeFxTab));
+  document.getElementById('close-modal-fxhelp').addEventListener('click', closeFxHelp);
+  document.getElementById('modal-fxhelp').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget && Date.now() - fxHelpOpenedAt > 350) closeFxHelp();
+  });
+  document.getElementById('btn-fxhelp-prev').addEventListener('click', () => stepFxHelp(-1));
+  document.getElementById('btn-fxhelp-next').addEventListener('click', () => stepFxHelp(1));
 
   window.addEventListener('resize', () => {
     if (document.getElementById('daw-app').classList.contains('active') && !isOperationLocked) {
